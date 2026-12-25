@@ -1,0 +1,60 @@
+import pytest
+
+from runway.domain.categories import Category, CategorySource
+from runway.domain.categorize import categorize, merchant_key
+
+
+@pytest.mark.parametrize(
+    ("description", "category"),
+    [
+        ("TIM HORTONS #1234 TORONTO ON", Category.DINING),
+        ("UBER EATS", Category.DINING),
+        ("UBER *TRIP", Category.TRANSPORT),
+        ("METRO 123 TORONTO", Category.GROCERIES),
+        ("METROLINX", Category.TRANSPORT),
+        ("PUBLIC MOBILE", Category.UTILITIES),
+        ("AMAZON PRIME", Category.SUBSCRIPTIONS),
+        ("AMAZON.CA", Category.SHOPPING),
+        ("CRAVE", Category.SUBSCRIPTIONS),
+        ("VISA PAYMENT", Category.TRANSFERS),
+        ("KESTREL & CO", Category.UNCATEGORIZED),
+        ("APARTMENT RENT", Category.HOUSING),
+    ],
+)
+def test_built_in_rules(description: str, category: Category) -> None:
+    assert categorize(description, -1000, {})[0] is category
+
+
+def test_money_sent_to_a_person_is_never_guessed() -> None:
+    assert categorize("INTERAC E-TRANSFER SAM", -90000, {}) == (
+        Category.UNCATEGORIZED,
+        CategorySource.NONE,
+    )
+    assert categorize("INTERAC E-TRANSFER SAM", 90000, {})[0] is Category.INCOME
+
+
+def test_refunds_stay_with_their_merchant_and_unknown_deposits_are_money_in() -> None:
+    assert categorize("WINNERS #221", 3499, {})[0] is Category.SHOPPING
+    assert categorize("MYSTERY LTD", 5000, {})[0] is Category.INCOME
+
+
+def test_a_remembered_choice_beats_the_built_in_rule() -> None:
+    remembered = {"TIM HORTONS": (Category.GIVING, CategorySource.USER)}
+    assert categorize("TIM HORTONS #9 OTTAWA ON", -300, remembered) == (
+        Category.GIVING,
+        CategorySource.USER,
+    )
+
+
+@pytest.mark.parametrize(
+    ("description", "key"),
+    [
+        ("TIM HORTONS #1234 TORONTO ON", "TIM HORTONS"),
+        ("Tim Hortons 0217 OTTAWA ON CA", "TIM HORTONS"),
+        ("SQ *KESTREL & CO", "KESTREL & CO"),
+        ("AMAZON.CA", "AMAZON.CA"),
+        ("12345", "12345"),
+    ],
+)
+def test_merchant_key_ignores_store_numbers_and_places(description: str, key: str) -> None:
+    assert merchant_key(description) == key

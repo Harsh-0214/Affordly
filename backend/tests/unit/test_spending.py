@@ -1,0 +1,86 @@
+from datetime import date
+
+from runway.domain.categories import Category
+from runway.domain.ledger import Entry
+from runway.domain.periods import Month
+from runway.domain.spending import compare_with_previous, typical_month
+
+
+def entry(
+    day: str, cents: int, category: Category = Category.GROCERIES, account: str = "a"
+) -> Entry:
+    return Entry(account, date.fromisoformat(day), "SHOP", cents, category)
+
+
+def test_a_part_month_is_compared_with_the_same_days_last_month() -> None:
+    entries = [
+        entry("2026-02-05", -1000),
+        entry("2026-02-20", -9000),
+        entry("2026-03-05", -1500),
+        entry("2026-03-10", 200000, Category.INCOME),
+    ]
+    result = compare_with_previous(entries, Month(2026, 3))
+    assert (result.is_partial, result.through_day) == (True, 10)
+    assert (result.current_cents, result.previous_cents) == (1500, 1000)
+    assert result.categories[0].change_cents == 500
+
+
+def test_a_finished_month_uses_all_of_the_month_before() -> None:
+    entries = [entry("2026-02-28", -1000), entry("2026-03-05", -1500), entry("2026-04-02", -1)]
+    result = compare_with_previous(entries, Month(2026, 3))
+    assert not result.is_partial
+    assert (result.current_cents, result.previous_cents) == (1500, 1000)
+
+
+def test_first_month_has_nothing_to_compare_with() -> None:
+    assert not compare_with_previous([entry("2026-03-05", -1500)], Month(2026, 3)).has_previous
+
+
+def test_refunds_lower_spending_and_transfers_do_not_count() -> None:
+    entries = [
+        entry("2026-03-01", -5000),
+        entry("2026-03-02", 2000),
+        entry("2026-03-03", -90000, Category.TRANSFERS),
+    ]
+    assert compare_with_previous(entries, Month(2026, 3)).current_cents == 3000
+
+
+def test_typical_month_averages_the_last_three_full_months() -> None:
+    entries = [
+        entry("2025-12-01", -999999),
+        entry("2026-01-02", -3000),
+        entry("2026-02-02", -6000),
+        entry("2026-03-02", -9000),
+        entry("2026-04-02", -50000),
+    ]
+    typical = typical_month(entries)
+    assert typical.months == 3
+    assert typical.by_category == {Category.GROCERIES: 6000}
+
+
+def test_typical_month_treats_each_account_on_its_own() -> None:
+    chequing = [entry(f"2026-0{m}-0{d}", -1000) for m in range(1, 5) for d in (1, 2)]
+    card = [
+        entry("2026-03-01", -7000, Category.DINING, "card"),
+        entry("2026-03-30", -1000, Category.DINING, "card"),
+    ]
+    assert typical_month(chequing + card).by_category == {
+        Category.GROCERIES: 2000,
+        Category.DINING: 8000,
+    }
+
+
+def test_a_few_weeks_of_data_are_scaled_up_and_marked() -> None:
+    typical = typical_month([entry("2026-03-10", -1000), entry("2026-03-19", -1000)])
+    assert typical.months == 0
+    assert typical.total_cents == 6083
+
+
+def test_an_account_that_stopped_long_ago_is_left_out() -> None:
+    old = [entry("2025-01-01", -5000, account="old"), entry("2025-01-31", -5000, account="old")]
+    new = [entry("2026-01-01", -1000), entry("2026-01-31", -1000)]
+    assert typical_month(old + new).total_cents == 2000
+
+
+def test_no_data() -> None:
+    assert typical_month([]).total_cents == 0
