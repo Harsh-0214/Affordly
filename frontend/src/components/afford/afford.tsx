@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 import { api, messageFrom, type Schemas } from "@/lib/api";
-import { money, parseMoney } from "@/lib/format";
+import { longDate, money, parseMoney } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { ProfileForm } from "../profile-form";
 import { Button, buttonClass } from "../ui/button";
@@ -131,7 +131,8 @@ export function Afford() {
       {hasDetails && !editing && (
         <p className="mt-6">
           We are using a bank balance of{" "}
-          <strong className="figure">{money(profile.data.cash_cents ?? 0)}</strong>.{" "}
+          <strong className="figure">{money(profile.data.cash_cents ?? 0)}</strong>
+          {profile.data.cash_updated_on && ` from ${longDate(profile.data.cash_updated_on)}`}.{" "}
           <button
             type="button"
             className="min-h-11 font-bold underline underline-offset-4"

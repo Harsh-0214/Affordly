@@ -1,6 +1,12 @@
+import asyncio
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, FastAPI
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from runway.api import (
     affordability,
@@ -15,8 +21,32 @@ from runway.api import (
     transactions,
 )
 from runway.config import get_settings
+from runway.db import get_engine
 from runway.errors import install_error_handlers
 from runway.middleware import RequestGuardMiddleware
+from runway.services.demo import delete_expired
+
+logger = logging.getLogger("runway")
+
+
+CLEANUP_EVERY_SECONDS = 3600
+
+
+async def _clean_up_regularly() -> None:
+    while True:
+        try:
+            async with async_sessionmaker(get_engine())() as session:
+                await delete_expired(session, datetime.now(UTC), get_settings().session_days)
+        except (SQLAlchemyError, OSError) as exc:
+            logger.warning("Clean-up failed and will be tried again: %s", type(exc).__name__)
+        await asyncio.sleep(CLEANUP_EVERY_SECONDS)
+
+
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    cleanup = asyncio.create_task(_clean_up_regularly())
+    yield
+    cleanup.cancel()
 
 
 def create_app() -> FastAPI:
@@ -28,6 +58,7 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json" if docs else None,
         docs_url=None,
         redoc_url=None,
+        lifespan=_lifespan,
     )
     api = APIRouter(prefix="/api")
     for module in (

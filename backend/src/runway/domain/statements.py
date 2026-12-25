@@ -8,7 +8,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from runway.domain.money import parse_amount
 
@@ -18,6 +18,8 @@ MAX_COLUMNS = 40
 MAX_DESCRIPTION = 200
 SAMPLE_ROWS = 5
 EARLIEST = date(1990, 1, 1)
+# Banks sometimes date a pending purchase a few days ahead. Anything later is a mistake.
+DAYS_AHEAD_ALLOWED = 7
 
 DATE_FORMATS = {
     "%Y-%m-%d": "2026-03-04 (year, month, day)",
@@ -138,8 +140,9 @@ def clean_description(text: str) -> str:
         " " if unicodedata.category(ch)[0] in "CZ" else ch
         for ch in unicodedata.normalize("NFKC", text)
     )
-    masked = _LONG_NUMBER.sub("[number]", visible)
-    return " ".join(masked.split())[:MAX_DESCRIPTION]
+    # Matching takes time that grows with the square of the length, so cut the text down first.
+    tidy = " ".join(visible.split())[: MAX_DESCRIPTION * 3]
+    return _LONG_NUMBER.sub("[number]", tidy)[:MAX_DESCRIPTION].strip()
 
 
 def parse_date(text: str, date_format: str) -> date:
@@ -229,10 +232,7 @@ def suggest_mapping(table: list[list[str]]) -> Suggestion:
     ]
     return Suggestion(
         columns=columns,
-        sample=[
-            [clean_description(_cell(row, i))[:60] for i in range(width)]
-            for row in body[:SAMPLE_ROWS]
-        ],
+        sample=[[_preview_cell(_cell(row, i)) for i in range(width)] for row in body[:SAMPLE_ROWS]],
         row_count=len(body),
         has_header=has_header,
         date_column=date_column,
@@ -243,6 +243,11 @@ def suggest_mapping(table: list[list[str]]) -> Suggestion:
         positive_is_spending=(amount_column is not None and _mostly_positive(body, amount_column)),
         date_formats=matching_date_formats([d for d in dates if d]) or _best_formats(dates),
     )
+
+
+def _preview_cell(text: str) -> str:
+    """A date such as 2026-03-04 would otherwise be hidden as if it were an account number."""
+    return (text if _is_date(text) else clean_description(text))[:60]
 
 
 def _mostly(body: list[list[str]], column: int, test: Callable[[str], bool]) -> bool:
@@ -279,16 +284,21 @@ def _best_formats(dates: Sequence[str]) -> list[str]:
     return [date_format for date_format in DATE_FORMATS if top and counts[date_format] == top]
 
 
-def parse_statement(table: list[list[str]], mapping: ColumnMap) -> ParsedStatement:
+def parse_statement(table: list[list[str]], mapping: ColumnMap, today: date) -> ParsedStatement:
     """Rows that cannot be read are reported by line number, never guessed."""
     rows: list[StatementRow] = []
     skipped: list[int] = []
     first_line = 2 if mapping.has_header else 1
     for line, raw in enumerate(table[1:] if mapping.has_header else table, start=first_line):
         try:
-            rows.append(_parse_row(raw, mapping))
+            row = _parse_row(raw, mapping)
         except ValueError:
             skipped.append(line)
+            continue
+        if row.posted_on > today + timedelta(days=DAYS_AHEAD_ALLOWED):
+            skipped.append(line)
+        else:
+            rows.append(row)
     return ParsedStatement(rows, skipped)
 
 

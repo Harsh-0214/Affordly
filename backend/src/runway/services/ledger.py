@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import ColumnElement, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,10 +67,36 @@ async def find_or_create_account(
             return account
     if len(accounts) >= MAX_ACCOUNTS_PER_USER:
         raise AppError(422, "too_many_accounts", "You have reached the limit of 20 accounts.")
-    account = Account(user_id=user_id, name=name, kind=kind)
-    session.add(account)
-    await session.flush()
-    return account
+    # Two imports can create the same account at once. The second one uses the first one's.
+    await session.execute(
+        insert(Account)
+        .values(id=uuid.uuid4(), user_id=user_id, name=name, kind=kind)
+        .on_conflict_do_nothing(index_elements=["user_id", "name"])
+    )
+    created = await session.scalars(
+        select(Account).where(Account.user_id == user_id, Account.name == name)
+    )
+    return created.one()
+
+
+async def count_by_account(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
+    rows = await session.execute(
+        select(Transaction.account_id, func.count())
+        .where(Transaction.user_id == user_id)
+        .group_by(Transaction.account_id)
+    )
+    return {account_id: count for account_id, count in rows}
+
+
+async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID) -> None:
+    """Its transactions go with it, through the foreign key."""
+    removed = await session.scalars(
+        delete(Account)
+        .where(Account.id == account_id, Account.user_id == user_id)
+        .returning(Account.id)
+    )
+    if removed.one_or_none() is None:
+        raise not_found("account")
 
 
 async def remembered_categories(

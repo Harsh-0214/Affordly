@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useSWRConfig } from "swr";
 import { api, ApiError, messageFrom, type Schemas } from "@/lib/api";
+import { plural } from "@/lib/format";
 import { useAction, useApi, useForget } from "@/lib/hooks";
 import { Button, buttonClass } from "./ui/button";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
@@ -164,6 +165,65 @@ function YourData() {
   );
 }
 
+function BankAccount({ account }: { account: Schemas["AccountRead"] }) {
+  const { run, busy, error } = useAction();
+  const [asking, setAsking] = useState(false);
+  const count = plural(account.transaction_count, "transaction");
+  return (
+    <li className="py-3">
+      <div className="flex items-center justify-between gap-x-4">
+        <p className="min-w-0">
+          <span className="font-bold break-words">{account.name}</span>{" "}
+          <span className="text-ink-soft">{count}</span>
+        </p>
+        {!asking && (
+          <Button
+            look="quiet"
+            aria-label={`Remove ${account.name}`}
+            onClick={() => setAsking(true)}
+          >
+            Remove
+          </Button>
+        )}
+      </div>
+      {asking && (
+        <div role="group" aria-label={`Remove ${account.name}`} className="mt-2 space-y-3">
+          <p>Remove this account and its {count}? You can import the file again later.</p>
+          {error && <ErrorNote>{error}</ErrorNote>}
+          <div className="flex flex-wrap gap-3">
+            <Button
+              look="danger"
+              busy={busy}
+              autoFocus
+              onClick={() => run(() => api(`/accounts/${account.id}`, "DELETE"))}
+            >
+              Remove account
+            </Button>
+            <Button look="quiet" onClick={() => setAsking(false)}>
+              Keep it
+            </Button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function BankAccounts() {
+  const { data: accounts, error, mutate } = useApi<Schemas["AccountRead"][]>("/accounts");
+  if (error) return <LoadFailed error={error} retry={() => mutate()} />;
+  if (!accounts?.length) return null;
+  return (
+    <Panel title="Imported accounts">
+      <ul className="divide-y divide-line">
+        {accounts.map((account) => (
+          <BankAccount key={account.id} account={account} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
 function DeleteAccount({ me }: { me: Me }) {
   const router = useRouter();
   const forget = useForget();
@@ -233,6 +293,7 @@ export function Settings() {
       <div className="space-y-6">
         <TimeZone me={me} />
         <AiHelper me={me} />
+        <BankAccounts />
         <YourData />
         {!me.is_demo && <Password />}
         <DeleteAccount me={me} />

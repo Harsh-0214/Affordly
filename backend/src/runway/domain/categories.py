@@ -40,5 +40,7 @@ ESSENTIAL = frozenset(
         Category.INSURANCE,
         Category.HEALTH,
         Category.EDUCATION,
+        # It may well be rent, so treat it as essential until the person says otherwise.
+        Category.UNCATEGORIZED,
     }
 )

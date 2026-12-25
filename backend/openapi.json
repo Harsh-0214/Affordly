@@ -640,6 +640,48 @@
         ]
       }
     },
+    "/api/accounts/{account_id}": {
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Remove Account",
+        "description": "Removes the account and every transaction in it, so a bad import can be undone.",
+        "operationId": "remove_account_api_accounts__account_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transactions": {
       "get": {
         "tags": [
@@ -1464,13 +1506,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/AccountKind"
+          },
+          "transaction_count": {
+            "type": "integer",
+            "title": "Transaction Count"
           }
         },
         "type": "object",
         "required": [
           "id",
           "name",
-          "kind"
+          "kind",
+          "transaction_count"
         ],
         "title": "AccountRead"
       },

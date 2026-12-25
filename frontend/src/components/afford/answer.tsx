@@ -53,7 +53,10 @@ function Working({ working }: { working: Schemas["Working"] }) {
           Money already saved for goals is separate.
         </li>
         {working.cushion_is_default && (
-          <li>Your cushion is one usual month of essentials, because you have not picked one.</li>
+          <li>
+            Your cushion is one usual month of essentials and unsorted spending, because you have
+            not picked one.
+          </li>
         )}
         <li>
           Your pay and spending stay about the same.{" "}

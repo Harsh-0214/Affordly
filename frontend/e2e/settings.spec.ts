@@ -57,3 +57,13 @@ test("download data, change password, then delete the account", async ({ page })
   await page.goto("/settings");
   await expect(page).toHaveURL("/login");
 });
+
+test("remove an imported account", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Remove Visa card" }).click();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Remove account" }).click();
+  await expect(page.getByText("Visa card")).toHaveCount(0);
+  await expect(page.getByText("Everyday chequing")).toBeVisible();
+});

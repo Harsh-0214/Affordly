@@ -21,6 +21,16 @@ STATUS_ERRORS = {
 }
 
 
+FIELD_MESSAGES = {
+    "missing": "This is needed.",
+    "string_too_short": "This is needed.",
+    "string_too_long": "That is too long.",
+    "greater_than": "Enter a bigger number.",
+    "greater_than_equal": "Enter a bigger number.",
+    "less_than_equal": "That number is too big.",
+}
+
+
 class AppError(Exception):
     def __init__(self, status: int, code: str, message: str, *, field: str | None = None) -> None:
         super().__init__(code)
@@ -67,7 +77,9 @@ async def handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
     # The default handler echoes the submitted values back. We only name the fields.
     assert isinstance(exc, RequestValidationError)  # noqa: S101
     fields = {
-        ".".join(str(part) for part in error["loc"][1:]) or "body": _plain(error["msg"])
+        ".".join(str(part) for part in error["loc"][1:]) or "body": _plain(
+            error["type"], error["msg"]
+        )
         for error in exc.errors()
     }
     return error_response(
@@ -75,8 +87,11 @@ async def handle_validation_error(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
-def _plain(message: str) -> str:
-    return message.removeprefix("Value error, ")
+def _plain(kind: str, message: str) -> str:
+    """Our own validators already use plain words. The library's messages do not."""
+    if kind == "value_error":
+        return message.removeprefix("Value error, ")
+    return FIELD_MESSAGES.get(kind, "Check this one.")
 
 
 async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:

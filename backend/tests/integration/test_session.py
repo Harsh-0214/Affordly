@@ -5,6 +5,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from runway.models import AccessToken, Transaction, User
+from runway.services.demo import delete_expired
 from tests.integration.conftest import PASSWORD, NewClient
 
 
@@ -45,6 +46,27 @@ async def test_old_sessions_expire(alice: AsyncClient, db: AsyncSession) -> None
     await db.execute(update(AccessToken).values(created_at=datetime.now(UTC) - timedelta(days=15)))
     await db.commit()
     assert (await alice.get("/api/me")).status_code == 401
+
+
+async def test_clean_up_removes_old_sessions_and_keeps_current_ones(
+    alice: AsyncClient, bob: AsyncClient, db: AsyncSession
+) -> None:
+    oldest = await db.scalar(select(AccessToken.token).limit(1))
+    await db.execute(
+        update(AccessToken)
+        .where(AccessToken.token == oldest)
+        .values(created_at=datetime.now(UTC) - timedelta(days=15))
+    )
+    await db.commit()
+    await delete_expired(db, datetime.now(UTC), session_days=14)
+    assert await db.scalar(select(func.count()).select_from(AccessToken)) == 1
+    assert await db.scalar(select(func.count()).select_from(User)) == 2
+
+
+async def test_field_errors_are_in_plain_words(alice: AsyncClient) -> None:
+    response = await alice.post("/api/affordability", json={"item": "a\u0007b", "price_cents": -1})
+    fields = response.json()["error"]["fields"]
+    assert fields == {"item": "Check this one.", "price_cents": "Enter a bigger number."}
 
 
 async def test_weak_password_is_refused_with_a_reason(client: AsyncClient) -> None:
@@ -128,7 +150,7 @@ async def test_expired_demos_are_removed_with_all_their_data(
     )
     await db.commit()
 
-    await new_client().post("/api/demo", json={})
+    await delete_expired(db, datetime.now(UTC), session_days=14)
     left = await db.scalar(
         select(func.count()).select_from(Transaction).where(Transaction.user_id == first_user)
     )

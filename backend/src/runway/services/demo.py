@@ -1,6 +1,6 @@
 import secrets
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,15 +9,14 @@ from runway.auth import UserManager
 from runway.domain.demo import PAY_CENTS, build_demo
 from runway.domain.house import Province
 from runway.domain.periods import PayFrequency, add_months, today_in
-from runway.models import Profile, SavedHousePlan, SavingsGoal, User
+from runway.models import AccessToken, Profile, SavedHousePlan, SavingsGoal, User
 from runway.services.ledger import add_rows, find_or_create_account
 
 
 async def create_demo_user(
     session: AsyncSession, manager: UserManager, *, time_zone: str, hours: int, now: datetime
 ) -> User:
-    """A throwaway account with made-up data. Expired demos are cleared on the way in."""
-    await delete_expired_demos(session, now)
+    """A throwaway account with made-up data."""
     user = User(
         email=f"demo-{uuid.uuid4()}@demo.invalid",
         hashed_password=manager.password_helper.hash(secrets.token_urlsafe(32)),
@@ -83,7 +82,9 @@ async def create_demo_user(
     return user
 
 
-async def delete_expired_demos(session: AsyncSession, now: datetime | None = None) -> None:
-    await session.execute(
-        delete(User).where(User.is_demo, User.expires_at < (now or datetime.now(UTC)))
-    )
+async def delete_expired(session: AsyncSession, now: datetime, session_days: int) -> None:
+    """Old demos go with everything in them. Old sessions no longer work, so they go too."""
+    await session.execute(delete(User).where(User.is_demo, User.expires_at < now))
+    oldest = now - timedelta(days=session_days)
+    await session.execute(delete(AccessToken).where(AccessToken.__table__.c.created_at < oldest))
+    await session.commit()

@@ -114,7 +114,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 
 ## Before you put it online
 
-Runway has not been deployed. At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it, and set up backups.
+Runway has not been deployed. At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it (at 0, all visitors share one set of sign-up and login limits), and set up backups.
 
 ## Known limitations
 

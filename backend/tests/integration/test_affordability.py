@@ -53,3 +53,21 @@ async def test_answers_use_only_your_own_money(alice: AsyncClient, bob: AsyncCli
     await alice.patch("/api/profile", json={"cash_cents": 1, "pay_cents": 1})
     answer = await ask(bob, item="bike", price_cents=100)
     assert answer["missing"] == ["spending", "pay", "payday", "cash"]
+
+
+async def test_the_default_cushion_covers_rent_that_is_not_sorted_yet(alice: AsyncClient) -> None:
+    rows = "".join(f"2026-{m:02d}-{d},RENT TO J DOE,-700.00\n" for m in (9, 10) for d in ("01", 30))
+    content = f"Date,Description,Amount\n{rows}"
+    await alice.post("/api/imports", json=request(content))
+    await alice.patch(
+        "/api/profile",
+        json={
+            "pay_cents": 200_000,
+            "pay_frequency": "biweekly",
+            "next_pay_date": "2026-11-05",
+            "cash_cents": 150_000,
+        },
+    )
+    answer = await alice.post("/api/affordability", json={"item": "Chair", "price_cents": 20_000})
+    assert answer.json()["working"]["cushion_cents"] == 140_000
+    assert answer.json()["verdict"] != "yes"

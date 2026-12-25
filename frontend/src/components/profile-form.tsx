@@ -102,7 +102,7 @@ export function ProfileForm({
           <MoneyField
             label="Money in your bank now"
             name="cash_cents"
-            hint="Chequing plus any savings you would spend. Take off what you owe on cards."
+            hint="Leave out money you already saved for a goal, and take off what you owe on cards."
             defaultValue={moneyInputValue(profile.cash_cents)}
             error={problems.cash_cents}
             required

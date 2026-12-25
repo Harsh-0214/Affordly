@@ -27,6 +27,7 @@ from runway.errors import AppError
 from runway.rate_limit import limit_by_person
 from runway.services import ledger
 from runway.services.assistant import sort_merchants, unsorted_merchants
+from runway.services.snapshot import today_for
 
 router = APIRouter()
 
@@ -93,6 +94,7 @@ class AccountRead(BaseModel):
     id: uuid.UUID
     name: str
     kind: AccountKind
+    transaction_count: int
 
 
 class TransactionRead(BaseModel):
@@ -124,8 +126,8 @@ def _preview(content: str) -> Suggestion:
     return suggest_mapping(read_table(content))
 
 
-def _parse(content: str, mapping: Mapping) -> ParsedStatement:
-    return parse_statement(read_table(content), ColumnMap(**mapping.model_dump()))
+def _parse(content: str, mapping: Mapping, today: date) -> ParsedStatement:
+    return parse_statement(read_table(content), ColumnMap(**mapping.model_dump()), today)
 
 
 @router.post(
@@ -158,7 +160,7 @@ async def import_statement(
     body: ImportRequest, user: CurrentUser, session: Session
 ) -> ImportSummary:
     try:
-        parsed = await asyncio.to_thread(_parse, body.content, body.mapping)
+        parsed = await asyncio.to_thread(_parse, body.content, body.mapping, today_for(user))
     except StatementError as exc:
         raise AppError(422, "unreadable_file", str(exc)) from exc
     if not parsed.rows:
@@ -183,7 +185,24 @@ async def import_statement(
 
 @router.get("/accounts", tags=["transactions"])
 async def list_accounts(user: CurrentUser, session: Session) -> list[AccountRead]:
-    return [AccountRead.model_validate(a) for a in await ledger.list_accounts(session, user.id)]
+    accounts = await ledger.list_accounts(session, user.id)
+    counts = await ledger.count_by_account(session, user.id)
+    return [
+        AccountRead(
+            id=account.id,
+            name=account.name,
+            kind=account.kind,
+            transaction_count=counts.get(account.id, 0),
+        )
+        for account in accounts
+    ]
+
+
+@router.delete("/accounts/{account_id}", tags=["transactions"], status_code=204)
+async def remove_account(account_id: uuid.UUID, user: CurrentUser, session: Session) -> None:
+    """Removes the account and every transaction in it, so a bad import can be undone."""
+    await ledger.remove_account(session, user.id, account_id)
+    await session.commit()
 
 
 @router.get("/transactions", tags=["transactions"])

@@ -25,10 +25,19 @@ export function ImportDone({
         {skipped.length > 0 && (
           <li>
             We could not read {skipped.length === 1 ? "line" : "lines"} {skipped.join(", ")}. This
-            is often a total or a note.
+            is often a total, a note or a date that has not happened yet.
           </li>
         )}
       </ul>
+      {added > 0 && (
+        <p className="mt-3 text-sm text-ink-soft">
+          If something looks wrong, you can remove this account in{" "}
+          <Link href="/settings" className="underline underline-offset-4">
+            Settings
+          </Link>{" "}
+          and import it again.
+        </p>
+      )}
       <div className="mt-6 flex flex-wrap gap-4">
         <Link href="/overview" className={buttonClass()}>
           See my overview

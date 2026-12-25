@@ -1,3 +1,5 @@
+import asyncio
+
 from httpx import AsyncClient
 
 CSV = """Date,Description,Amount
@@ -111,3 +113,30 @@ async def test_null_characters_do_not_break_anything(alice: AsyncClient) -> None
     assert (await alice.post("/api/imports", json=request(content))).status_code in {200, 422}
     search = await alice.get("/api/transactions", params={"search": "a\u0000"})
     assert search.status_code == 422
+
+
+async def test_removing_an_account_undoes_a_bad_import(
+    alice: AsyncClient, bob: AsyncClient
+) -> None:
+    await alice.post("/api/imports", json=request())
+    await alice.post("/api/imports", json=request(account="Savings"))
+    accounts = (await alice.get("/api/accounts")).json()
+    assert [(a["name"], a["transaction_count"]) for a in accounts] == [
+        ("Chequing", 5),
+        ("Savings", 5),
+    ]
+    path = f"/api/accounts/{accounts[0]['id']}"
+    assert (await bob.delete(path)).status_code == 404
+    assert (await alice.delete(path)).status_code == 204
+    assert (await alice.get("/api/transactions")).json()["total"] == 5
+    assert (await alice.delete(path)).status_code == 404
+
+    again = (await alice.post("/api/imports", json=request())).json()
+    assert again["added"] == 5
+
+
+async def test_two_imports_at_once_share_one_new_account(alice: AsyncClient) -> None:
+    results = await asyncio.gather(*(alice.post("/api/imports", json=request()) for _ in range(4)))
+    assert [r.status_code for r in results] == [200] * 4
+    assert sum(r.json()["added"] for r in results) == 5
+    assert len((await alice.get("/api/accounts")).json()) == 1
