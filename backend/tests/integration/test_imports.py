@@ -140,3 +140,35 @@ async def test_two_imports_at_once_share_one_new_account(alice: AsyncClient) -> 
     assert [r.status_code for r in results] == [200] * 4
     assert sum(r.json()["added"] for r in results) == 5
     assert len((await alice.get("/api/accounts")).json()["accounts"]) == 1
+
+
+async def test_a_check_shows_money_out_and_in_and_saves_nothing(alice: AsyncClient) -> None:
+    body = {"content": CSV, "mapping": MAPPING}
+    check = (await alice.post("/api/imports/check", json=body)).json()
+    assert (check["out_cents"], check["in_cents"], check["row_count"]) == (60_00, 2000_00, 5)
+    assert (check["first_date"], check["last_date"]) == ("2026-02-03", "2026-03-15")
+    assert check["skipped_lines"] == [7]
+    assert check["rows"][0]["amount_cents"] == -4_50
+    assert (await alice.get("/api/transactions")).json()["total"] == 0
+
+    body["mapping"] = {**MAPPING, "positive_is_spending": True}
+    swapped = (await alice.post("/api/imports/check", json=body)).json()
+    assert (swapped["out_cents"], swapped["in_cents"]) == (2000_00, 60_00)
+
+    body["mapping"] = {**MAPPING, "date_column": 1}
+    refused = await alice.post("/api/imports/check", json=body)
+    assert refused.json()["error"]["code"] == "nothing_to_import"
+
+
+async def test_transactions_can_be_listed_for_one_account(
+    alice: AsyncClient, bob: AsyncClient
+) -> None:
+    await alice.post("/api/imports", json=request())
+    card = "Date,Description,Amount\n2026-04-02,BOOK CITY,-3.00\n"
+    await alice.post("/api/imports", json=request(card, account="Visa"))
+    accounts = (await alice.get("/api/accounts")).json()["accounts"]
+    visa = next(account["id"] for account in accounts if account["name"] == "Visa")
+    page = (await alice.get("/api/transactions", params={"account_id": visa})).json()
+    assert [item["description"] for item in page["items"]] == ["BOOK CITY"]
+    theirs = await bob.get("/api/transactions", params={"account_id": visa})
+    assert theirs.json()["total"] == 0

@@ -288,6 +288,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Import */
+        post: operations["check_import_api_imports_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports": {
         parameters: {
             query?: never;
@@ -748,6 +765,23 @@ export interface components {
             updated: number;
         };
         Cents: number;
+        /** CheckRequest */
+        CheckRequest: {
+            content: components["schemas"]["StatementText"];
+            mapping: components["schemas"]["Mapping"];
+        };
+        /** CheckedRow */
+        CheckedRow: {
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Description */
+            description: string;
+            /** Amount Cents */
+            amount_cents: number;
+        };
         ColumnIndex: number;
         /** ComparisonRead */
         ComparisonRead: {
@@ -968,6 +1002,32 @@ export interface components {
             /** Income Levers */
             income_levers: components["schemas"]["LeverRead"][];
             explanation: components["schemas"]["ExplanationRead"];
+        };
+        /**
+         * ImportCheck
+         * @description How a file will be read, before anything is saved. Money out is a positive number here.
+         */
+        ImportCheck: {
+            /** Row Count */
+            row_count: number;
+            /** Out Cents */
+            out_cents: number;
+            /** In Cents */
+            in_cents: number;
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** Skipped Lines */
+            skipped_lines: number[];
+            /** Rows */
+            rows: components["schemas"]["CheckedRow"][];
         };
         /** ImportRequest */
         ImportRequest: {
@@ -2172,6 +2232,39 @@ export interface operations {
             };
         };
     };
+    check_import_api_imports_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCheck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     import_statement_api_imports_post: {
         parameters: {
             query?: never;
@@ -2210,6 +2303,7 @@ export interface operations {
             query?: {
                 month?: components["schemas"]["MonthText"] | null;
                 category?: components["schemas"]["Category"] | null;
+                account_id?: string | null;
                 search?: string | null;
                 limit?: number;
                 offset?: number;

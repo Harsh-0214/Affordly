@@ -11,16 +11,19 @@ import { CheckField, MoneyField, SelectField, TextField } from "../ui/field";
 
 export function AccountForm({
   account,
+  kinds = Object.keys(KIND_LABELS) as AccountKind[],
   close,
   remove,
 }: {
   account?: Schemas["AccountRead"];
+  /** The types to offer, when the person has already said which sort of money it is. */
+  kinds?: AccountKind[];
   close: () => void;
   remove?: () => void;
 }) {
   const { run, busy, error } = useAction();
-  const [kind, setKind] = useState<AccountKind>(account?.kind ?? "chequing");
-  const [spendable, setSpendable] = useState(account?.is_spendable ?? true);
+  const [kind, setKind] = useState<AccountKind>(account?.kind ?? kinds[0]!);
+  const [spendable, setSpendable] = useState(account?.is_spendable ?? kind === "chequing");
   const [problem, setProblem] = useState<string>();
   const owed = OWED_KINDS.includes(kind);
 
@@ -52,18 +55,20 @@ export function AccountForm({
   return (
     <form onSubmit={submit} className="space-y-5">
       <div className="grid items-end gap-5 sm:grid-cols-2">
-        <SelectField
-          label="Type of account"
-          value={kind}
-          onChange={(event) => changeKind(event.target.value as AccountKind)}
-          autoFocus
-        >
-          {Object.entries(KIND_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
+        {kinds.length > 1 && (
+          <SelectField
+            label="Type of account"
+            value={kind}
+            onChange={(event) => changeKind(event.target.value as AccountKind)}
+            autoFocus
+          >
+            {kinds.map((value) => (
+              <option key={value} value={value}>
+                {KIND_LABELS[value]}
+              </option>
+            ))}
+          </SelectField>
+        )}
         <TextField
           label="Name"
           name="name"
@@ -72,6 +77,7 @@ export function AccountForm({
           autoComplete="off"
           defaultValue={account?.name}
           required
+          autoFocus={kinds.length === 1}
         />
         <MoneyField
           label={owed ? "How much do you owe?" : "How much is in it?"}
@@ -91,7 +97,8 @@ export function AccountForm({
       )}
       {kind === "credit_card" && (
         <p className="text-sm text-ink-soft">
-          Enter the full amount owing. We take it off what you have to spend.
+          Enter the full amount owing as a plain number, with no minus sign. We take it off what you
+          have to spend.
         </p>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}

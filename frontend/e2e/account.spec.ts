@@ -23,7 +23,7 @@ test("a wrong password gets a clear message", async ({ page }) => {
 test("a new user sees where to start", async ({ page }) => {
   await signUp(page);
   await page.goto("/overview");
-  await expect(page.getByRole("link", { name: "Import a statement" }).last()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Import statements" }).last()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Welcome to Affordly" })).toBeVisible();
 });
 

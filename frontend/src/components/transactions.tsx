@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MONEY_GROUPS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
@@ -16,16 +17,22 @@ const PAGE_SIZE = 50;
 
 function TransactionRow({
   item,
+  account,
   onChange,
 }: {
   item: Schemas["TransactionRead"];
+  /** Named only when there is more than one account to tell apart. */
+  account?: string;
   onChange: (category: Category) => void;
 }) {
   const name = readable(item.description);
   return (
     <li className="py-3 sm:grid sm:grid-cols-[4.5rem_1fr_15rem_7.5rem] sm:items-center sm:gap-x-4">
       <div className="flex justify-between gap-4 sm:contents">
-        <span className="min-w-0 break-words sm:order-2">{name}</span>
+        <span className="min-w-0 break-words sm:order-2">
+          {name}
+          {account && <span className="block text-sm text-ink-soft">{account}</span>}
+        </span>
         <span
           className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
         >
@@ -99,15 +106,18 @@ export function Transactions() {
   const refresh = useRefresh();
   const category = params.get("category") ?? "";
   const search = params.get("search") ?? "";
+  const accountId = params.get("account") ?? "";
+  const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts ?? [];
   const page = Math.max(0, Number(params.get("page")) || 0);
   const [draft, setDraft] = useState(search);
   const [notice, setNotice] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
-  function show(next: { category?: string; search?: string; page?: number }) {
+  function show(next: { category?: string; account?: string; search?: string; page?: number }) {
     const query = new URLSearchParams();
-    const wanted = { category, search, page: 0, ...next };
+    const wanted = { category, account: accountId, search, page: 0, ...next };
     if (wanted.category) query.set("category", wanted.category);
+    if (wanted.account) query.set("account", wanted.account);
     if (wanted.search) query.set("search", wanted.search);
     if (wanted.page) query.set("page", String(wanted.page));
     router.replace(`/spending${query.size ? `?${query}` : ""}`, { scroll: Boolean(next.page) });
@@ -124,6 +134,7 @@ export function Transactions() {
     offset: String(page * PAGE_SIZE),
   });
   if (category) query.set("category", category);
+  if (accountId) query.set("account_id", accountId);
   if (search) query.set("search", search);
   const { data, error, mutate } = useApi<Schemas["TransactionList"]>(`/transactions?${query}`);
 
@@ -146,15 +157,15 @@ export function Transactions() {
     }
   }
 
-  const filtered = Boolean(category || search);
+  const filtered = Boolean(category || search || accountId);
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
   return (
     <>
       <PageHeader title="Spending">
-        Every purchase and deposit. Change a category once and we remember it for that merchant.
+        Every purchase and deposit. A minus is money out. A green plus is money in.
       </PageHeader>
-      <div className="mb-6 grid max-w-2xl gap-4 sm:grid-cols-2">
+      <div className="mb-6 grid max-w-4xl gap-4 sm:grid-cols-3">
         <TextField
           label="Search"
           type="search"
@@ -162,6 +173,27 @@ export function Transactions() {
           maxLength={80}
           onChange={(event) => setDraft(event.target.value)}
         />
+        <SelectField
+          label="Account"
+          value={accountId}
+          onChange={(event) => show({ account: event.target.value })}
+        >
+          <option value="">All accounts</option>
+          {MONEY_GROUPS.map(({ id, title, kinds }) => {
+            const mine = accounts.filter(({ kind }) => kinds.includes(kind));
+            return (
+              mine.length > 0 && (
+                <optgroup key={id} label={title}>
+                  {mine.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )
+            );
+          })}
+        </SelectField>
         <SelectField
           label="Category"
           value={category}
@@ -186,14 +218,14 @@ export function Transactions() {
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
         <p className="rounded-md bg-surface p-6">
-          {category === "uncategorized" && !search
+          {category === "uncategorized" && !search && !accountId
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
           <Button
             look="quiet"
             onClick={() => {
               setDraft("");
-              show({ category: "", search: "" });
+              show({ category: "", account: "", search: "" });
             }}
           >
             Show everything
@@ -204,21 +236,29 @@ export function Transactions() {
           title="No transactions yet"
           action={
             <Link href="/import" className={buttonClass()}>
-              Import a statement
+              Import statements
             </Link>
           }
         >
-          <p>Import a statement and your purchases will be listed here.</p>
+          <p>Import your statements and your purchases will be listed here.</p>
         </EmptyState>
       ) : (
         <>
           {category === "uncategorized" && <SortWithAi onDone={setNotice} />}
-          <p className="mb-2 text-sm text-ink-soft">{plural(data.total, "transaction")}</p>
+          <p className="mb-2 text-sm text-ink-soft">
+            {plural(data.total, "transaction")}. Change a category once and we remember it for that
+            shop.
+          </p>
           <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
             {data.items.map((item) => (
               <TransactionRow
                 key={item.id}
                 item={item}
+                account={
+                  accounts.length > 1 && !accountId
+                    ? accounts.find(({ id }) => id === item.account_id)?.name
+                    : undefined
+                }
                 onChange={(chosen) => setCategory(item, chosen)}
               />
             ))}

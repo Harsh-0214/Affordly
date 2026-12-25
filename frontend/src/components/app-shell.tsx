@@ -13,20 +13,55 @@ import { Icon, type IconName } from "./ui/icon";
 
 type NavLink = { href: string; label: string; short?: string; icon: IconName };
 
-const MAIN_LINKS: NavLink[] = [
-  { href: "/overview", label: "Overview", icon: "overview" },
-  { href: "/spending", label: "Spending", icon: "spending" },
-  { href: "/afford", label: "Can I afford this?", short: "Afford it?", icon: "afford" },
-  { href: "/budget", label: "Budget", icon: "budget" },
+const SETTINGS: NavLink = { href: "/settings", label: "Settings", icon: "settings" };
+
+/** In the order a person uses them: bring money in, see where it goes, then plan. */
+const GROUPS: { title?: string; links: NavLink[] }[] = [
+  { links: [{ href: "/overview", label: "Overview", icon: "overview" }] },
+  {
+    title: "Add your money",
+    links: [
+      { href: "/import", label: "Import statements", short: "Import", icon: "import" },
+      { href: "/accounts", label: "Accounts", icon: "accounts" },
+    ],
+  },
+  {
+    title: "See where it goes",
+    links: [
+      { href: "/spending", label: "Spending", icon: "spending" },
+      { href: "/budget", label: "Budget", icon: "budget" },
+    ],
+  },
+  {
+    title: "Plan ahead",
+    links: [
+      { href: "/afford", label: "Can I afford this?", short: "Afford it?", icon: "afford" },
+      { href: "/goals", label: "Goals", icon: "goals" },
+      { href: "/house", label: "House planner", icon: "house" },
+    ],
+  },
 ];
-const MORE_LINKS: NavLink[] = [
-  { href: "/accounts", label: "Accounts", icon: "accounts" },
-  { href: "/goals", label: "Goals", icon: "goals" },
-  { href: "/house", label: "House planner", icon: "house" },
-  { href: "/import", label: "Import a statement", icon: "import" },
-  { href: "/settings", label: "Settings", icon: "settings" },
-];
-const ALL_LINKS = [...MAIN_LINKS, ...MORE_LINKS];
+const ALL_LINKS = GROUPS.flatMap(({ links }) => links);
+
+/** A phone has room for four. The rest are under More, in the same order. */
+const TAB_HREFS = ["/overview", "/import", "/spending", "/afford"];
+const TAB_LINKS = ALL_LINKS.filter(({ href }) => TAB_HREFS.includes(href));
+const MORE_LINKS = [...ALL_LINKS.filter(({ href }) => !TAB_HREFS.includes(href)), SETTINGS];
+
+// The highlight slides by these heights, so they must match the classes on the list.
+const LINK_REM = 3;
+const TITLE_REM = 2.5;
+
+function highlightTop(pathname: string): number | null {
+  let top = 0;
+  for (const { title, links } of GROUPS) {
+    if (title) top += TITLE_REM;
+    const place = links.findIndex(({ href }) => href === pathname);
+    if (place >= 0) return top + place * LINK_REM;
+    top += links.length * LINK_REM;
+  }
+  return null;
+}
 
 const ROW = "relative flex min-h-12 w-full items-center gap-3.5 rounded-sm px-4 text-left";
 const TAB = "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5";
@@ -87,27 +122,41 @@ export function AppShell({ children }: { children: ReactNode }) {
   const themeToggle = (
     <ThemeToggle showLabel className={`${ROW} text-ink-soft transition-colors hover:text-ink`} />
   );
-  const place = ALL_LINKS.findIndex(({ href }) => href === pathname);
-  const tab = Math.min(place, MAIN_LINKS.length);
+  const top = highlightTop(pathname);
+  const tabPlace = TAB_LINKS.findIndex(({ href }) => href === pathname);
+  const isUnderMore = MORE_LINKS.some(({ href }) => href === pathname);
+  const tab = isUnderMore ? TAB_LINKS.length : tabPlace;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       <div className="hidden lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col gap-10 overflow-y-auto px-5 py-8">
+        <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-5 py-6">
           <Link href="/overview" className="self-start px-3">
             <Logo />
           </Link>
           <nav aria-label="Main" className="relative grow">
-            {place >= 0 && (
+            {top !== null && (
               <span
                 aria-hidden
                 className="absolute inset-x-0 top-0 h-12 rounded-sm bg-surface transition-transform duration-300 ease-glide"
-                style={{ transform: `translateY(${place * 3}rem)` }}
+                style={{ transform: `translateY(${top}rem)` }}
               />
             )}
-            <ul>{ALL_LINKS.map((link) => row(link))}</ul>
+            {GROUPS.map(({ title, links }, index) => (
+              <div key={index}>
+                {title && (
+                  <h2 className="flex h-10 items-end px-4 pb-1.5 text-sm font-normal tracking-normal text-ink-soft">
+                    {title}
+                  </h2>
+                )}
+                <ul>{links.map((link) => row(link))}</ul>
+              </div>
+            ))}
           </nav>
           <div>
+            <ul className={pathname === SETTINGS.href ? "rounded-sm bg-surface" : ""}>
+              {row(SETTINGS)}
+            </ul>
             {themeToggle}
             {logOutButton}
           </div>
@@ -150,7 +199,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
           )}
           <ul className="grid grid-cols-5 text-xs">
-            {MAIN_LINKS.map(({ href, label, short, icon }) => (
+            {TAB_LINKS.map(({ href, label, short, icon }) => (
               <li key={href}>
                 <Link href={href} aria-current={current(href)} className={TAB}>
                   <Tab icon={icon} active={pathname === href}>
@@ -162,7 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <li>
               <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
                 <Dialog.Trigger className={TAB}>
-                  <Tab icon="more" active={tab === MAIN_LINKS.length}>
+                  <Tab icon="more" active={tab === TAB_LINKS.length}>
                     More
                   </Tab>
                 </Dialog.Trigger>

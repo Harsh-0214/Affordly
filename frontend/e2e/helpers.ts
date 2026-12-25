@@ -17,12 +17,17 @@ export async function signUp(page: Page) {
   await expect(page).toHaveURL("/import");
 }
 
-export async function chooseFile(page: Page, content: string | Buffer, name = "statement.csv") {
-  await page.getByLabel("Choose a file").setInputFiles({
-    name,
-    mimeType: name.endsWith(".pdf") ? "application/pdf" : "text/csv",
-    buffer: Buffer.from(content),
-  });
+type Upload = { name: string; content: string | Buffer };
+
+/** Adds files under an account on the import page. */
+export async function chooseFiles(page: Page, account: string, ...files: Upload[]) {
+  await page.getByLabel(new RegExp(`files for ${account}$`)).setInputFiles(
+    files.map(({ name, content }) => ({
+      name,
+      mimeType: name.endsWith(".pdf") ? "application/pdf" : "text/csv",
+      buffer: Buffer.from(content),
+    })),
+  );
 }
 
 export async function expectAccessible(page: Page) {

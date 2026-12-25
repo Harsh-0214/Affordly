@@ -18,7 +18,7 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 
 ## What it does
 
-1. **Import** bank or card statements, as CSV or PDF. Check what was read, and skip rows you already have.
+1. **Import** several bank, savings and card statements at once, as CSV or PDF, each under its own account. Check what was read, and skip rows you already have.
 2. **Spending** by category, repeating charges, and changes from last month. Correct a category once and it is remembered.
 3. **Budget** built from your real spending and your pay, with targets you can change.
 4. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.

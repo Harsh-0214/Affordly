@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { chooseFile, expectAccessible, signUp, startDemo } from "./helpers";
+import { chooseFiles, expectAccessible, signUp, startDemo } from "./helpers";
 
 async function ask(page: Page, item: string, price: string) {
   await page.getByLabel("What do you want to buy?").fill(item);
@@ -45,12 +45,11 @@ test("a new person is asked only for what is missing", async ({ page }) => {
   await expect(page.getByText("First we need to see your spending")).toBeVisible();
 
   await page.goto("/import");
-  await chooseFile(
-    page,
-    "Date,Description,Amount\n2026-03-15,TIM HORTONS,-4.50\n2026-03-16,RENT,-900",
-  );
-  await page.getByLabel("Account name").fill("Chequing");
-  await page.getByRole("button", { name: "Import 2 rows" }).click();
+  await chooseFiles(page, "Chequing", {
+    name: "march.csv",
+    content: "Date,Description,Amount\n2026-03-15,TIM HORTONS,-4.50\n2026-03-16,RENT,-900",
+  });
+  await page.getByRole("button", { name: "Import 1 statement" }).click();
   await expect(page.getByRole("heading", { name: "2 transactions added" })).toBeVisible();
 
   await page.goto("/afford");

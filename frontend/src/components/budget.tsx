@@ -203,11 +203,13 @@ export function Budget() {
           title="We build this from what you really spend"
           action={
             <Link href="/import" className={buttonClass()}>
-              Import a statement
+              Import statements
             </Link>
           }
         >
-          <p>Import a statement first. Then you get a target for each category, ready to adjust.</p>
+          <p>
+            Import your statements first. Then you get a target for each category, ready to adjust.
+          </p>
         </EmptyState>
       </>
     );

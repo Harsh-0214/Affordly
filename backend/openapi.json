@@ -871,6 +871,52 @@
         ]
       }
     },
+    "/api/imports/check": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Check Import",
+        "operationId": "check_import_api_imports_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCheck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/imports": {
       "post": {
         "tags": [
@@ -960,6 +1006,23 @@
                 }
               ],
               "title": "Category"
+            }
+          },
+          {
+            "name": "account_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
             }
           },
           {
@@ -2286,6 +2349,46 @@
         "maximum": 10000000000.0,
         "minimum": 0.0
       },
+      "CheckRequest": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/StatementText"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/Mapping"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content",
+          "mapping"
+        ],
+        "title": "CheckRequest"
+      },
+      "CheckedRow": {
+        "properties": {
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "posted_on",
+          "description",
+          "amount_cents"
+        ],
+        "title": "CheckedRow"
+      },
       "ColumnIndex": {
         "type": "integer",
         "exclusiveMaximum": 40.0,
@@ -2958,6 +3061,58 @@
           "explanation"
         ],
         "title": "HouseResultRead"
+      },
+      "ImportCheck": {
+        "properties": {
+          "row_count": {
+            "type": "integer",
+            "title": "Row Count"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "first_date": {
+            "type": "string",
+            "format": "date",
+            "title": "First Date"
+          },
+          "last_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Date"
+          },
+          "skipped_lines": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Skipped Lines"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_count",
+          "out_cents",
+          "in_cents",
+          "first_date",
+          "last_date",
+          "skipped_lines",
+          "rows"
+        ],
+        "title": "ImportCheck",
+        "description": "How a file will be read, before anything is saved. Money out is a positive number here."
       },
       "ImportRequest": {
         "properties": {

@@ -32,6 +32,10 @@ from affordly.services.snapshot import today_for
 
 router = APIRouter()
 
+# A year of statements for several accounts is dozens of files, each previewed, checked and saved.
+IMPORT_RATE = "400 per 10 minutes"
+MAX_CHECK_ROWS = 500
+
 type StatementText = Annotated[str, Field(min_length=1, max_length=MAX_CHARS)]
 type ColumnIndex = Annotated[int, Field(ge=0, lt=40)]
 
@@ -72,9 +76,32 @@ class Mapping(BaseModel):
     positive_is_spending: bool = False
 
 
-class ImportRequest(BaseModel):
+class CheckRequest(BaseModel):
     content: StatementText
     mapping: Mapping
+
+
+class CheckedRow(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    posted_on: date
+    description: str
+    amount_cents: int
+
+
+class ImportCheck(BaseModel):
+    """How a file will be read, before anything is saved. Money out is a positive number here."""
+
+    row_count: int
+    out_cents: int
+    in_cents: int
+    first_date: date
+    last_date: date
+    skipped_lines: list[int]
+    rows: list[CheckedRow]
+
+
+class ImportRequest(CheckRequest):
     account_name: ShortName
     account_kind: AccountKind
 
@@ -121,10 +148,22 @@ def _parse(content: str, mapping: Mapping, today: date) -> ParsedStatement:
     return parse_statement(read_table(content), ColumnMap(**mapping.model_dump()), today)
 
 
+async def _read_rows(body: CheckRequest, today: date) -> ParsedStatement:
+    try:
+        parsed = await asyncio.to_thread(_parse, body.content, body.mapping, today)
+    except StatementError as exc:
+        raise AppError(422, "unreadable_file", str(exc)) from exc
+    if not parsed.rows:
+        raise AppError(
+            422, "nothing_to_import", "No rows could be read with those columns. Check them again."
+        )
+    return parsed
+
+
 @router.post(
     "/imports/preview",
     tags=["imports"],
-    dependencies=[Depends(limit_by_person("import", "60 per 10 minutes"))],
+    dependencies=[Depends(limit_by_person("import", IMPORT_RATE))],
 )
 async def preview_import(body: PreviewRequest, _: CurrentUser) -> Preview:
     try:
@@ -143,21 +182,34 @@ async def preview_import(body: PreviewRequest, _: CurrentUser) -> Preview:
 
 
 @router.post(
+    "/imports/check",
+    tags=["imports"],
+    dependencies=[Depends(limit_by_person("import", IMPORT_RATE))],
+)
+async def check_import(body: CheckRequest, user: CurrentUser) -> ImportCheck:
+    parsed = await _read_rows(body, today_for(user))
+    amounts = [row.amount_cents for row in parsed.rows]
+    days = [row.posted_on for row in parsed.rows]
+    return ImportCheck(
+        row_count=len(parsed.rows),
+        out_cents=-sum(amount for amount in amounts if amount < 0),
+        in_cents=sum(amount for amount in amounts if amount > 0),
+        first_date=min(days),
+        last_date=max(days),
+        skipped_lines=parsed.skipped_lines[:20],
+        rows=[CheckedRow.model_validate(row) for row in parsed.rows[:MAX_CHECK_ROWS]],
+    )
+
+
+@router.post(
     "/imports",
     tags=["imports"],
-    dependencies=[Depends(limit_by_person("import", "60 per 10 minutes"))],
+    dependencies=[Depends(limit_by_person("import", IMPORT_RATE))],
 )
 async def import_statement(
     body: ImportRequest, user: CurrentUser, session: Session
 ) -> ImportSummary:
-    try:
-        parsed = await asyncio.to_thread(_parse, body.content, body.mapping, today_for(user))
-    except StatementError as exc:
-        raise AppError(422, "unreadable_file", str(exc)) from exc
-    if not parsed.rows:
-        raise AppError(
-            422, "nothing_to_import", "No rows could be read with those columns. Check them again."
-        )
+    parsed = await _read_rows(body, today_for(user))
     account = await ledger.find_or_create_account(
         session, user.id, body.account_name, body.account_kind
     )
@@ -180,6 +232,7 @@ async def list_transactions(
     session: Session,
     month: MonthText | None = None,
     category: Category | None = None,
+    account_id: uuid.UUID | None = None,
     search: Annotated[str | None, Query(max_length=80, pattern=r"^[^\x00]*$")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
@@ -189,6 +242,7 @@ async def list_transactions(
         user.id,
         month=Month.parse(month) if month else None,
         category=category,
+        account_id=account_id,
         search=search,
         limit=limit,
         offset=offset,

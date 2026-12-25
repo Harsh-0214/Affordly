@@ -108,7 +108,7 @@ export function Afford() {
             title="First we need to see your spending"
             action={
               <Link href="/import" className={buttonClass()}>
-                Import a statement
+                Import statements
               </Link>
             }
           >

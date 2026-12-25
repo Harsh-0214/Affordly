@@ -4,6 +4,7 @@ import pytest
 from httpx import AsyncClient
 
 from affordly import rate_limit
+from affordly.api.transactions import IMPORT_RATE
 from affordly.config import get_settings
 from tests.integration.conftest import NewClient
 from tests.integration.test_imports import request
@@ -55,7 +56,7 @@ async def test_one_busy_person_does_not_block_another(new_client: NewClient) -> 
     for client in (busy, other):
         await client.post("/api/demo", json={})
     preview = {"content": request()["content"]}
-    for _ in range(61):
+    for _ in range(int(IMPORT_RATE.split()[0]) + 1):
         last = await busy.post("/api/imports/preview", json=preview)
     assert last.status_code == BLOCKED
     assert last.json()["error"]["code"] == "too_many_requests"

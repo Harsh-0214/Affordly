@@ -4,7 +4,7 @@ import { expectAccessible, expectNoSidewaysScroll, signUp, startDemo } from "./h
 test("keep track of a TFSA, a card and a yearly bill", async ({ page }) => {
   await signUp(page);
   await page.goto("/accounts");
-  await page.getByRole("button", { name: "Add your first account" }).click();
+  await page.getByRole("button", { name: "Add an everyday account" }).click();
   await page.getByLabel("Name").fill("Everyday");
   await page.getByLabel("How much is in it?").fill("lots");
   await page.getByRole("button", { name: "Add account" }).click();
@@ -13,14 +13,15 @@ test("keep track of a TFSA, a card and a yearly bill", async ({ page }) => {
   await page.getByRole("button", { name: "Add account" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You have $2,000");
 
-  await page.getByRole("button", { name: "Add an account" }).click();
+  await page.getByRole("button", { name: "Add a savings account" }).click();
   await page.getByLabel("Type of account").selectOption("TFSA");
   await expect(page.getByLabel("I spend from this account")).not.toBeChecked();
   await page.getByLabel("Name").fill("My TFSA");
   await page.getByLabel("How much is in it?").fill("6500");
   await page.getByRole("button", { name: "Add account" }).click();
 
-  await page.getByRole("button", { name: "Add an account" }).click();
+  await expect(page.getByRole("heading", { name: "My TFSA" })).toBeVisible();
+  await page.getByRole("button", { name: "Add a card or loan" }).click();
   await page.getByLabel("Type of account").selectOption("Credit card");
   await page.getByLabel("Name").fill("Visa");
   await page.getByLabel("How much do you owe?").fill("450.25");

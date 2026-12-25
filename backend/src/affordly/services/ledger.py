@@ -168,6 +168,7 @@ async def list_transactions(
     *,
     month: Month | None = None,
     category: Category | None = None,
+    account_id: uuid.UUID | None = None,
     search: str | None = None,
     limit: int = 50,
     offset: int = 0,
@@ -177,6 +178,8 @@ async def list_transactions(
         conditions.append(Transaction.posted_on.between(month.first, month.last))
     if category:
         conditions.append(Transaction.category == category)
+    if account_id:
+        conditions.append(Transaction.account_id == account_id)
     if search:
         conditions.append(Transaction.description.icontains(search, autoescape=True))
     total = await session.scalar(select(func.count()).select_from(Transaction).where(*conditions))

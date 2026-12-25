@@ -6,6 +6,7 @@ import { type Schemas } from "@/lib/api";
 import { money, monthAndYear, monthName, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { CategoryTable } from "./category-table";
+import { MoneyNow } from "./money-now";
 import { RecurringList } from "./recurring-list";
 import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
@@ -65,17 +66,18 @@ export function Overview() {
       <>
         <PageHeader title="Welcome to Affordly" />
         <EmptyState
-          title="Start with one bank statement"
+          title="Start with your statements"
           action={
             <Link href="/import" className={buttonClass()}>
-              Import a statement
+              Import statements
             </Link>
           }
         >
-          <p>
-            Download a CSV or PDF statement from your bank or credit card website, then bring it
-            here. Three months or more works best. You will see your spending right away.
-          </p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>Import statements from your bank and cards. Three months or more works best.</li>
+            <li>Add today’s balances under Accounts.</li>
+            <li>Come back here to see where your money goes.</li>
+          </ol>
         </EmptyState>
       </>
     );
@@ -103,6 +105,8 @@ export function Overview() {
           </select>
         </label>
       </div>
+
+      <MoneyNow />
 
       <SpendingChart key={comparison.month} comparison={comparison} before={before} />
 

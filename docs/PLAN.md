@@ -83,7 +83,7 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Session | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/demo` |
 | Me | `GET/PATCH /me`, `POST /me/password`, `POST /me/delete`, `GET /me/export`, `GET /me/export/transactions` |
 | Profile | `GET/PATCH /profile` |
-| Import | `POST /imports/preview`, `POST /imports` |
+| Import | `POST /imports/preview`, `POST /imports/check`, `POST /imports` |
 | Accounts | `GET/POST /accounts`, `PUT/DELETE /accounts/{id}` |
 | Scheduled payments | `GET/POST /payments`, `PUT/DELETE /payments/{id}` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |

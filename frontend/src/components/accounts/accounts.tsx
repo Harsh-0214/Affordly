@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { KIND_LABELS } from "@/lib/accounts";
+import { type GroupId, KIND_LABELS, MONEY_GROUPS, type MoneyGroup } from "@/lib/accounts";
 import { api, type Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
@@ -17,6 +17,12 @@ import { Row } from "./row";
 type Account = Schemas["AccountRead"];
 type AccountList = Schemas["AccountList"];
 
+const ADD_FIRST: Record<GroupId, string> = {
+  everyday: "an everyday account",
+  savings: "a savings account",
+  owed: "a card or loan",
+};
+
 function AccountRow({ account }: { account: Account }) {
   const count = account.transaction_count;
   return (
@@ -24,7 +30,7 @@ function AccountRow({ account }: { account: Account }) {
       name={account.name}
       amount={
         account.balance_cents === null ? (
-          <span className="text-ink-soft">No balance yet</span>
+          <span className="text-wait">Add a balance</span>
         ) : (
           <span className="figure font-bold">{money(account.balance_cents)}</span>
         )
@@ -54,23 +60,41 @@ function AccountRow({ account }: { account: Account }) {
   );
 }
 
-function AccountGroup({
-  title,
-  total,
-  accounts,
-}: {
-  title: string;
-  total: number;
-  accounts: Account[];
-}) {
-  if (accounts.length === 0) return null;
+/** One sort of money, always shown, so there is an obvious place for each account. */
+function AccountGroup({ group, accounts }: { group: MoneyGroup; accounts: Account[] }) {
+  const [adding, setAdding] = useState(false);
+  const total = accounts.reduce((sum, account) => sum + (account.balance_cents ?? 0), 0);
+  const known = accounts.some((account) => account.balance_cents !== null);
   return (
-    <Panel title={title} aside={<p className="figure text-lg font-bold">{money(total)}</p>}>
-      <ul className="-my-2 divide-y divide-line">
-        {accounts.map((account) => (
-          <AccountRow key={account.id} account={account} />
-        ))}
-      </ul>
+    <Panel
+      title={group.title}
+      aside={
+        known && (
+          <p className="figure text-lg font-bold">
+            {money(total)}
+            {group.id === "owed" && <span className="font-normal text-ink-soft"> owed</span>}
+          </p>
+        )
+      }
+    >
+      {accounts.length === 0 ? (
+        <p className="text-ink-soft">{group.about}</p>
+      ) : (
+        <ul className="-my-2 divide-y divide-line">
+          {accounts.map((account) => (
+            <AccountRow key={account.id} account={account} />
+          ))}
+        </ul>
+      )}
+      <div className="mt-4">
+        {adding ? (
+          <AccountForm kinds={group.kinds} close={() => setAdding(false)} />
+        ) : (
+          <Button look="secondary" onClick={() => setAdding(true)}>
+            {accounts.length === 0 ? `Add ${ADD_FIRST[group.id]}` : group.another}
+          </Button>
+        )}
+      </div>
     </Panel>
   );
 }
@@ -111,8 +135,8 @@ function Header({ list }: { list: AccountList }) {
     return (
       <PageHeader title="Your accounts">
         <p>
-          Add what is in your chequing, savings and TFSA, and what you owe on your cards. Type it in
-          yourself. We never connect to your bank.
+          Type in what each account holds today, and what you owe on your cards. Use plain numbers,
+          with no minus signs. We never connect to your bank.
         </p>
       </PageHeader>
     );
@@ -134,7 +158,6 @@ function Header({ list }: { list: AccountList }) {
 
 export function Accounts() {
   const { data, error, mutate } = useApi<AccountList>("/accounts");
-  const [adding, setAdding] = useState(false);
   if (error) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!data) return <Loading what="your accounts" />;
   return (
@@ -142,25 +165,13 @@ export function Accounts() {
       <Header list={data} />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <div className="space-y-6">
-          <AccountGroup
-            title="What you have"
-            total={data.owned_cents}
-            accounts={data.accounts.filter((account) => !account.is_owed)}
-          />
-          <AccountGroup
-            title="What you owe"
-            total={data.owed_cents}
-            accounts={data.accounts.filter((account) => account.is_owed)}
-          />
-          {adding ? (
-            <Panel title="New account">
-              <AccountForm close={() => setAdding(false)} />
-            </Panel>
-          ) : (
-            <Button onClick={() => setAdding(true)}>
-              {data.accounts.length === 0 ? "Add your first account" : "Add an account"}
-            </Button>
-          )}
+          {MONEY_GROUPS.map((group) => (
+            <AccountGroup
+              key={group.id}
+              group={group}
+              accounts={data.accounts.filter((account) => group.kinds.includes(account.kind))}
+            />
+          ))}
         </div>
         <Payments />
       </div>
