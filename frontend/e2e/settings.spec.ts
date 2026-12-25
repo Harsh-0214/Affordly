@@ -60,7 +60,8 @@ test("download data, change password, then delete the account", async ({ page })
 
 test("remove an imported account", async ({ page }) => {
   await startDemo(page);
-  await page.goto("/settings");
+  await page.goto("/accounts");
+  await page.getByRole("button", { name: "Edit Visa card" }).click();
   await page.getByRole("button", { name: "Remove Visa card" }).click();
   await expectAccessible(page);
   await page.getByRole("button", { name: "Remove account" }).click();

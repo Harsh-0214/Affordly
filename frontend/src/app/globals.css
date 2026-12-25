@@ -35,13 +35,13 @@
 
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-rise: rise 0.6s var(--ease-glide) backwards;
+  --animate-rise: rise 0.45s var(--ease-glide) backwards;
   --animate-fade: fade 0.4s ease-out backwards;
   --animate-roll: roll 0.7s var(--ease-glide) backwards;
   --animate-grow: grow 0.9s var(--ease-glide) backwards;
   --animate-reveal: reveal 1.2s var(--ease-glide) backwards;
   --animate-draw: draw 0.5s 0.25s ease-out backwards;
-  --animate-pop: pop 0.5s var(--ease-glide) backwards;
+  --animate-pop: pop 0.3s var(--ease-glide) backwards;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-sheet-in: sheet 0.4s var(--ease-glide);
   --animate-sheet-out: sheet 0.2s ease-in reverse forwards;
@@ -84,7 +84,7 @@
   @keyframes pop {
     from {
       opacity: 0;
-      transform: scale(0.7);
+      transform: scale(0.9);
     }
   }
   @keyframes shimmer {

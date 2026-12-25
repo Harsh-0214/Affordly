@@ -38,8 +38,8 @@ export function ImportDone({
       {added > 0 && (
         <p className="mt-3 text-sm text-ink-soft">
           If something looks wrong, you can remove this account in{" "}
-          <Link href="/settings" className="underline underline-offset-4">
-            Settings
+          <Link href="/accounts" className="underline underline-offset-4">
+            Accounts
           </Link>{" "}
           and import it again.
         </p>

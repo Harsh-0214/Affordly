@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { KIND_LABELS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { useApi, useRefresh } from "@/lib/hooks";
 import { Button } from "../ui/button";
@@ -18,7 +19,7 @@ type AmountStyle = "negative" | "positive" | "split";
 
 export function CheckColumns({ content, preview, onBack, onImported }: Props) {
   const refresh = useRefresh();
-  const { data: accounts } = useApi<Schemas["AccountRead"][]>("/accounts");
+  const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts;
   const [date, setDate] = useState(preview.date_column ?? 0);
   const [description, setDescription] = useState(preview.description_column ?? 1);
   const [amount, setAmount] = useState(preview.amount_column ?? 2);
@@ -195,11 +196,13 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
           label="Type"
           value={kind}
           onChange={(event) => setKind(event.target.value as typeof kind)}
-          hint="This is only a label. It does not change any amounts."
+          hint="You can add its balance later, under Accounts."
         >
-          <option value="chequing">Chequing</option>
-          <option value="savings">Savings</option>
-          <option value="credit_card">Credit card</option>
+          {Object.entries(KIND_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </SelectField>
       </fieldset>
 

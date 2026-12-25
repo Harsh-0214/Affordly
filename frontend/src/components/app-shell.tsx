@@ -20,6 +20,7 @@ const MAIN_LINKS: NavLink[] = [
   { href: "/budget", label: "Budget", icon: "budget" },
 ];
 const MORE_LINKS: NavLink[] = [
+  { href: "/accounts", label: "Accounts", icon: "accounts" },
   { href: "/goals", label: "Goals", icon: "goals" },
   { href: "/house", label: "House planner", icon: "house" },
   { href: "/import", label: "Import a statement", icon: "import" },
@@ -100,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {place >= 0 && (
               <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-12 rounded-sm bg-surface transition-transform duration-500 ease-glide"
+                className="absolute inset-x-0 top-0 h-12 rounded-sm bg-surface transition-transform duration-300 ease-glide"
                 style={{ transform: `translateY(${place * 3}rem)` }}
               />
             )}
@@ -144,7 +145,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {tab >= 0 && (
             <span
               aria-hidden
-              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-mint transition-transform duration-500 ease-glide"
+              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-mint transition-transform duration-300 ease-glide"
               style={{ transform: `translateX(${tab * 100}%)` }}
             />
           )}

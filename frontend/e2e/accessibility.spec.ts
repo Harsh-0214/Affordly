@@ -7,6 +7,7 @@ const PRIVATE_PAGES = [
   "/spending",
   "/afford",
   "/budget",
+  "/accounts",
   "/goals",
   "/house",
   "/settings",

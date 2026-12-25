@@ -5,6 +5,7 @@ import { api, type Schemas } from "@/lib/api";
 import { longDate, money, monthAndYear, parseMoney } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { Button } from "../ui/button";
+import { Confirm } from "../ui/confirm";
 import { ErrorNote } from "../ui/feedback";
 import { MoneyField } from "../ui/field";
 import { ProgressBar } from "../ui/progress";
@@ -72,29 +73,6 @@ function DepositForm({ goal, close }: { goal: Goal; close: () => void }) {
   );
 }
 
-function DeleteConfirm({ goal, close }: { goal: Goal; close: () => void }) {
-  const { run, busy, error } = useAction();
-  return (
-    <div role="group" aria-label={`Delete ${goal.name}`} className="space-y-3">
-      <p>Delete this goal? Your transactions stay as they are.</p>
-      {error && <ErrorNote>{error}</ErrorNote>}
-      <div className="flex gap-3">
-        <Button
-          look="danger"
-          busy={busy}
-          onClick={() => run(() => api(`/goals/${goal.id}`, "DELETE"))}
-          autoFocus
-        >
-          Delete goal
-        </Button>
-        <Button look="quiet" onClick={close}>
-          Keep it
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export function GoalItem({ goal }: { goal: Goal }) {
   const [panel, setPanel] = useState<"deposit" | "edit" | "delete">();
   const close = () => setPanel(undefined);
@@ -124,7 +102,14 @@ export function GoalItem({ goal }: { goal: Goal }) {
         ) : panel === "edit" ? (
           <GoalForm goal={goal} close={close} />
         ) : panel === "delete" ? (
-          <DeleteConfirm goal={goal} close={close} />
+          <Confirm
+            title={`Delete ${goal.name}`}
+            confirmLabel="Delete goal"
+            action={() => api(`/goals/${goal.id}`, "DELETE")}
+            close={close}
+          >
+            Delete this goal? Your transactions stay as they are.
+          </Confirm>
         ) : (
           <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
             {goal.status !== "done" && (

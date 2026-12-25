@@ -27,6 +27,12 @@ function Working({ working }: { working: Schemas["Working"] }) {
           <h3 className="mb-1 text-base">Free to spend now</h3>
           <dl>
             <Row label="Money in your bank" cents={working.cash_cents} />
+            {working.card_debt_cents > 0 && (
+              <Row label="Owed on cards" cents={-working.card_debt_cents} />
+            )}
+            {working.set_aside_cents > 0 && (
+              <Row label="Put by for bigger bills to come" cents={-working.set_aside_cents} />
+            )}
             <Row label="Safety cushion" cents={-working.cushion_cents} />
             <Row
               label={`Bills and everyday spending until ${longDate(working.next_payday)}`}
@@ -40,6 +46,9 @@ function Working({ working }: { working: Schemas["Working"] }) {
           <dl>
             <Row label="Average monthly pay" cents={working.income_cents} />
             <Row label="Usual spending" cents={-working.typical_spending_cents} />
+            {working.scheduled_monthly_cents > 0 && (
+              <Row label="Scheduled payments" cents={-working.scheduled_monthly_cents} />
+            )}
             <Row label="Set aside for goals" cents={-working.goal_saving_cents} />
             <Row label="Left over" cents={working.monthly_free_cents} strong />
           </dl>
@@ -48,9 +57,11 @@ function Working({ working }: { working: Schemas["Working"] }) {
       <h3 className="mt-6 mb-1 text-base">What we assumed</h3>
       <ul className="list-disc space-y-1 pl-5 text-sm">
         <li>
-          Your bank balance is what you typed in
-          {working.cash_updated_on && ` on ${longDate(working.cash_updated_on)}`}, after card debt.
-          Money already saved for goals is separate.
+          {working.cash_is_from_accounts
+            ? "Your money is the total of the accounts you spend from, last checked"
+            : "Your bank balance is what you typed in, after card debt,"}
+          {working.cash_updated_on && ` on ${longDate(working.cash_updated_on)}`}. Money already
+          saved for goals is separate.
         </li>
         {working.cushion_is_default && (
           <li>

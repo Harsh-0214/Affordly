@@ -34,7 +34,7 @@ export function ExampleAnswers() {
       <div role="group" aria-label="Examples" className="relative mt-4 grid grid-cols-3">
         <span
           aria-hidden
-          className="absolute inset-y-0 left-0 w-1/3 rounded-sm bg-mint transition-transform duration-500 ease-glide"
+          className="absolute inset-y-0 left-0 w-1/3 rounded-sm bg-mint transition-transform duration-300 ease-glide"
           style={{ transform: `translateX(${chosen * 100}%)` }}
         />
         {EXAMPLES.map(({ item, price }, index) => (

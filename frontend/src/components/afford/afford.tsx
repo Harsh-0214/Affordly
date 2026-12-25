@@ -67,8 +67,12 @@ export function Afford() {
 
   const missing = reply?.status === "needs_details" ? reply.missing : [];
   const needsSpending = missing.includes("spending");
-  const parts = editing ? PARTS : PARTS.filter((part) => missing.some((name) => name === part));
-  const hasDetails = profile.data.cash_cents !== null && profile.data.next_pay_date !== null;
+  const accountsCash = profile.data.accounts_cash_cents;
+  const parts = editing
+    ? PARTS.filter((part) => part !== "cash" || accountsCash === null)
+    : PARTS.filter((part) => missing.some((name) => name === part));
+  const balance = accountsCash ?? profile.data.cash_cents;
+  const hasDetails = balance !== null && profile.data.next_pay_date !== null;
 
   return (
     <div className="max-w-3xl">
@@ -113,6 +117,15 @@ export function Afford() {
         )}
         {(editing || (!needsSpending && parts.length > 0)) && (
           <Panel title={editing ? "Update your numbers" : "A few details to answer this"}>
+            {parts.includes("cash") && (
+              <p className="mb-5 text-ink-soft">
+                Have more than one account, or a card to pay off?{" "}
+                <Link href="/accounts" className="font-bold text-ink underline underline-offset-4">
+                  Add your accounts
+                </Link>{" "}
+                and we will use those.
+              </p>
+            )}
             <ProfileForm
               key={parts.join()}
               profile={profile.data}
@@ -130,9 +143,21 @@ export function Afford() {
 
       {hasDetails && !editing && (
         <p className="mt-6">
-          We are using a bank balance of{" "}
-          <strong className="figure">{money(profile.data.cash_cents ?? 0)}</strong>
-          {profile.data.cash_updated_on && ` from ${longDate(profile.data.cash_updated_on)}`}.{" "}
+          {accountsCash === null ? (
+            <>
+              We are using a bank balance of <strong className="figure">{money(balance)}</strong>
+              {profile.data.cash_updated_on && ` from ${longDate(profile.data.cash_updated_on)}`}
+            </>
+          ) : (
+            <>
+              We are using <strong className="figure">{money(balance)}</strong> from{" "}
+              <Link href="/accounts" className="font-bold underline underline-offset-4">
+                your accounts
+              </Link>
+              , after card debt
+            </>
+          )}
+          .{" "}
           <button
             type="button"
             className="min-h-11 font-bold underline underline-offset-4"

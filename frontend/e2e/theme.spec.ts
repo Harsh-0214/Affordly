@@ -33,7 +33,7 @@ test("every page is readable in dark mode", async ({ page }) => {
   await expectAccessible(page);
   await startDemo(page);
   await expectAccessible(page);
-  for (const path of ["spending", "budget", "goals", "house", "import", "settings"]) {
+  for (const path of ["spending", "budget", "accounts", "goals", "house", "import", "settings"]) {
     await page.goto(`/${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");

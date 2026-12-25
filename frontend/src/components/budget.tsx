@@ -125,6 +125,7 @@ function Sum({ budget }: { budget: BudgetData }) {
     ["Pay in an average month", budget.income_cents],
     ["Spending targets", -budget.total_target_cents],
     ["Set aside for goals", -budget.saving_cents],
+    ["Set aside for scheduled payments", -budget.scheduled_cents],
   ] as const;
   return (
     <dl className="space-y-2">
