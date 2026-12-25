@@ -80,7 +80,7 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Me | `GET/PATCH /me`, `POST /me/password`, `POST /me/delete`, `GET /me/export`, `GET /me/export/transactions` |
 | Profile | `GET/PATCH /profile` |
 | Import | `POST /imports/preview`, `POST /imports` |
-| Accounts | `GET /accounts` |
+| Accounts | `GET /accounts`, `DELETE /accounts/{id}` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |
 | Insights | `GET /insights/overview` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |

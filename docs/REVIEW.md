@@ -18,3 +18,11 @@ Each round reads the whole repository as a skeptical senior engineer, a security
 | Low | Two imports creating the same account at once could fail. | Fixed. |
 | Low | Someone could lock a person out of logging in for 15 minutes by guessing their password 20 times. | Accepted. The alternative is unlimited guessing. |
 | Low | Signing up reveals that an email already has an account. | Accepted until the app can send email. |
+
+## Round 2
+
+The API was fuzzed with about 4,000 generated requests, an account was loaded with 100,000 transactions (every page answered in about a second), and every page was used at 320 px with only a keyboard.
+
+| Severity | Finding | Result |
+|---|---|---|
+| Medium | A login email containing a null character caused a server error. | Fixed. It is refused like any wrong login, and a second fuzz run found no server errors. |

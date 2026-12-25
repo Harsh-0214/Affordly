@@ -1,7 +1,8 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, Response
+from fastapi import APIRouter, Depends, Form, HTTPException, Response
+from fastapi_users.router.common import ErrorCode
 from limits import parse
 from pydantic import BaseModel
 
@@ -14,12 +15,17 @@ from runway.services.demo import create_demo_user
 router = APIRouter()
 
 LOGINS_PER_ACCOUNT = parse("20 per 15 minutes")
+LONGEST_EMAIL = 320
 
 
 async def limit_logins_per_account(username: Annotated[str | None, Form()] = None) -> None:
     """Slows password guessing against one account, however many addresses it comes from."""
-    if username:
-        await check_limit(LOGINS_PER_ACCOUNT, "login-account", username.strip().lower())
+    if username is None:
+        return
+    # No real email looks like this, and the database cannot search for a null character.
+    if len(username) > LONGEST_EMAIL or "\x00" in username:
+        raise HTTPException(400, ErrorCode.LOGIN_BAD_CREDENTIALS)
+    await check_limit(LOGINS_PER_ACCOUNT, "login-account", username.strip().lower())
 
 
 router.include_router(

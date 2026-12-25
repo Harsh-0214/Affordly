@@ -106,6 +106,13 @@ async def test_wrong_password_and_unknown_email_look_the_same(
     assert wrong.json() == unknown.json()
 
 
+async def test_impossible_emails_are_refused_like_any_wrong_login(client: AsyncClient) -> None:
+    for email in ("a\x00@example.com", "a" * 400 + "@example.com"):
+        response = await client.post("/api/auth/login", data={"username": email, "password": "x"})
+        assert response.status_code == 400
+        assert response.json()["error"]["message"] == "That email and password do not match."
+
+
 async def test_writes_from_another_site_are_blocked(alice: AsyncClient) -> None:
     evil = await alice.post("/api/auth/logout", headers={"Origin": "https://evil.example"})
     assert evil.status_code == 403
