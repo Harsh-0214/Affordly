@@ -4,12 +4,16 @@ import { type FormEvent, useState } from "react";
 import { KIND_LABELS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { useApi, useRefresh } from "@/lib/hooks";
+import type { PdfStatement } from "@/lib/pdf/statement";
 import { Button } from "../ui/button";
 import { ErrorNote } from "../ui/feedback";
 import { SelectField, TextField } from "../ui/field";
+import { PdfRows } from "./pdf-rows";
 
 type Props = {
   content: string;
+  /** Set when the content came from a PDF, whose columns we named ourselves. */
+  pdf?: PdfStatement;
   preview: Schemas["Preview"];
   onBack: () => void;
   onImported: (summary: Schemas["ImportSummary"]) => void;
@@ -17,7 +21,7 @@ type Props = {
 
 type AmountStyle = "negative" | "positive" | "split";
 
-export function CheckColumns({ content, preview, onBack, onImported }: Props) {
+export function CheckColumns({ content, pdf, preview, onBack, onImported }: Props) {
   const refresh = useRefresh();
   const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts;
   const [date, setDate] = useState(preview.date_column ?? 0);
@@ -91,59 +95,65 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-8">
-      <section aria-labelledby="sample-title">
-        <h2 id="sample-title" className="mb-3 text-lg">
-          The first rows of your file
-        </h2>
-        <div
-          role="region"
-          aria-labelledby="sample-title"
-          tabIndex={0}
-          className="overflow-x-auto rounded-md bg-surface"
-        >
-          <table className="w-full min-w-max text-left text-sm">
-            <thead>
-              <tr>
-                {preview.columns.map((column, index) => (
-                  <th
-                    key={index}
-                    scope="col"
-                    className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-mint" : "font-normal text-ink-soft"}`}
-                  >
-                    {roles.has(index) && <span className="block">{roles.get(index)}</span>}
-                    <span className="block font-normal">{column}</span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {preview.sample.map((row, index) => (
-                <tr key={index} className="border-t border-line">
-                  {row.map((cell, column) => (
-                    <td key={column} className="px-4 py-2 whitespace-nowrap">
-                      {cell}
-                    </td>
+      {pdf ? (
+        <PdfRows statement={pdf} positiveIsSpending={style === "positive"} />
+      ) : (
+        <section aria-labelledby="sample-title">
+          <h2 id="sample-title" className="mb-3 text-lg">
+            The first rows of your file
+          </h2>
+          <div
+            role="region"
+            aria-labelledby="sample-title"
+            tabIndex={0}
+            className="overflow-x-auto rounded-md bg-surface"
+          >
+            <table className="w-full min-w-max text-left text-sm">
+              <thead>
+                <tr>
+                  {preview.columns.map((column, index) => (
+                    <th
+                      key={index}
+                      scope="col"
+                      className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-mint" : "font-normal text-ink-soft"}`}
+                    >
+                      {roles.has(index) && <span className="block">{roles.get(index)}</span>}
+                      <span className="block font-normal">{column}</span>
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {preview.sample.map((row, index) => (
+                  <tr key={index} className="border-t border-line">
+                    {row.map((cell, column) => (
+                      <td key={column} className="px-4 py-2 whitespace-nowrap">
+                        {cell}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {columnSelect("Date column", date, setDate)}
-        {columnSelect("Description column", description, setDescription)}
-        <SelectField
-          label="How are amounts shown?"
-          value={style}
-          onChange={(event) => setStyle(event.target.value as AmountStyle)}
-        >
-          <option value="negative">Spending is negative (-12.00)</option>
-          <option value="positive">Spending is positive (12.00)</option>
-          <option value="split">Money out and money in are separate</option>
-        </SelectField>
-        {style === "split" ? (
+        {!pdf && columnSelect("Date column", date, setDate)}
+        {!pdf && columnSelect("Description column", description, setDescription)}
+        {!pdf?.isSplit && (
+          <SelectField
+            label="How are amounts shown?"
+            value={style}
+            onChange={(event) => setStyle(event.target.value as AmountStyle)}
+          >
+            <option value="negative">Spending is negative (-12.00)</option>
+            <option value="positive">Spending is positive (12.00)</option>
+            {!pdf && <option value="split">Money out and money in are separate</option>}
+          </SelectField>
+        )}
+        {pdf ? null : style === "split" ? (
           <>
             {columnSelect("Money out column", out, setOut)}
             {columnSelect("Money in column", into, setInto)}
@@ -151,24 +161,26 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
         ) : (
           columnSelect("Amount column", amount, setAmount)
         )}
-        <SelectField
-          label="Date style"
-          required
-          value={dateFormat}
-          onChange={(event) => setDateFormat(event.target.value)}
-          hint={
-            datesAreClear
-              ? undefined
-              : "These dates can be read more than one way. Which one matches your bank?"
-          }
-        >
-          {!datesAreClear && <option value="">Choose one</option>}
-          {preview.date_formats.map((format) => (
-            <option key={format.value} value={format.value}>
-              {format.label}
-            </option>
-          ))}
-        </SelectField>
+        {(!pdf || !datesAreClear) && (
+          <SelectField
+            label="Date style"
+            required
+            value={dateFormat}
+            onChange={(event) => setDateFormat(event.target.value)}
+            hint={
+              datesAreClear
+                ? undefined
+                : "These dates can be read more than one way. Which one matches your bank?"
+            }
+          >
+            {!datesAreClear && <option value="">Choose one</option>}
+            {preview.date_formats.map((format) => (
+              <option key={format.value} value={format.value}>
+                {format.label}
+              </option>
+            ))}
+          </SelectField>
+        )}
       </div>
 
       <fieldset className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -185,7 +197,11 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
           maxLength={60}
           list="known-accounts"
           placeholder="Everyday chequing"
-          hint="Use the same name each time so we can skip duplicates."
+          hint={
+            pdf
+              ? "Use the same name each time. If you already imported these dates as CSV, skip this file, or they will count twice."
+              : "Use the same name each time so we can skip duplicates."
+          }
         />
         <datalist id="known-accounts">
           {accounts?.map((account) => (

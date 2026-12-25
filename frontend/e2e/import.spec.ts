@@ -36,8 +36,10 @@ test("import, skip duplicates and remember a correction", async ({ page }) => {
 
 test("a file that is not a statement is refused in plain words", async ({ page }) => {
   await signUp(page);
+  await chooseFile(page, "hello", "notes.docx");
+  await expect(page.getByText("That is not a CSV or PDF file")).toBeVisible();
   await chooseFile(page, "hello", "notes.pdf");
-  await expect(page.getByText("That is not a CSV file")).toBeVisible();
+  await expect(page.getByText("We could not open that PDF")).toBeVisible();
   await chooseFile(page, "just one line of text");
   await expect(page.getByText("at least a date, a description and an amount")).toBeVisible();
 });

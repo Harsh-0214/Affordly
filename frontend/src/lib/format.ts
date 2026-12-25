@@ -48,6 +48,11 @@ export const longDate = dateFormat({ month: "long", day: "numeric", year: "numer
 export const monthName = dateFormat({ month: "long" });
 export const monthAndYear = dateFormat({ month: "long", year: "numeric" });
 
+/** Today where this person is, as year-month-day. */
+export function today(): string {
+  return new Intl.DateTimeFormat("sv-SE").format(new Date());
+}
+
 export function daysInMonth(month: string): number {
   const [year = 0, number = 1] = month.split("-").map(Number);
   return new Date(Date.UTC(year, number, 0)).getUTCDate();

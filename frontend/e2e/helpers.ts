@@ -17,10 +17,12 @@ export async function signUp(page: Page) {
   await expect(page).toHaveURL("/import");
 }
 
-export async function chooseFile(page: Page, content: string, name = "statement.csv") {
-  await page
-    .getByLabel("Choose a CSV file")
-    .setInputFiles({ name, mimeType: "text/csv", buffer: Buffer.from(content) });
+export async function chooseFile(page: Page, content: string | Buffer, name = "statement.csv") {
+  await page.getByLabel("Choose a file").setInputFiles({
+    name,
+    mimeType: name.endsWith(".pdf") ? "application/pdf" : "text/csv",
+    buffer: Buffer.from(content),
+  });
 }
 
 export async function expectAccessible(page: Page) {

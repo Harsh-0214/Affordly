@@ -8,7 +8,9 @@ it("reads UTF-8 and older Windows files", () => {
 
 it("explains why a file cannot be used", () => {
   expect(fileProblem({ name: "march.csv", size: 10 })).toBeNull();
-  expect(fileProblem({ name: "march.pdf", size: 10 })).toMatch(/CSV/);
+  expect(fileProblem({ name: "march.xlsx", size: 10 })).toMatch(/CSV or PDF/);
   expect(fileProblem({ name: "march.csv", size: 3_000_000 })).toMatch(/too big/);
+  expect(fileProblem({ name: "march.PDF", size: 3_000_000 })).toBeNull();
+  expect(fileProblem({ name: "march.pdf", size: 16_000_000 })).toMatch(/too big/);
   expect(fileProblem({ name: "march.csv", size: 0 })).toMatch(/empty/);
 });

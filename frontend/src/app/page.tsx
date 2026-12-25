@@ -11,7 +11,7 @@ const ROUND =
 const STEPS = [
   {
     title: "Bring your statement",
-    text: "Download a CSV file from your bank and drop it in. We never ask for your bank password.",
+    text: "Download a CSV or PDF statement from your bank and drop it in. We never ask for your bank password.",
   },
   {
     title: "See where it goes",

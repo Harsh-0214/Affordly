@@ -73,8 +73,8 @@ export function Overview() {
           }
         >
           <p>
-            Download a CSV file from your bank or credit card website, then bring it here. Three
-            months or more works best. You will see your spending right away.
+            Download a CSV or PDF statement from your bank or credit card website, then bring it
+            here. Three months or more works best. You will see your spending right away.
           </p>
         </EmptyState>
       </>
