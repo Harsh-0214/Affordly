@@ -4,7 +4,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.goals import (
+from affordly.domain.goals import (
     MAX_MONTHS,
     Goal,
     GoalStatus,

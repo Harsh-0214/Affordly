@@ -6,8 +6,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.facts import to_segments
-from runway.domain.house import (
+from affordly.domain.facts import to_segments
+from affordly.domain.house import (
     HousePlan,
     LeverKind,
     Province,
@@ -19,8 +19,8 @@ from runway.domain.house import (
     plan_house,
     stress_rate,
 )
-from runway.domain.house_text import house_facts, house_text
-from runway.domain.mortgage_rules import RULES
+from affordly.domain.house_text import house_facts, house_text
+from affordly.domain.mortgage_rules import RULES
 
 TODAY = date(2026, 12, 25)
 PLAN = HousePlan(

@@ -1,8 +1,8 @@
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.budget import STEP_CENTS, build_budget, suggest_targets
-from runway.domain.categories import ESSENTIAL, SPENDING, Category
+from affordly.domain.budget import STEP_CENTS, build_budget, suggest_targets
+from affordly.domain.categories import ESSENTIAL, SPENDING, Category
 
 RENT, FOOD, FUN = Category.HOUSING, Category.DINING, Category.ENTERTAINMENT
 spending = st.dictionaries(st.sampled_from(SPENDING), st.integers(0, 1_000_000))

@@ -5,8 +5,8 @@ from alembic import context
 from fastapi_users_db_sqlalchemy.generics import GUID, TIMESTAMPAware
 from sqlalchemy import Connection
 
-from runway.db import get_engine
-from runway.models import Base
+from affordly.db import get_engine
+from affordly.models import Base
 
 
 def plain_types(kind: str, value: object, _: object) -> str | Literal[False]:

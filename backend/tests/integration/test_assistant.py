@@ -3,9 +3,9 @@ from collections.abc import Sequence
 import pytest
 from httpx import AsyncClient
 
-from runway.ai.assistant import Assistant, AssistantFailed, Draft, ExplainRequest
-from runway.ai.fake import FakeAssistant
-from runway.api import assistant as access
+from affordly.ai.assistant import Assistant, AssistantFailed, Draft, ExplainRequest
+from affordly.ai.fake import FakeAssistant
+from affordly.api import assistant as access
 from tests.integration.test_house import PLAN
 from tests.integration.test_imports import request
 

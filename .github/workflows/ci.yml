@@ -19,14 +19,14 @@ jobs:
       postgres: &postgres
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: runway
-          POSTGRES_PASSWORD: runway
-          POSTGRES_DB: runway_test
+          POSTGRES_USER: affordly
+          POSTGRES_PASSWORD: affordly
+          POSTGRES_DB: affordly_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U runway" --health-interval 2s --health-retries 20
+          --health-cmd "pg_isready -U affordly" --health-interval 2s --health-retries 20
     env:
-      DATABASE_URL: postgresql+asyncpg://runway:runway@localhost:5432/runway_test
+      DATABASE_URL: postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_test
     defaults:
       run:
         working-directory: backend
@@ -45,9 +45,9 @@ jobs:
       - name: Migrations match the models
         run: uv run alembic upgrade head && uv run alembic check
       - name: Tests
-        run: uv run pytest --cov=runway --cov-report=term
+        run: uv run pytest --cov=affordly --cov-report=term
       - name: API schema is up to date
-        run: uv run python -m runway.openapi && git diff --exit-code openapi.json
+        run: uv run python -m affordly.openapi && git diff --exit-code openapi.json
 
   frontend:
     runs-on: ubuntu-latest
@@ -82,7 +82,7 @@ jobs:
     services:
       postgres: *postgres
     env:
-      E2E_DATABASE_URL: postgresql+asyncpg://runway:runway@localhost:5432/runway_test
+      E2E_DATABASE_URL: postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_test
     defaults:
       run:
         working-directory: frontend

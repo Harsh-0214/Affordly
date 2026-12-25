@@ -1,0 +1,96 @@
+"""Everything a person can do with their whole account: take it with them, or erase it."""
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from affordly.domain.export import plain_amount, safe_cell, to_csv
+from affordly.models import (
+    AccessToken,
+    Account,
+    Base,
+    BudgetTarget,
+    MerchantRule,
+    Profile,
+    SavedHousePlan,
+    SavingsGoal,
+    Transaction,
+    User,
+)
+
+EXPORTED: dict[str, type[Base]] = {
+    "profile": Profile,
+    "accounts": Account,
+    "transactions": Transaction,
+    "merchant_choices": MerchantRule,
+    "budget_targets": BudgetTarget,
+    "goals": SavingsGoal,
+    "house_plan": SavedHousePlan,
+}
+INTERNAL_COLUMNS = {"user_id", "fingerprint"}
+
+
+def _plain(value: object) -> object:
+    if isinstance(value, date | datetime):
+        return value.isoformat()
+    return str(value) if isinstance(value, uuid.UUID) else value
+
+
+async def export_everything(session: AsyncSession, user: User) -> dict[str, Any]:
+    exported: dict[str, Any] = {
+        "account": {
+            "email": user.email,
+            "time_zone": user.time_zone,
+            "ai_enabled": user.ai_enabled,
+            "created_at": user.created_at.isoformat(),
+        }
+    }
+    for name, model in EXPORTED.items():
+        columns = [c for c in model.__table__.columns if c.name not in INTERNAL_COLUMNS]
+        rows = await session.execute(
+            select(*columns).where(model.__table__.c.user_id == user.id).order_by(*columns[:1])
+        )
+        exported[name] = [
+            {column: _plain(value) for column, value in row._mapping.items()} for row in rows
+        ]
+    return exported
+
+
+async def export_transactions(session: AsyncSession, user_id: uuid.UUID) -> str:
+    rows = await session.execute(
+        select(
+            Transaction.posted_on,
+            Account.name,
+            Transaction.description,
+            Transaction.amount_cents,
+            Transaction.category,
+        )
+        .join(Account, Account.id == Transaction.account_id)
+        .where(Transaction.user_id == user_id, Account.user_id == user_id)
+        .order_by(Transaction.posted_on, Transaction.id)
+    )
+    return to_csv(
+        ["Date", "Account", "Description", "Amount", "Category"],
+        [
+            [
+                day.isoformat(),
+                safe_cell(account),
+                safe_cell(description),
+                plain_amount(cents),
+                category,
+            ]
+            for day, account, description, cents, category in rows
+        ],
+    )
+
+
+async def end_all_sessions(session: AsyncSession, user_id: uuid.UUID) -> None:
+    await session.execute(delete(AccessToken).where(AccessToken.__table__.c.user_id == user_id))
+
+
+async def delete_account(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Every table that holds personal data cascades from this row."""
+    await session.execute(delete(User).where(User.__table__.c.id == user_id))

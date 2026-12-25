@@ -1,7 +1,7 @@
 import pytest
 
-from runway.domain.categories import Category, CategorySource
-from runway.domain.categorize import categorize, merchant_key
+from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categorize import categorize, merchant_key
 
 
 @pytest.mark.parametrize(

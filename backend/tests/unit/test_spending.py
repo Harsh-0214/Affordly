@@ -3,10 +3,10 @@ from datetime import date
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.categories import Category
-from runway.domain.ledger import Entry
-from runway.domain.periods import Month
-from runway.domain.spending import compare_with_previous, running_totals, typical_month
+from affordly.domain.categories import Category
+from affordly.domain.ledger import Entry
+from affordly.domain.periods import Month
+from affordly.domain.spending import compare_with_previous, running_totals, typical_month
 
 
 def entry(

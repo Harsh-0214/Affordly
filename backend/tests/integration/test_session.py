@@ -4,8 +4,8 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from runway.models import AccessToken, Transaction, User
-from runway.services.demo import delete_expired
+from affordly.models import AccessToken, Transaction, User
+from affordly.services.demo import delete_expired
 from tests.integration.conftest import PASSWORD, NewClient
 
 
@@ -19,9 +19,9 @@ async def test_private_pages_need_a_login(client: AsyncClient) -> None:
 async def test_register_login_and_logout(alice: AsyncClient) -> None:
     assert (await alice.get("/api/me")).json()["email"] == "alice@example.com"
 
-    old_cookie = alice.cookies["runway_session"]
+    old_cookie = alice.cookies["affordly_session"]
     assert (await alice.post("/api/auth/logout")).status_code == 204
-    alice.cookies.set("runway_session", old_cookie)
+    alice.cookies.set("affordly_session", old_cookie)
     assert (await alice.get("/api/me")).status_code == 401
 
 
@@ -38,7 +38,7 @@ async def test_database_holds_only_a_digest_of_the_session_token(
     alice: AsyncClient, db: AsyncSession
 ) -> None:
     stored = await db.scalar(select(AccessToken.token))
-    assert stored != alice.cookies["runway_session"]
+    assert stored != alice.cookies["affordly_session"]
     assert len(stored or "") == 64
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from runway.domain.money import ceil_div, decimal_text, format_cents, parse_amount
+from affordly.domain.money import ceil_div, decimal_text, format_cents, parse_amount
 
 
 @pytest.mark.parametrize(

@@ -3,12 +3,12 @@ from datetime import date
 
 import pytest
 
-from runway.domain.categories import Category
-from runway.domain.goals import Goal
-from runway.domain.periods import Month
-from runway.domain.recurring import RecurringCharge, Rhythm
-from runway.domain.spending import CategoryChange, MonthComparison
-from runway.domain.tips import MAX_TIPS, TipInput, TipKind, find_tips
+from affordly.domain.categories import Category
+from affordly.domain.goals import Goal
+from affordly.domain.periods import Month
+from affordly.domain.recurring import RecurringCharge, Rhythm
+from affordly.domain.spending import CategoryChange, MonthComparison
+from affordly.domain.tips import MAX_TIPS, TipInput, TipKind, find_tips
 
 TODAY = date(2026, 3, 20)
 CALM = TipInput(

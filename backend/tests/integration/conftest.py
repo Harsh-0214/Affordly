@@ -8,9 +8,9 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from runway.db import get_engine
-from runway.main import create_app
-from runway.models import Base
+from affordly.db import get_engine
+from affordly.main import create_app
+from affordly.models import Base
 
 BACKEND = Path(__file__).parents[2]
 PASSWORD = "correct horse battery"

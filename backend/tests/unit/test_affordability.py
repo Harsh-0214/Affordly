@@ -4,8 +4,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.affordability import MoneyNow, Reason, Verdict, can_afford, find_price
-from runway.domain.goals import Goal
+from affordly.domain.affordability import MoneyNow, Reason, Verdict, can_afford, find_price
+from affordly.domain.goals import Goal
 
 TODAY = date(2026, 3, 1)
 

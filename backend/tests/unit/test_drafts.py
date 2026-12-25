@@ -2,9 +2,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.categories import Category
-from runway.domain.drafts import DraftRejected, check_choices, check_draft
-from runway.domain.facts import Fact, FactKind, Segment
+from affordly.domain.categories import Category
+from affordly.domain.drafts import DraftRejected, check_choices, check_draft
+from affordly.domain.facts import Fact, FactKind, Segment
 
 FACTS = [
     Fact("price", FactKind.MONEY, 90_000, "price"),

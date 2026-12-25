@@ -6,8 +6,8 @@ from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from runway.models import Base
-from runway.services.account import EXPORTED
+from affordly.models import Base
+from affordly.services.account import EXPORTED
 from tests.integration.conftest import PASSWORD, NewClient, SignUp
 from tests.integration.test_house import PLAN
 from tests.integration.test_imports import request

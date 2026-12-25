@@ -2,7 +2,7 @@ import ast
 import sys
 from pathlib import Path
 
-DOMAIN = Path(__file__).parents[2] / "src" / "runway" / "domain"
+DOMAIN = Path(__file__).parents[2] / "src" / "affordly" / "domain"
 
 
 def test_domain_code_only_uses_the_standard_library() -> None:
@@ -14,7 +14,7 @@ def test_domain_code_only_uses_the_standard_library() -> None:
             elif isinstance(node, ast.ImportFrom):
                 names = [node.module or ""]
             for name in names:
-                allowed = name.startswith("runway.domain") or (
+                allowed = name.startswith("affordly.domain") or (
                     name.partition(".")[0] in sys.stdlib_module_names
                 )
                 assert allowed, f"{path.name} imports {name}"

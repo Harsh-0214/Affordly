@@ -8,10 +8,10 @@ from typing import Any, get_args
 
 import pytest
 
-from runway.ai.anthropic_assistant import AnthropicAssistant, SpendingChoice
-from runway.ai.assistant import AssistantFailed, Draft, ExplainRequest, Topic
-from runway.domain.categories import SPENDING, Category
-from runway.domain.facts import Fact, FactKind
+from affordly.ai.anthropic_assistant import AnthropicAssistant, SpendingChoice
+from affordly.ai.assistant import AssistantFailed, Draft, ExplainRequest, Topic
+from affordly.domain.categories import SPENDING, Category
+from affordly.domain.facts import Fact, FactKind
 
 
 class FakeApi:

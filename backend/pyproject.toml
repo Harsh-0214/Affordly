@@ -1,7 +1,7 @@
 [project]
-name = "runway"
+name = "affordly"
 version = "0.1.0"
-description = "Runway API: plain answers about personal finances for people in Canada"
+description = "Affordly API: plain answers about personal finances for people in Canada"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
@@ -45,7 +45,7 @@ ignore = ["B008", "RUF001"]
 
 [tool.mypy]
 strict = true
-packages = ["runway"]
+packages = ["affordly"]
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
 

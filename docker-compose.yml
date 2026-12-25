@@ -1,23 +1,23 @@
-name: runway
+name: affordly
 
 services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: runway
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-runway}
-      POSTGRES_DB: runway
+      POSTGRES_USER: affordly
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-affordly}
+      POSTGRES_DB: affordly
     volumes:
       - db:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "runway"]
+      test: ["CMD", "pg_isready", "-U", "affordly"]
       interval: 2s
       retries: 30
 
   api:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+asyncpg://runway:${POSTGRES_PASSWORD:-runway}@db:5432/runway
+      DATABASE_URL: postgresql+asyncpg://affordly:${POSTGRES_PASSWORD:-affordly}@db:5432/affordly
       APP_ORIGIN: http://localhost:${WEB_PORT:-3000}
       # Plain http on localhost. Production refuses to start with this off.
       COOKIE_SECURE: "false"

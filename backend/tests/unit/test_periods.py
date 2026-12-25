@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime
 
 import pytest
 
-from runway.domain.periods import (
+from affordly.domain.periods import (
     Month,
     PayFrequency,
     add_months,

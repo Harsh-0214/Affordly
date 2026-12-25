@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? "postgresql+asyncpg://runway:runway@localhost:5432/runway_e2e";
+  process.env.E2E_DATABASE_URL ?? "postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_e2e";
 const WEB_PORT = 3100;
 const API_PORT = 8100;
 
@@ -20,7 +20,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `uv run alembic upgrade head && uv run uvicorn --factory runway.main:create_app --port ${API_PORT} --no-access-log`,
+      command: `uv run alembic upgrade head && uv run uvicorn --factory affordly.main:create_app --port ${API_PORT} --no-access-log`,
       cwd: "../backend",
       url: `http://localhost:${API_PORT}/api/health`,
       env: {

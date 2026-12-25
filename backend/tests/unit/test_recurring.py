@@ -1,9 +1,9 @@
 from datetime import date, timedelta
 
-from runway.domain.categories import Category
-from runway.domain.ledger import Entry
-from runway.domain.periods import add_months
-from runway.domain.recurring import Rhythm, due_between, find_recurring
+from affordly.domain.categories import Category
+from affordly.domain.ledger import Entry
+from affordly.domain.periods import add_months
+from affordly.domain.recurring import Rhythm, due_between, find_recurring
 
 START = date(2026, 1, 31)
 

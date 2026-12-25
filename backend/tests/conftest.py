@@ -1,7 +1,7 @@
 import os
 
 TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://runway:runway@localhost:5432/runway_test"
+    "TEST_DATABASE_URL", "postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_test"
 )
 os.environ.update(
     ENVIRONMENT="test",

@@ -2,13 +2,13 @@ from datetime import date
 
 import pytest
 
-from runway.domain.categories import Category
-from runway.domain.categorize import categorize, merchant_key
-from runway.domain.demo import PAY_CENTS, build_demo
-from runway.domain.ledger import Entry
-from runway.domain.periods import PayFrequency, monthly_pay
-from runway.domain.recurring import find_recurring
-from runway.domain.spending import typical_month
+from affordly.domain.categories import Category
+from affordly.domain.categorize import categorize, merchant_key
+from affordly.domain.demo import PAY_CENTS, build_demo
+from affordly.domain.ledger import Entry
+from affordly.domain.periods import PayFrequency, monthly_pay
+from affordly.domain.recurring import find_recurring
+from affordly.domain.spending import typical_month
 
 
 @pytest.mark.parametrize("today", [date(2026, 3, 1), date(2026, 12, 25), date(2028, 2, 29)])

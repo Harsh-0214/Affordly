@@ -8,14 +8,14 @@ COPY src ./src
 RUN uv sync --locked --no-dev --no-editable
 
 FROM python:3.13-slim
-RUN useradd --system --no-create-home runway
+RUN useradd --system --no-create-home affordly
 WORKDIR /app
 COPY --from=build /app/.venv ./.venv
 COPY alembic.ini ./
 COPY migrations ./migrations
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
-USER runway
+USER affordly
 EXPOSE 8000
 HEALTHCHECK --interval=5s --timeout=3s --start-period=20s --retries=10 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
-CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory runway.main:create_app --host 0.0.0.0 --port 8000 --no-access-log"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn --factory affordly.main:create_app --host 0.0.0.0 --port 8000 --no-access-log"]

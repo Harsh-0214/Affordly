@@ -3,7 +3,7 @@ from time import perf_counter
 
 import pytest
 
-from runway.domain.statements import (
+from affordly.domain.statements import (
     ColumnMap,
     StatementError,
     clean_description,

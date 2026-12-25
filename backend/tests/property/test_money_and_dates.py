@@ -4,9 +4,9 @@ from datetime import date, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
-from runway.domain.export import safe_cell
-from runway.domain.money import MAX_CENTS, ceil_div, decimal_text, format_cents, parse_amount
-from runway.domain.periods import (
+from affordly.domain.export import safe_cell
+from affordly.domain.money import MAX_CENTS, ceil_div, decimal_text, format_cents, parse_amount
+from affordly.domain.periods import (
     Month,
     PayFrequency,
     add_months,
@@ -14,7 +14,7 @@ from runway.domain.periods import (
     next_pay_on_or_after,
     whole_months_between,
 )
-from runway.domain.statements import StatementRow, clean_description, fingerprints
+from affordly.domain.statements import StatementRow, clean_description, fingerprints
 
 cents = st.integers(-MAX_CENTS, MAX_CENTS)
 days = st.dates(date(1995, 1, 1), date(2100, 1, 1))

@@ -3,8 +3,8 @@ from collections.abc import AsyncIterator
 import pytest
 from httpx import AsyncClient
 
-from runway import rate_limit
-from runway.config import get_settings
+from affordly import rate_limit
+from affordly.config import get_settings
 from tests.integration.conftest import NewClient
 from tests.integration.test_imports import request
 
