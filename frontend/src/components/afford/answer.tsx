@@ -10,7 +10,7 @@ type Answer = Schemas["AnswerRead"];
 function Row({ label, cents, strong }: { label: string; cents: number; strong?: boolean }) {
   return (
     <div
-      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-tarmac font-bold" : ""}`}
+      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-night font-bold" : ""}`}
     >
       <dt>{label}</dt>
       <dd className="figure shrink-0">{money(cents)}</dd>
@@ -96,11 +96,11 @@ function GoalEffects({ answer }: { answer: Answer }) {
 
 export function AnswerPanel({ answer }: { answer: Answer }) {
   return (
-    <section aria-label="Answer" className="rounded-md bg-paper p-5 sm:p-8">
-      <h2 className="text-lg break-words">
+    <section aria-label="Answer" className="animate-rise rounded-md bg-surface p-6 sm:p-10">
+      <h2 className="text-xl break-words text-ink-soft">
         {answer.item}, <span className="figure">{money(answer.price_cents)}</span>
       </h2>
-      <div className="mt-4 mb-5">
+      <div className="mt-5 mb-6">
         <VerdictSign verdict={answer.verdict} />
       </div>
       <Explanation explanation={answer.explanation} />

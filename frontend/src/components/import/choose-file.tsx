@@ -49,8 +49,8 @@ export function ChooseFile({
         }}
         onDragLeave={() => setOver(false)}
         onDrop={drop}
-        className={`rounded-md border-2 border-dashed p-8 text-center sm:p-12 ${
-          over ? "border-tarmac bg-sign/30" : "border-line-strong bg-paper"
+        className={`rounded-md border-2 border-dashed p-10 text-center transition duration-300 ease-glide sm:p-16 ${
+          over ? "scale-[1.02] border-accent bg-ice" : "border-line-strong bg-surface"
         }`}
       >
         <input
@@ -66,13 +66,13 @@ export function ChooseFile({
         />
         <label
           htmlFor={inputId}
-          className="inline-flex min-h-11 cursor-pointer items-center rounded-sm bg-sign px-5 font-bold peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky hover:bg-sign-deep"
+          className="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-night px-6 font-semibold text-white transition duration-200 ease-glide hover:bg-night-soft active:scale-[0.97] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky hover:bg-ice-deep"
         >
           {busy ? "Reading your file" : "Choose a CSV file"}
         </label>
         <p className="mt-3 text-ink-soft">or drop it here. Up to 2 MB.</p>
       </div>
-      <details className="rounded-md bg-paper p-5">
+      <details className="rounded-md bg-surface p-5 sm:px-7">
         <summary className="font-bold">Where do I get this file?</summary>
         <ol className="mt-3 list-decimal space-y-1 pl-5">
           <li>Log in to your bank or card website on a computer or phone browser.</li>

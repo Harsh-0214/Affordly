@@ -98,7 +98,7 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
           role="region"
           aria-labelledby="sample-title"
           tabIndex={0}
-          className="overflow-x-auto rounded-md bg-paper"
+          className="overflow-x-auto rounded-md bg-surface"
         >
           <table className="w-full min-w-max text-left text-sm">
             <thead>
@@ -107,7 +107,7 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
                   <th
                     key={index}
                     scope="col"
-                    className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-sign" : "font-normal text-ink-soft"}`}
+                    className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-ice" : "font-normal text-ink-soft"}`}
                   >
                     {roles.has(index) && <span className="block">{roles.get(index)}</span>}
                     <span className="block font-normal">{column}</span>
@@ -171,7 +171,7 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
       </div>
 
       <fieldset className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        <legend className="mb-3 text-lg font-bold">Which account is this?</legend>
+        <legend className="mb-3 text-lg font-semibold">Which account is this?</legend>
         <TextField
           label="Account name"
           value={name}

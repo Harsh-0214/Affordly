@@ -1,19 +1,24 @@
+import { Icon, type IconName } from "./ui/icon";
+
 export type Verdict = "yes" | "not_yet" | "no";
 
-const SIGNS: Record<Verdict, { word: string; look: string }> = {
-  yes: { word: "Yes", look: "bg-go text-white" },
-  not_yet: { word: "Not yet", look: "bg-sign text-tarmac" },
-  no: { word: "No", look: "bg-stop text-white" },
+const SIGNS: Record<Verdict, { word: string; icon: IconName; text: string; disc: string }> = {
+  yes: { word: "Yes", icon: "check", text: "text-go", disc: "bg-go-pale" },
+  not_yet: { word: "Not yet", icon: "clock", text: "text-accent", disc: "bg-ice" },
+  no: { word: "No", icon: "cross", text: "text-stop", disc: "bg-stop-pale" },
 };
 
-/** Styled like the painted boards beside a taxiway. The word carries the meaning, not the colour. */
+/** The word carries the meaning. The colour and the drawn icon only support it. */
 export function VerdictSign({ verdict }: { verdict: Verdict }) {
-  const { word, look } = SIGNS[verdict];
+  const { word, icon, text, disc } = SIGNS[verdict];
   return (
-    <p className={`inline-block rounded-sm px-2 py-1.5 ${look}`}>
-      <span className="block rounded-[2px] border-2 border-current px-5 py-1 text-3xl font-bold sm:text-4xl">
-        {word}
+    <div className={`flex items-center gap-4 ${text}`}>
+      <span className={`flex size-14 animate-pop items-center justify-center rounded-full ${disc}`}>
+        <Icon name={icon} draw className="size-8" />
       </span>
-    </p>
+      <p className="animate-rise text-5xl font-bold tracking-tighter [animation-delay:80ms] sm:text-6xl">
+        {word}
+      </p>
+    </div>
   );
 }

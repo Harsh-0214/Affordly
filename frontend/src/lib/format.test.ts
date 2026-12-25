@@ -8,6 +8,7 @@ import {
   plural,
   rate,
   readable,
+  daysInMonth,
 } from "./format";
 
 describe("money", () => {
@@ -61,4 +62,8 @@ it("rates are read as hundredths of a percent", () => {
   expect(parseRate("4.595")).toBeNull();
   expect(parseRate("abc")).toBeNull();
   expect(rate(405)).toBe("4.05%");
+});
+
+it("month lengths include leap years", () => {
+  expect(["2026-12", "2026-02", "2028-02", "2026-11"].map(daysInMonth)).toEqual([31, 28, 29, 30]);
 });

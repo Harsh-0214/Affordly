@@ -33,7 +33,7 @@ function MonthlyCheck({ list }: { list: Schemas["GoalList"] }) {
     );
   }
   return (
-    <p className="rounded-sm border-2 border-stop bg-paper px-4 py-3 text-ink">
+    <p className="rounded-sm bg-stop-pale px-4 py-3 text-base text-ink">
       You plan to set aside {planned}, but your usual spending leaves{" "}
       {available > 0 ? `only ${money(available)}` : "nothing"}. Lower an amount or trim your budget,
       or these dates will slip.
@@ -77,7 +77,7 @@ export function Goals() {
           </p>
         </EmptyState>
       )}
-      <ul className="space-y-5">
+      <ul className="stagger space-y-5">
         {data.goals.map((goal) => (
           <GoalItem key={goal.id} goal={goal} />
         ))}

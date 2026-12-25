@@ -1,57 +1,134 @@
 @import "tailwindcss";
 
-/* Colours follow airfield signs: tarmac, a pale apron, and signal yellow for "go this way". */
+/* Cool and quiet: ice, open sky and deep navy. Colour is kept for things that mean something. */
 @theme {
-  --font-sans: "B612", system-ui, sans-serif;
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
 
-  --color-apron: #edf1f0;
-  --color-paper: #ffffff;
-  --color-tarmac: #17262b;
-  --color-tarmac-soft: #2b3d43;
-  --color-ink: #17262b;
-  --color-ink-soft: #4b5d62;
-  --color-line: #c8d2d1;
-  --color-line-strong: #75878b;
-  --color-sign: #f7c815;
-  --color-sign-deep: #e3b400;
-  --color-sky: #2a6188;
-  --color-sky-pale: #d6e4ec;
-  --color-go: #17694a;
-  --color-stop: #a3341a;
-  --color-stop-pale: #f8e4dd;
+  --color-canvas: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-night: #0a1c30;
+  --color-night-soft: #17304b;
+  --color-ink: #0a1c30;
+  --color-ink-soft: #4a5f76;
+  --color-line: #dbe4ed;
+  --color-line-strong: #71869c;
+  --color-accent: #0b63ce;
+  --color-ice: #d9eafb;
+  --color-sky: #9fd0ff;
+  --color-go: #0b7259;
+  --color-go-pale: #d8f3ea;
+  --color-stop: #b3263e;
+  --color-stop-pale: #fce5e9;
+  --color-stop-soft: #ffb3bf;
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
+  --radius-sm: 12px;
+  --radius-md: 24px;
+
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-rise: rise 0.6s var(--ease-glide) backwards;
+  --animate-fade: fade 0.4s ease-out backwards;
+  --animate-roll: roll 0.7s var(--ease-glide) backwards;
+  --animate-grow: grow 0.9s var(--ease-glide) backwards;
+  --animate-reveal: reveal 1.2s var(--ease-glide) backwards;
+  --animate-draw: draw 0.5s 0.25s ease-out backwards;
+  --animate-pop: pop 0.5s var(--ease-glide) backwards;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-sheet-in: sheet 0.4s var(--ease-glide);
+  --animate-sheet-out: sheet 0.2s ease-in reverse forwards;
+  --animate-fade-out: fade 0.2s ease-in reverse forwards;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes roll {
+    from {
+      transform: translateY(105%);
+    }
+  }
+  @keyframes grow {
+    from {
+      width: 0;
+    }
+  }
+  @keyframes reveal {
+    from {
+      clip-path: inset(-10% 100% -10% 0);
+    }
+    to {
+      clip-path: inset(-10% 0 -10% 0);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.7);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
 }
 
 @layer base {
   html {
-    background: var(--color-apron);
+    background: var(--color-canvas);
     color: var(--color-ink);
     scroll-padding: 6rem 0;
+    interpolate-size: allow-keywords;
   }
 
   body {
     font-family: var(--font-sans);
-    line-height: 1.55;
+    line-height: 1.5;
     text-wrap: pretty;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3 {
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
+  h1 {
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+
   :focus-visible {
-    outline: 3px solid var(--color-sky);
+    outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  .on-tarmac :focus-visible {
-    outline-color: var(--color-sign);
+  .on-night :focus-visible {
+    outline-color: var(--color-sky);
   }
 
   button:not(:disabled),
@@ -60,11 +137,59 @@
     cursor: pointer;
   }
 
+  ::selection {
+    background: var(--color-sky);
+    color: var(--color-ink);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: "";
+    flex-shrink: 0;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.25rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform 0.35s var(--ease-glide);
+  }
+
+  details[open] > summary::after {
+    transform: translateY(25%) rotate(225deg);
+  }
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.35s var(--ease-glide),
+      content-visibility 0.35s allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
-    ::after {
+    ::after,
+    ::details-content {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
@@ -74,10 +199,19 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The dashed centre line of a runway. */
-@utility centreline {
-  background-image: linear-gradient(90deg, currentColor 60%, transparent 0);
-  background-size: 22px 2px;
-  background-repeat: repeat-x;
-  background-position: 0 50%;
+/* Children arrive one after another, so the eye knows where to start. */
+@utility stagger {
+  & > * {
+    animation: var(--animate-rise);
+    animation-delay: calc(min(sibling-index() - 1, 8) * 60ms);
+  }
+}
+
+@utility chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234a5f76' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  padding-right: 2.5rem !important;
 }

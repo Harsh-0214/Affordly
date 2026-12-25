@@ -8,26 +8,34 @@ import { api, type Schemas } from "@/lib/api";
 import { useApi, useForget } from "@/lib/hooks";
 import { Logo } from "./logo";
 import { LoadFailed, Loading } from "./ui/feedback";
+import { Icon, type IconName } from "./ui/icon";
 
-type NavLink = { href: string; label: string; short?: string };
+type NavLink = { href: string; label: string; short?: string; icon: IconName };
 
 const MAIN_LINKS: NavLink[] = [
-  { href: "/overview", label: "Overview" },
-  { href: "/spending", label: "Spending" },
-  { href: "/afford", label: "Can I afford this?", short: "Afford it?" },
-  { href: "/budget", label: "Budget" },
+  { href: "/overview", label: "Overview", icon: "overview" },
+  { href: "/spending", label: "Spending", icon: "spending" },
+  { href: "/afford", label: "Can I afford this?", short: "Afford it?", icon: "afford" },
+  { href: "/budget", label: "Budget", icon: "budget" },
 ];
 const MORE_LINKS: NavLink[] = [
-  { href: "/goals", label: "Goals" },
-  { href: "/house", label: "House planner" },
-  { href: "/import", label: "Import a statement" },
-  { href: "/settings", label: "Settings" },
+  { href: "/goals", label: "Goals", icon: "goals" },
+  { href: "/house", label: "House planner", icon: "house" },
+  { href: "/import", label: "Import a statement", icon: "import" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ];
+const ALL_LINKS = [...MAIN_LINKS, ...MORE_LINKS];
 
-function navClass(active: boolean, extra: string): string {
-  return `${extra} flex items-center rounded-sm transition-colors ${
-    active ? "bg-sign font-bold text-tarmac" : "text-white hover:bg-tarmac-soft"
-  }`;
+const ROW = "relative flex min-h-12 w-full items-center gap-3.5 rounded-sm px-4 text-left";
+const TAB = "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5";
+
+function Tab({ icon, active, children }: { icon: IconName; active: boolean; children: string }) {
+  return (
+    <span className={`contents ${active ? "font-semibold text-accent" : "text-ink-soft"}`}>
+      <Icon name={icon} className="size-6" />
+      {children}
+    </span>
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -48,66 +56,71 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push("/");
   }
 
-  const links = (items: NavLink[], extra: string, close?: () => void) =>
-    items.map(({ href, label, short }) => (
-      <li key={href}>
-        <Link
-          href={href}
-          onClick={close}
-          aria-current={pathname === href ? "page" : undefined}
-          className={navClass(pathname === href, extra)}
-        >
-          {short ? (
-            <>
-              <span className="lg:hidden">{short}</span>
-              <span className="hidden lg:inline">{label}</span>
-            </>
-          ) : (
-            label
-          )}
-        </Link>
-      </li>
-    ));
+  const current = (href: string) => (pathname === href ? "page" : undefined);
+  const row = ({ href, label, icon }: NavLink, close?: () => void) => (
+    <li key={href}>
+      <Link
+        href={href}
+        onClick={close}
+        aria-current={current(href)}
+        className={`${ROW} transition-colors ${
+          pathname === href ? "font-semibold text-accent" : "text-ink-soft hover:text-ink"
+        }`}
+      >
+        <Icon name={icon} />
+        {label}
+      </Link>
+    </li>
+  );
   const logOutButton = (
     <button
       type="button"
       onClick={logOut}
-      className="min-h-11 w-full rounded-sm px-3 text-left text-white hover:bg-tarmac-soft"
+      className={`${ROW} text-ink-soft transition-colors hover:text-ink`}
     >
+      <Icon name="exit" />
       {me?.is_demo ? "Leave the demo" : "Log out"}
     </button>
   );
+  const place = ALL_LINKS.findIndex(({ href }) => href === pathname);
+  const tab = Math.min(place, MAIN_LINKS.length);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <div className="on-tarmac hidden bg-tarmac text-white lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto p-4">
-          <Link href="/overview" className="px-3 pt-2">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+      <div className="hidden lg:block">
+        <div className="sticky top-0 flex h-dvh flex-col gap-10 overflow-y-auto px-5 py-8">
+          <Link href="/overview" className="self-start px-3">
             <Logo />
           </Link>
-          <nav aria-label="Main" className="grow">
-            <ul className="space-y-1">
-              {links(MAIN_LINKS, "min-h-11 px-3")}
-              <li aria-hidden className="centreline my-3 h-3 text-line-strong" />
-              {links(MORE_LINKS, "min-h-11 px-3")}
-            </ul>
+          <nav aria-label="Main" className="relative grow">
+            {place >= 0 && (
+              <span
+                aria-hidden
+                className="absolute inset-x-0 top-0 h-12 rounded-sm bg-surface transition-transform duration-500 ease-glide"
+                style={{ transform: `translateY(${place * 3}rem)` }}
+              />
+            )}
+            <ul>{ALL_LINKS.map((link) => row(link))}</ul>
           </nav>
           {logOutButton}
         </div>
       </div>
 
-      <div className="min-w-0 pb-24 lg:pb-0">
+      <div className="min-w-0 pb-28 lg:pb-0">
         {me?.is_demo && (
-          <p className="bg-sign px-5 py-2 text-sm text-tarmac sm:px-8">
+          <p className="bg-night px-5 py-2.5 text-center text-sm text-white lg:mt-6 lg:mr-8 lg:rounded-full">
             <strong>Demo.</strong> Everything here is made up and disappears after a day.{" "}
-            <Link href="/signup" className="font-bold underline underline-offset-2">
+            <Link
+              href="/signup"
+              className="font-semibold text-sky underline underline-offset-4 focus-visible:outline-sky"
+            >
               Use your own numbers
             </Link>
           </p>
         )}
-        <main id="main" className="mx-auto max-w-6xl px-5 py-6 sm:px-8 sm:py-10">
+        <main id="main" className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
           {me ? (
-            children
+            <div key={pathname}>{children}</div>
           ) : error && !signedOut ? (
             <LoadFailed error={error} retry={() => mutate()} />
           ) : (
@@ -118,36 +131,58 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="on-tarmac fixed inset-x-0 bottom-0 z-20 bg-tarmac pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col gap-1 p-1.5 text-center text-[0.8125rem]">
-          {links(MAIN_LINKS, "min-h-12 justify-center px-1 leading-tight")}
-          <li>
-            <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
-              <Dialog.Trigger className={navClass(false, "min-h-12 w-full justify-center px-1")}>
-                More
-              </Dialog.Trigger>
-              <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-30 bg-tarmac/60" />
-                <Dialog.Content
-                  aria-describedby={undefined}
-                  className="on-tarmac fixed inset-x-0 bottom-0 z-40 bg-tarmac p-5 pb-8 text-white"
-                >
-                  <div className="mb-3 flex items-center justify-between">
-                    <Dialog.Title className="text-lg">More</Dialog.Title>
-                    <Dialog.Close className="min-h-11 px-3 underline underline-offset-4">
-                      Close
-                    </Dialog.Close>
-                  </div>
-                  <ul className="space-y-1">
-                    {links(MORE_LINKS, "min-h-12 px-3", () => setMenuOpen(false))}
-                    <li>{logOutButton}</li>
-                  </ul>
-                </Dialog.Content>
-              </Dialog.Portal>
-            </Dialog.Root>
-          </li>
-        </ul>
+        <div className="relative mx-auto max-w-lg">
+          {tab >= 0 && (
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-ice transition-transform duration-500 ease-glide"
+              style={{ transform: `translateX(${tab * 100}%)` }}
+            />
+          )}
+          <ul className="grid grid-cols-5 text-xs">
+            {MAIN_LINKS.map(({ href, label, short, icon }) => (
+              <li key={href}>
+                <Link href={href} aria-current={current(href)} className={TAB}>
+                  <Tab icon={icon} active={pathname === href}>
+                    {short ?? label}
+                  </Tab>
+                </Link>
+              </li>
+            ))}
+            <li>
+              <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+                <Dialog.Trigger className={TAB}>
+                  <Tab icon="more" active={tab === MAIN_LINKS.length}>
+                    More
+                  </Tab>
+                </Dialog.Trigger>
+                <Dialog.Portal>
+                  <Dialog.Overlay className="fixed inset-0 z-30 bg-night/50 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade" />
+                  <Dialog.Content
+                    aria-describedby={undefined}
+                    className="fixed inset-x-0 bottom-0 z-40 rounded-t-[2rem] bg-surface p-5 pb-8 data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
+                  >
+                    <div className="mb-3 flex items-center justify-between pl-4">
+                      <Dialog.Title className="text-xl">More</Dialog.Title>
+                      <Dialog.Close
+                        aria-label="Close"
+                        className="flex size-11 items-center justify-center rounded-full bg-canvas"
+                      >
+                        <Icon name="cross" />
+                      </Dialog.Close>
+                    </div>
+                    <ul>
+                      {MORE_LINKS.map((link) => row(link, () => setMenuOpen(false)))}
+                      <li>{logOutButton}</li>
+                    </ul>
+                  </Dialog.Content>
+                </Dialog.Portal>
+              </Dialog.Root>
+            </li>
+          </ul>
+        </div>
       </nav>
     </div>
   );

@@ -6,10 +6,10 @@ import { money, monthAndYear, rate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { AiExplanation } from "../ai-explanation";
 import { Explanation } from "../explanation";
-import { RunwayStrip } from "../goals/goal-item";
 import { Button } from "../ui/button";
 import { LoadFailed, Loading } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
+import { ProgressBar } from "../ui/progress";
 import { HouseForm } from "./house-form";
 import { HouseRules } from "./house-rules";
 
@@ -22,7 +22,7 @@ const about = (cents: number) => money(cents, { round: true });
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div
-      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-tarmac font-bold" : ""}`}
+      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-night font-bold" : ""}`}
     >
       <dt>{label}</dt>
       <dd className="figure shrink-0">{value}</dd>
@@ -71,7 +71,7 @@ function CashPanel({ plan, result }: { plan: Plan; result: Result }) {
   const isMinimum = mortgage.down_payment_cents === mortgage.minimum_down_cents;
   return (
     <Panel title="Cash you need">
-      <RunwayStrip percent={percent} />
+      <ProgressBar thick percent={percent} />
       <p className="mt-2 mb-4 text-sm">
         <span className="figure font-bold">{about(plan.saved_cents)}</span> saved of{" "}
         <span className="figure">{about(result.cash_needed_cents)}</span> ({percent}%)
@@ -217,19 +217,19 @@ export function House() {
   return (
     <>
       <div className="mb-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl">{headline(plan, result)}</h1>
+        <div className="animate-rise">
+          <h1 className="max-w-2xl text-4xl sm:text-5xl">{headline(plan, result)}</h1>
           <Limits result={result} />
         </div>
         <Button look="secondary" onClick={() => setEditing(true)}>
           Change my numbers
         </Button>
       </div>
-      <div className="mb-6 rounded-md bg-paper p-5 sm:p-6">
+      <div className="mb-6 animate-rise rounded-md bg-ice p-5 sm:p-7">
         <Explanation explanation={result.explanation} round />
         <AiExplanation path="/house/explain" round />
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="stagger grid items-start gap-6 lg:grid-cols-2">
         <CashPanel plan={plan} result={result} />
         <IncomePanel plan={plan} result={result} />
         <MonthlyPanel plan={plan} result={result} />

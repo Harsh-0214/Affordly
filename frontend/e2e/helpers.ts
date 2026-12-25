@@ -24,6 +24,15 @@ export async function chooseFile(page: Page, content: string, name = "statement.
 }
 
 export async function expectAccessible(page: Page) {
+  // Text that is still fading in has less contrast than the page a person reads.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
+        .map((animation) => animation.finished),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

@@ -15,8 +15,8 @@ function sourceName(url: string): string {
 export function HouseRules() {
   const { data, error, mutate } = useApi<Schemas["RulesRead"]>("/house/rules");
   return (
-    <details className="mt-6 rounded-md bg-paper p-5 sm:p-6">
-      <summary className="min-h-11 content-center text-lg font-bold">
+    <details className="mt-6 rounded-md bg-surface p-5 sm:p-6">
+      <summary className="min-h-11 content-center text-xl font-semibold">
         The Canadian rules behind this
       </summary>
       {error ? (
@@ -34,7 +34,7 @@ export function HouseRules() {
                 <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
                   {rule.title}
                   {rule.status === "unverified" && (
-                    <span className="rounded-sm bg-sign px-2 text-sm font-normal">
+                    <span className="rounded-full bg-ice px-3 py-0.5 text-sm font-normal">
                       Not confirmed
                     </span>
                   )}

@@ -48,6 +48,11 @@ export const longDate = dateFormat({ month: "long", day: "numeric", year: "numer
 export const monthName = dateFormat({ month: "long" });
 export const monthAndYear = dateFormat({ month: "long", year: "numeric" });
 
+export function daysInMonth(month: string): number {
+  const [year = 0, number = 1] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number, 0)).getUTCDate();
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${wholeDollars.format(count)} ${count === 1 ? one : many}`;
 }

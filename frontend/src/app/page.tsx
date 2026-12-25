@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
+import { ExampleAnswers } from "@/components/example-answers";
 import { Logo } from "@/components/logo";
-import { VerdictSign } from "@/components/verdict-sign";
 import { buttonClass } from "@/components/ui/button";
 
 const STEPS = [
@@ -22,56 +22,69 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <>
-      <div className="on-tarmac bg-tarmac text-white">
-        <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+      <div className="relative overflow-hidden bg-linear-to-b from-[#c5e0fa] via-ice to-canvas">
+        <svg
+          aria-hidden
+          viewBox="0 0 1440 600"
+          preserveAspectRatio="none"
+          className="absolute inset-x-0 bottom-0 h-2/5 w-full mask-b-from-50% lg:h-2/3 animate-reveal [animation-duration:2.4s]"
+        >
+          <path
+            d="M0 560C300 550 520 500 760 400S1200 130 1440 40V600H0Z"
+            fill="var(--color-surface)"
+            opacity="0.45"
+          />
+          <path
+            d="M0 560C300 550 520 500 760 400S1200 130 1440 40"
+            fill="none"
+            stroke="var(--color-surface)"
+            strokeWidth="4"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <Logo />
-          <Link href="/login" className="min-h-11 content-center underline underline-offset-4">
+          <Link
+            href="/login"
+            className="flex min-h-11 items-center rounded-full px-5 font-semibold transition-colors hover:bg-surface"
+          >
             Log in
           </Link>
         </header>
-        <main id="main">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-10 pb-16 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:pt-20 lg:pb-24">
-            <div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl">
-                Know if you can afford it before you buy it
-              </h1>
-              <p className="mt-5 max-w-lg text-lg text-line">
+        <main id="main" className="relative">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-36">
+            <div className="stagger">
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl">Can you afford it? Now you know.</h1>
+              <p className="mt-6 max-w-lg text-lg text-ink sm:text-xl">
                 Runway reads your bank statement and gives you a straight answer in plain words.
                 Made for Canada. No finance knowledge needed.
               </p>
-              <div className="mt-8 flex flex-wrap gap-4">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <DemoButton />
                 <Link
                   href="/signup"
-                  className={buttonClass("secondary", "border-white! bg-tarmac! text-white!")}
+                  className={buttonClass("secondary", "bg-surface! hover:bg-ice!")}
                 >
                   Create an account
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-line">The demo uses made-up numbers. No signup.</p>
+              <p className="mt-4 text-sm text-ink">The demo uses made-up numbers. No signup.</p>
             </div>
-            <figure className="rounded-md bg-paper p-5 text-ink sm:p-7">
-              <figcaption className="text-sm text-ink-soft">An example answer</figcaption>
-              <p className="mt-2 text-lg font-bold">Can I afford a $900 bike?</p>
-              <div className="mt-4">
-                <VerdictSign verdict="not_yet" />
-              </div>
-              <p className="mt-4">
-                You have <span className="figure font-bold">$420</span> to spare after bills and
-                your safety cushion. At your usual pace you could buy it in{" "}
-                <strong>2 months</strong> without touching your trip fund.
-              </p>
-            </figure>
+            <div className="animate-rise [animation-delay:200ms]">
+              <ExampleAnswers />
+            </div>
           </div>
         </main>
-        <div aria-hidden className="centreline h-6 text-line-strong" />
       </div>
-      <section className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <h2 className="text-2xl sm:text-3xl">Two minutes to your first answer</h2>
-        <ol className="mt-8 grid gap-8 md:grid-cols-3 md:gap-10">
-          {STEPS.map((step) => (
-            <li key={step.title} className="border-t-2 border-tarmac pt-4">
-              <h3 className="text-lg">{step.title}</h3>
+      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-24">
+        <h2 className="max-w-xl text-3xl sm:text-5xl">Two minutes to your first answer</h2>
+        <ol className="mt-10 grid gap-x-12 gap-y-10 sm:mt-14 md:grid-cols-3">
+          {STEPS.map((step, index) => (
+            <li key={step.title}>
+              <span aria-hidden className="figure text-5xl font-semibold text-accent">
+                {index + 1}
+              </span>
+              <h3 className="mt-4 text-xl">{step.title}</h3>
               <p className="mt-2 text-ink-soft">{step.text}</p>
             </li>
           ))}

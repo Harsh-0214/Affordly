@@ -1,5 +1,4 @@
-import "@fontsource/b612/latin-400.css";
-import "@fontsource/b612/latin-700.css";
+import "@fontsource-variable/hanken-grotesk/wght.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
@@ -11,7 +10,7 @@ export const metadata: Metadata = {
     "See where your money goes, plan a budget and find out what you can afford. Made for Canada.",
 };
 
-export const viewport: Viewport = { themeColor: "#17262b" };
+export const viewport: Viewport = { themeColor: "#f1f5f9" };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Each page carries a fresh security nonce, so pages are rendered per request.
@@ -21,7 +20,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <a
           href="#main"
-          className="sr-only z-50 rounded-sm bg-sign px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-full bg-night text-white px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>

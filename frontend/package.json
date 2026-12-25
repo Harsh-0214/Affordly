@@ -19,7 +19,7 @@
     "types": "openapi-typescript ../backend/openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
-    "@fontsource/b612": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "next": "^16.5.3",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",

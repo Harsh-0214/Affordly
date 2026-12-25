@@ -50,14 +50,14 @@ export function CategoryTable({ comparison, before }: { comparison: Comparison; 
           </tr>
           <tr aria-hidden>
             <td colSpan={comparison.has_previous ? 3 : 2} className="pt-1.5 pb-3">
-              <div className="relative h-2.5 rounded-[2px] bg-apron">
+              <div className="relative h-2 rounded-full bg-canvas">
                 <div
-                  className="absolute inset-y-0 left-0 rounded-[2px] bg-sky"
+                  className="absolute inset-y-0 left-0 animate-grow rounded-full bg-accent transition-[width] duration-700 ease-glide"
                   style={{ width: width(row.current_cents) }}
                 />
                 {comparison.has_previous && row.previous_cents > 0 && (
                   <div
-                    className="absolute -inset-y-1 w-0.5 bg-tarmac"
+                    className="absolute -inset-y-1 w-0.5 rounded-full bg-night"
                     style={{ left: `calc(${width(row.previous_cents)} - 1px)` }}
                   />
                 )}

@@ -12,14 +12,11 @@ const NEXT_STEPS: Partial<Record<Schemas["TipKind"], { href: string; label: stri
 export function Tips({ tips }: { tips: Schemas["TipRead"][] }) {
   if (tips.length === 0) return null;
   return (
-    <section
-      aria-labelledby="tips"
-      className="on-tarmac mb-6 rounded-md bg-tarmac p-5 text-white sm:p-6"
-    >
-      <h2 id="tips" className="text-lg">
+    <section aria-labelledby="tips" className="mb-6 animate-rise rounded-md bg-ice p-5 sm:p-7">
+      <h2 id="tips" className="text-xl">
         Worth a look
       </h2>
-      <ul className="mt-3 divide-y divide-tarmac-soft">
+      <ul className="mt-3 divide-y divide-sky lg:grid lg:grid-cols-3 lg:gap-x-10 lg:divide-y-0">
         {tips.map(({ kind, explanation }) => {
           const step = NEXT_STEPS[kind];
           const category = explanation.facts.find((fact) => fact.kind === "category");
@@ -29,7 +26,7 @@ export function Tips({ tips }: { tips: Schemas["TipRead"][] }) {
               {step && (
                 <Link
                   href={category ? `${step.href}?category=${category.value}` : step.href}
-                  className="inline-flex min-h-11 items-center font-bold text-sign underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4"
                 >
                   {step.label}
                 </Link>

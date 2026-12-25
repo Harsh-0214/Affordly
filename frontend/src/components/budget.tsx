@@ -11,6 +11,7 @@ import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading } from "./ui/feedback";
 import { MoneyField } from "./ui/field";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
+import { ProgressBar } from "./ui/progress";
 
 type BudgetData = Schemas["BudgetRead"];
 type Line = Schemas["BudgetLineRead"];
@@ -104,11 +105,8 @@ function BudgetRow({ line }: { line: Line }) {
           </Button>
         </div>
       </div>
-      <div aria-hidden className="mt-1.5 h-2.5 rounded-[2px] bg-apron">
-        <div
-          className={`h-full rounded-[2px] ${over ? "bg-stop" : "bg-sky"}`}
-          style={{ width: `${used}%` }}
-        />
+      <div className="mt-2">
+        <ProgressBar percent={used} tone={over ? "bg-stop" : undefined} />
       </div>
       {editing && <TargetForm line={line} close={() => setEditing(false)} />}
     </li>
@@ -138,7 +136,7 @@ function Sum({ budget }: { budget: BudgetData }) {
             <dd className="figure">{money(cents)}</dd>
           </div>
         ))}
-      <div className="flex justify-between gap-4 border-t-2 border-tarmac pt-2 font-bold">
+      <div className="flex justify-between gap-4 border-t-2 border-night pt-2 font-bold">
         <dt>{budget.left_over_cents < 0 ? "Short by" : "Left over"}</dt>
         <dd className="figure">{money(Math.abs(budget.left_over_cents))}</dd>
       </div>
@@ -226,7 +224,7 @@ export function Budget() {
             " We trimmed the flexible ones to fit your pay, but never by more than half."}
         </p>
       </PageHeader>
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
+      <div className="stagger grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
         <PayPanel profile={profileCall.data} budget={budget} />
         <Panel
           title={`${monthName(budget.month)} so far`}

@@ -40,8 +40,8 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <h1 className="text-2xl">{isSignup ? "Create your account" : "Log in"}</h1>
+    <form onSubmit={submit} className="stagger space-y-5">
+      <h1 className="mb-8 text-4xl">{isSignup ? "Create your account" : "Log in"}</h1>
       {error && <ErrorNote>{messageFrom(error)}</ErrorNote>}
       <TextField
         label="Email"

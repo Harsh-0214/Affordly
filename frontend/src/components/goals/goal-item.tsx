@@ -7,19 +7,10 @@ import { useAction } from "@/lib/hooks";
 import { Button } from "../ui/button";
 import { ErrorNote } from "../ui/feedback";
 import { MoneyField } from "../ui/field";
+import { ProgressBar } from "../ui/progress";
 import { GoalForm } from "./goal-form";
 
 type Goal = Schemas["GoalRead"];
-
-/** A runway seen from above. The painted part is how far along you are. */
-export function RunwayStrip({ percent }: { percent: number }) {
-  return (
-    <div aria-hidden className="relative h-9 overflow-hidden rounded-sm bg-tarmac">
-      <div className="centreline absolute inset-x-3 inset-y-0 text-line-strong" />
-      <div className="absolute inset-y-0 left-0 bg-sign" style={{ width: `${percent}%` }} />
-    </div>
-  );
-}
 
 function outlook(goal: Goal): string {
   const by = goal.deadline ? longDate(goal.deadline) : "";
@@ -108,16 +99,20 @@ export function GoalItem({ goal }: { goal: Goal }) {
   const [panel, setPanel] = useState<"deposit" | "edit" | "delete">();
   const close = () => setPanel(undefined);
   return (
-    <li className="rounded-md bg-paper p-5 sm:p-6">
+    <li className="rounded-md bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="min-w-0 text-lg break-words">{goal.name}</h2>
+        <h2 className="min-w-0 text-2xl break-words">{goal.name}</h2>
         <p>
           <span className="figure font-bold">{money(goal.saved_cents)}</span> of{" "}
           <span className="figure">{money(goal.target_cents)}</span>
         </p>
       </div>
-      <div className="mt-3">
-        <RunwayStrip percent={goal.percent} />
+      <div className="mt-4">
+        <ProgressBar
+          thick
+          percent={goal.percent}
+          tone={goal.status === "done" ? "bg-go" : undefined}
+        />
       </div>
       <p className="mt-3">
         <span className="sr-only">{goal.percent}% saved. </span>

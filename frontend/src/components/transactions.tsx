@@ -41,10 +41,10 @@ function TransactionRow({
           aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
           value={item.category}
           onChange={(event) => onChange(event.target.value as Category)}
-          className={`min-h-11 w-full max-w-60 rounded-sm border px-2 text-sm sm:order-3 sm:max-w-none ${
+          className={`chevron min-h-11 w-full max-w-60 rounded-full border px-4 text-sm sm:order-3 sm:max-w-none ${
             item.category === "uncategorized"
-              ? "border-tarmac bg-sign font-bold"
-              : "border-line-strong bg-paper"
+              ? "border-accent bg-ice font-semibold"
+              : "border-line-strong bg-surface"
           }`}
         >
           {CATEGORIES.map((category) => (
@@ -77,7 +77,7 @@ function SortWithAi({ onDone }: { onDone: (notice: string) => void }) {
     });
 
   return (
-    <div className="mb-4 rounded-md bg-paper p-5">
+    <div className="mb-4 rounded-md bg-surface p-5">
       <p className="mb-3 max-w-prose">
         The AI helper can suggest categories. It sees only the shop names. E-transfers are left out.
       </p>
@@ -185,7 +185,7 @@ export function Transactions() {
       ) : !data ? (
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
-        <p className="rounded-md bg-paper p-6">
+        <p className="rounded-md bg-surface p-6">
           {category === "uncategorized" && !search
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
@@ -214,7 +214,7 @@ export function Transactions() {
         <>
           {category === "uncategorized" && <SortWithAi onDone={setNotice} />}
           <p className="mb-2 text-sm text-ink-soft">{plural(data.total, "transaction")}</p>
-          <ul className="divide-y divide-line rounded-md bg-paper px-4 sm:px-6">
+          <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
             {data.items.map((item) => (
               <TransactionRow
                 key={item.id}

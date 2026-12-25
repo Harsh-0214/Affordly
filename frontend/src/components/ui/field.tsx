@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 
 const CONTROL =
-  "min-h-11 w-full rounded-sm border border-line-strong bg-paper px-3 py-2 text-ink placeholder:text-ink-soft aria-invalid:border-2 aria-invalid:border-stop";
+  "min-h-12 w-full rounded-sm border border-line-strong bg-surface px-4 py-2 text-ink transition-colors placeholder:text-ink-soft hover:border-ink aria-invalid:border-2 aria-invalid:border-stop";
 
 type FieldProps = {
   label: string;
@@ -20,7 +20,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block font-bold">
+      <label htmlFor={id} className="mb-1.5 block font-semibold">
         {label}
       </label>
       {hint && (
@@ -37,7 +37,7 @@ export function Field({ label, hint, error, children }: FieldProps) {
       {error && (
         <p
           id={`${id}-error`}
-          className="mt-1 text-sm font-bold text-stop in-[.on-tarmac]:text-sign"
+          className="mt-1 text-sm font-bold text-stop in-[.on-night]:text-stop-soft"
         >
           {error}
         </p>
@@ -62,7 +62,7 @@ export function MoneyField({ label, hint, error, ...input }: InputProps) {
     <Field label={label} hint={hint} error={error}>
       {({ className, ...props }) => (
         <div className="relative">
-          <span aria-hidden className="figure absolute inset-y-0 left-3 flex items-center text-ink">
+          <span aria-hidden className="figure absolute inset-y-0 left-4 flex items-center text-ink">
             $
           </span>
           <input
@@ -91,10 +91,10 @@ export function CheckField({
         type="checkbox"
         id={id}
         aria-describedby={hint && `${id}-hint`}
-        className="mt-0.5 size-6 shrink-0 accent-tarmac"
+        className="mt-0.5 size-6 shrink-0 accent-accent"
       />
       <div>
-        <label htmlFor={id} className="font-bold">
+        <label htmlFor={id} className="font-semibold">
           {label}
         </label>
         {hint && (
@@ -113,7 +113,9 @@ type SelectProps = Omit<ComponentProps<"select">, "id" | "className"> &
 export function SelectField({ label, hint, error, ...select }: SelectProps) {
   return (
     <Field label={label} hint={hint} error={error}>
-      {(props) => <select {...select} {...props} />}
+      {({ className, ...props }) => (
+        <select {...select} {...props} className={`${className} chevron`} />
+      )}
     </Field>
   );
 }

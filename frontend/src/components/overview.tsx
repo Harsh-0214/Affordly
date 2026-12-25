@@ -7,10 +7,12 @@ import { money, monthAndYear, monthName, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { CategoryTable } from "./category-table";
 import { RecurringList } from "./recurring-list";
+import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
 import { buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
+import { Rolling } from "./ui/rolling";
 
 function previousMonth(month: string): string {
   const [year = 0, number = 1] = month.split("-").map(Number);
@@ -22,10 +24,13 @@ function Headline({ comparison }: { comparison: Schemas["ComparisonRead"] }) {
   const change = comparison.current_cents - comparison.previous_cents;
   const before = monthName(previousMonth(comparison.month));
   return (
-    <div>
-      <h1 className="text-3xl sm:text-4xl">
-        You spent <span className="figure">{money(comparison.current_cents, { round: true })}</span>{" "}
-        {comparison.is_partial ? `so far in ${month}` : `in ${month}`}
+    <div className="animate-rise">
+      <h1 className="text-5xl sm:text-6xl lg:text-7xl">
+        <span className="block text-2xl tracking-tight text-ink-soft sm:text-3xl">You spent </span>
+        <Rolling text={money(comparison.current_cents, { round: true })} />
+        <span className="mt-1 block text-2xl tracking-tight sm:text-3xl">
+          {comparison.is_partial ? ` so far in ${month}` : ` in ${month}`}
+        </span>
       </h1>
       {comparison.has_previous && (
         <p className="mt-3 text-lg text-ink-soft">
@@ -88,7 +93,7 @@ export function Overview() {
           <select
             value={comparison.month}
             onChange={(event) => setMonth(event.target.value)}
-            className="min-h-11 rounded-sm border border-line-strong bg-paper px-3"
+            className="chevron min-h-11 rounded-full border border-line-strong bg-surface px-4"
           >
             {insights.months.map((value) => (
               <option key={value} value={value}>
@@ -99,8 +104,10 @@ export function Overview() {
         </label>
       </div>
 
+      <SpendingChart key={comparison.month} comparison={comparison} before={before} />
+
       {insights.unsorted_count > 0 && (
-        <p className="mb-6 rounded-sm border border-line-strong px-4 py-3">
+        <p className="mb-6 rounded-sm bg-surface px-5 py-4">
           {plural(insights.unsorted_count, "purchase")} could not be sorted.{" "}
           <Link
             href="/spending?category=uncategorized"
@@ -113,13 +120,13 @@ export function Overview() {
 
       <Tips tips={insights.tips} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="stagger grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel
           title="Where it went"
           aside={
             comparison.has_previous && (
               <p className="flex items-center gap-2 text-sm text-ink-soft">
-                <span aria-hidden className="inline-block h-4 w-0.5 bg-tarmac" />
+                <span aria-hidden className="inline-block h-4 w-0.5 rounded-full bg-night" />
                 {before}
                 {comparison.is_partial && `, first ${comparison.through_day} days`}
               </p>

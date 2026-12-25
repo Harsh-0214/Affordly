@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Schemas } from "@/lib/api";
 import { longDate, plural } from "@/lib/format";
 import { Button, buttonClass } from "../ui/button";
+import { Icon } from "../ui/icon";
 
 export function ImportDone({
   summary,
@@ -12,8 +13,13 @@ export function ImportDone({
 }) {
   const { added, duplicates, unsorted, skipped_lines: skipped } = summary;
   return (
-    <section role="status" className="max-w-xl rounded-md bg-paper p-6 sm:p-8">
-      <h2 className="text-xl">
+    <section role="status" className="max-w-xl animate-rise rounded-md bg-surface p-7 sm:p-10">
+      {added > 0 && (
+        <span className="mb-5 flex size-14 animate-pop items-center justify-center rounded-full bg-go-pale text-go">
+          <Icon name="check" draw className="size-8" />
+        </span>
+      )}
+      <h2 className="text-3xl">
         {added > 0 ? `${plural(added, "transaction")} added` : "Nothing new to add"}
       </h2>
       <ul className="mt-3 space-y-1 text-ink-soft">
