@@ -78,6 +78,35 @@ export function MoneyField({ label, hint, error, ...input }: InputProps) {
   );
 }
 
+export function CheckField({
+  label,
+  hint,
+  ...input
+}: Omit<ComponentProps<"input">, "type" | "id" | "className"> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className="flex gap-3">
+      <input
+        {...input}
+        type="checkbox"
+        id={id}
+        aria-describedby={hint && `${id}-hint`}
+        className="mt-0.5 size-6 shrink-0 accent-tarmac"
+      />
+      <div>
+        <label htmlFor={id} className="font-bold">
+          {label}
+        </label>
+        {hint && (
+          <p id={`${id}-hint`} className="text-sm text-ink-soft">
+            {hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 type SelectProps = Omit<ComponentProps<"select">, "id" | "className"> &
   Pick<FieldProps, "label" | "hint" | "error">;
 

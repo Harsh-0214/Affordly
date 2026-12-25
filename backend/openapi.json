@@ -1076,6 +1076,119 @@
           }
         ]
       }
+    },
+    "/api/house": {
+      "get": {
+        "tags": [
+          "house"
+        ],
+        "summary": "Read House",
+        "operationId": "read_house_api_house_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "house"
+        ],
+        "summary": "Update House",
+        "operationId": "update_house_api_house_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HousePlanFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HouseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "house"
+        ],
+        "summary": "Delete House",
+        "operationId": "delete_house_api_house_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/house/rules": {
+      "get": {
+        "tags": [
+          "house"
+        ],
+        "summary": "Read Rules",
+        "operationId": "read_rules_api_house_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -1545,6 +1658,34 @@
         ],
         "title": "ComparisonRead"
       },
+      "CostsRead": {
+        "properties": {
+          "property_tax_cents": {
+            "type": "integer",
+            "title": "Property Tax Cents"
+          },
+          "heating_cents": {
+            "type": "integer",
+            "title": "Heating Cents"
+          },
+          "condo_fee_cents": {
+            "type": "integer",
+            "title": "Condo Fee Cents"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "property_tax_cents",
+          "heating_cents",
+          "condo_fee_cents",
+          "total_cents"
+        ],
+        "title": "CostsRead"
+      },
       "DateFormatOption": {
         "properties": {
           "value": {
@@ -1749,6 +1890,10 @@
             "type": "integer",
             "title": "Monthly Total Cents"
           },
+          "house_monthly_cents": {
+            "type": "integer",
+            "title": "House Monthly Cents"
+          },
           "monthly_available_cents": {
             "anyOf": [
               {
@@ -1765,6 +1910,7 @@
         "required": [
           "goals",
           "monthly_total_cents",
+          "house_monthly_cents",
           "monthly_available_cents"
         ],
         "title": "GoalList"
@@ -1878,6 +2024,227 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HousePlanFields": {
+        "properties": {
+          "price_cents": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 1000000.0,
+            "title": "Price Cents"
+          },
+          "province": {
+            "$ref": "#/components/schemas/Province"
+          },
+          "saved_cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "monthly_cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "down_payment_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gross_income_cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "debt_cents": {
+            "$ref": "#/components/schemas/Cents",
+            "default": 0
+          },
+          "rate_bps": {
+            "type": "integer",
+            "maximum": 2500.0,
+            "minimum": 0.0,
+            "title": "Rate Bps"
+          },
+          "amortization_years": {
+            "type": "integer",
+            "enum": [
+              15,
+              20,
+              25,
+              30
+            ],
+            "title": "Amortization Years",
+            "default": 25
+          },
+          "first_home_or_new": {
+            "type": "boolean",
+            "title": "First Home Or New"
+          },
+          "property_tax_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "heating_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "condo_fee_cents": {
+            "$ref": "#/components/schemas/Cents",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "price_cents",
+          "province",
+          "saved_cents",
+          "monthly_cents",
+          "gross_income_cents",
+          "rate_bps",
+          "first_home_or_new"
+        ],
+        "title": "HousePlanFields"
+      },
+      "HouseResponse": {
+        "properties": {
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HousePlanFields"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HouseResultRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan",
+          "result"
+        ],
+        "title": "HouseResponse"
+      },
+      "HouseResultRead": {
+        "properties": {
+          "mortgage": {
+            "$ref": "#/components/schemas/MortgageRead"
+          },
+          "costs": {
+            "$ref": "#/components/schemas/CostsRead"
+          },
+          "closing_low_cents": {
+            "type": "integer",
+            "title": "Closing Low Cents"
+          },
+          "closing_high_cents": {
+            "type": "integer",
+            "title": "Closing High Cents"
+          },
+          "cash_needed_cents": {
+            "type": "integer",
+            "title": "Cash Needed Cents"
+          },
+          "cash_gap_cents": {
+            "type": "integer",
+            "title": "Cash Gap Cents"
+          },
+          "ready_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready On"
+          },
+          "stress_rate_bps": {
+            "type": "integer",
+            "title": "Stress Rate Bps"
+          },
+          "income_needed_cents": {
+            "type": "integer",
+            "title": "Income Needed Cents"
+          },
+          "income_gap_cents": {
+            "type": "integer",
+            "title": "Income Gap Cents"
+          },
+          "price_by_income_cents": {
+            "type": "integer",
+            "title": "Price By Income Cents"
+          },
+          "price_by_savings_cents": {
+            "type": "integer",
+            "title": "Price By Savings Cents"
+          },
+          "affordable_price_cents": {
+            "type": "integer",
+            "title": "Affordable Price Cents"
+          },
+          "cash_levers": {
+            "items": {
+              "$ref": "#/components/schemas/LeverRead"
+            },
+            "type": "array",
+            "title": "Cash Levers"
+          },
+          "income_levers": {
+            "items": {
+              "$ref": "#/components/schemas/LeverRead"
+            },
+            "type": "array",
+            "title": "Income Levers"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mortgage",
+          "costs",
+          "closing_low_cents",
+          "closing_high_cents",
+          "cash_needed_cents",
+          "cash_gap_cents",
+          "ready_on",
+          "stress_rate_bps",
+          "income_needed_cents",
+          "income_gap_cents",
+          "price_by_income_cents",
+          "price_by_savings_cents",
+          "affordable_price_cents",
+          "cash_levers",
+          "income_levers",
+          "explanation"
+        ],
+        "title": "HouseResultRead"
       },
       "ImportRequest": {
         "properties": {
@@ -2000,6 +2367,55 @@
         ],
         "title": "Insights"
       },
+      "LeverKind": {
+        "type": "string",
+        "enum": [
+          "keep_saving",
+          "save_more",
+          "lower_price",
+          "less_debt",
+          "bigger_down_payment",
+          "longer_loan"
+        ],
+        "title": "LeverKind"
+      },
+      "LeverRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/LeverKind"
+          },
+          "amount_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount Cents"
+          },
+          "ready_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "amount_cents",
+          "ready_on"
+        ],
+        "title": "LeverRead"
+      },
       "Mapping": {
         "properties": {
           "has_header": {
@@ -2120,6 +2536,54 @@
       },
       "MonthText": {
         "type": "string"
+      },
+      "MortgageRead": {
+        "properties": {
+          "down_payment_cents": {
+            "type": "integer",
+            "title": "Down Payment Cents"
+          },
+          "minimum_down_cents": {
+            "type": "integer",
+            "title": "Minimum Down Cents"
+          },
+          "is_insured": {
+            "type": "boolean",
+            "title": "Is Insured"
+          },
+          "premium_cents": {
+            "type": "integer",
+            "title": "Premium Cents"
+          },
+          "premium_tax_cents": {
+            "type": "integer",
+            "title": "Premium Tax Cents"
+          },
+          "loan_cents": {
+            "type": "integer",
+            "title": "Loan Cents"
+          },
+          "amortization_years": {
+            "type": "integer",
+            "title": "Amortization Years"
+          },
+          "payment_cents": {
+            "type": "integer",
+            "title": "Payment Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "down_payment_cents",
+          "minimum_down_cents",
+          "is_insured",
+          "premium_cents",
+          "premium_tax_cents",
+          "loan_cents",
+          "amortization_years",
+          "payment_cents"
+        ],
+        "title": "MortgageRead"
       },
       "NeedsDetails": {
         "properties": {
@@ -2460,6 +2924,25 @@
         "title": "ProfileUpdate",
         "description": "Only the fields that are sent are changed. Null clears a field."
       },
+      "Province": {
+        "type": "string",
+        "enum": [
+          "AB",
+          "BC",
+          "MB",
+          "NB",
+          "NL",
+          "NS",
+          "NT",
+          "NU",
+          "ON",
+          "PE",
+          "QC",
+          "SK",
+          "YT"
+        ],
+        "title": "Province"
+      },
       "Question": {
         "properties": {
           "item": {
@@ -2564,6 +3047,81 @@
           "yearly"
         ],
         "title": "Rhythm"
+      },
+      "RuleRead": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "unverified"
+            ],
+            "title": "Status"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "summary",
+          "status",
+          "sources"
+        ],
+        "title": "RuleRead"
+      },
+      "RulesRead": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "last_verified": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Verified"
+          },
+          "how_verified": {
+            "type": "string",
+            "title": "How Verified"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRead"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "upcoming": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingRead"
+            },
+            "type": "array",
+            "title": "Upcoming"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "last_verified",
+          "how_verified",
+          "rules",
+          "upcoming"
+        ],
+        "title": "RulesRead"
       },
       "SegmentRead": {
         "properties": {
@@ -2714,6 +3272,30 @@
           "category_source"
         ],
         "title": "TransactionRead"
+      },
+      "UpcomingRead": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "summary",
+          "source"
+        ],
+        "title": "UpcomingRead"
       },
       "UserCreate": {
         "properties": {

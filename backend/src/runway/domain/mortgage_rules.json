@@ -1,0 +1,97 @@
+{
+  "version": "2026.12",
+  "last_verified": "2026-12-25",
+  "how_verified": "Checked against search excerpts of the official pages listed for each rule. The full pages were not opened, so read them yourself before you make a decision.",
+  "rules": {
+    "minimum_down_payment": {
+      "title": "Smallest down payment",
+      "summary": "5% of the first $500,000 and 10% of the rest. Homes at $1,500,000 or more need 20%.",
+      "status": "verified",
+      "sources": [
+        "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/down-payment.html",
+        "https://www.canada.ca/en/department-finance/news/2024/12/boldest-mortgage-reforms-in-decades-come-into-force-today.html"
+      ],
+      "value": {
+        "first_tier_cents": 50000000,
+        "first_tier_rate": "0.05",
+        "second_tier_rate": "0.10",
+        "insured_price_limit_cents": 150000000,
+        "uninsured_rate": "0.20"
+      }
+    },
+    "insurance_premiums": {
+      "title": "Mortgage insurance",
+      "summary": "With less than 20% down you pay for insurance: 2.80% of the loan with 15% down, 3.10% with 10%, 4.00% with 5%.",
+      "status": "verified",
+      "sources": [
+        "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/purchase"
+      ],
+      "value": [
+        { "up_to_loan_share": "0.80", "rate": "0" },
+        { "up_to_loan_share": "0.85", "rate": "0.0280" },
+        { "up_to_loan_share": "0.90", "rate": "0.0310" },
+        { "up_to_loan_share": "0.95", "rate": "0.0400" }
+      ]
+    },
+    "long_loan_surcharge": {
+      "title": "Extra insurance cost over 25 years",
+      "summary": "Insured loans longer than 25 years cost 0.20% more. We could confirm this only on a refinance page, not for purchases.",
+      "status": "unverified",
+      "sources": [
+        "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/purchase"
+      ],
+      "value": { "over_years": 25, "rate": "0.0020" }
+    },
+    "premium_sales_tax": {
+      "title": "Sales tax on mortgage insurance",
+      "summary": "Some provinces tax the insurance, and that tax is paid in cash on closing. We use Ontario 8%, Quebec 9% and Saskatchewan 6%. Official pages disagree on the list of provinces, so ask your lender.",
+      "status": "unverified",
+      "sources": [
+        "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/down-payment.html"
+      ],
+      "value": { "ON": "0.08", "QC": "0.09", "SK": "0.06" }
+    },
+    "longest_loan": {
+      "title": "Longest time to pay off",
+      "summary": "Insured loans run up to 25 years, or 30 years for first-time buyers and new builds.",
+      "status": "verified",
+      "sources": [
+        "https://www.canada.ca/en/department-finance/news/2024/12/boldest-mortgage-reforms-in-decades-come-into-force-today.html"
+      ],
+      "value": { "insured_years": 25, "insured_first_home_or_new_years": 30 }
+    },
+    "debt_limits": {
+      "title": "How much of your income can go to housing and debt",
+      "summary": "Housing costs up to 39% of income before tax, and housing plus other debt up to 44%. Heating, property tax and half of condo fees count. These are the limits for insured loans. Other lenders may differ.",
+      "status": "verified",
+      "sources": [
+        "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/calculating-gds-tds"
+      ],
+      "value": { "housing": "0.39", "total": "0.44", "condo_fee_share": "0.50" }
+    },
+    "stress_test": {
+      "title": "The stress test",
+      "summary": "Lenders check that you could still pay at your rate plus 2 points, or at 5.25%, whichever is higher.",
+      "status": "verified",
+      "sources": [
+        "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/calculating-gds-tds",
+        "https://www.osfi-bsif.gc.ca/en/supervision/financial-institutions/banks/minimum-qualifying-rate-uninsured-mortgages"
+      ],
+      "value": { "added": "0.02", "floor": "0.0525" }
+    },
+    "closing_costs": {
+      "title": "Closing costs",
+      "summary": "Legal fees, land transfer tax and other one-time costs run from 1.5% to 4% of the price. We plan for 4%.",
+      "status": "verified",
+      "sources": ["https://www.canada.ca/en/financial-consumer-agency/services/buying-home.html"],
+      "value": { "low": "0.015", "high": "0.04" }
+    }
+  },
+  "upcoming": [
+    {
+      "date": "2027-02-01",
+      "summary": "Rules for insuring loans with 20% down or more are due to change. This does not affect the smallest down payment.",
+      "source": "https://www.canada.ca/en/department-finance/news/2026/12/low-ratio-mortgage-insurance-rule-changes.html"
+    }
+  ]
+}

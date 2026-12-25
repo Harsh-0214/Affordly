@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -18,10 +18,13 @@ export function Panel({
   aside?: ReactNode;
   children: ReactNode;
 }) {
+  const id = useId();
   return (
-    <section className="rounded-md bg-paper p-5 sm:p-6">
+    <section aria-labelledby={id} className="rounded-md bg-paper p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className="text-lg">{title}</h2>
+        <h2 id={id} className="text-lg">
+          {title}
+        </h2>
         {aside}
       </div>
       {children}

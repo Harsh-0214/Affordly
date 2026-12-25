@@ -11,21 +11,30 @@ import { GoalForm } from "./goal-form";
 import { GoalItem } from "./goal-item";
 
 function MonthlyCheck({ list }: { list: Schemas["GoalList"] }) {
-  const { monthly_total_cents: total, monthly_available_cents: available } = list;
+  const {
+    monthly_total_cents: total,
+    monthly_available_cents: available,
+    house_monthly_cents: house,
+  } = list;
   if (total === 0) return null;
-  const planned = <strong className="figure text-ink">{money(total)}</strong>;
-  if (available === null) return <p>You plan to set aside {planned} a month.</p>;
+  const planned = (
+    <>
+      <strong className="figure text-ink">{money(total)}</strong> a month
+      {house > 0 && ` (${money(house)} of it for a house)`}
+    </>
+  );
+  if (available === null) return <p>You plan to set aside {planned}.</p>;
   if (total <= available) {
     return (
       <p>
-        You plan to set aside {planned} a month. Your usual spending leaves {money(available)}, so
-        this fits.
+        You plan to set aside {planned}. Your usual spending leaves {money(available)}, so this
+        fits.
       </p>
     );
   }
   return (
     <p className="rounded-sm border-2 border-stop bg-paper px-4 py-3 text-ink">
-      You plan to set aside {planned} a month, but your usual spending leaves{" "}
+      You plan to set aside {planned}, but your usual spending leaves{" "}
       {available > 0 ? `only ${money(available)}` : "nothing"}. Lower an amount or trim your budget,
       or these dates will slip.
     </p>

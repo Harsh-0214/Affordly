@@ -17,6 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from runway.domain.categories import Category, CategorySource
+from runway.domain.house import Province
 from runway.domain.periods import PayFrequency
 
 
@@ -129,3 +130,22 @@ class SavingsGoal(Base):
     monthly_cents: Mapped[int] = cents()
     deadline: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SavedHousePlan(Base):
+    __tablename__ = "house_plan"
+
+    user_id: Mapped[uuid.UUID] = owner(primary_key=True)
+    price_cents: Mapped[int] = cents()
+    province: Mapped[Province] = mapped_column(String(2))
+    saved_cents: Mapped[int] = cents()
+    monthly_cents: Mapped[int] = cents()
+    down_payment_cents: Mapped[int | None] = mapped_column(BigInteger)
+    gross_income_cents: Mapped[int] = cents()
+    debt_cents: Mapped[int] = cents()
+    rate_bps: Mapped[int]
+    amortization_years: Mapped[int]
+    first_home_or_new: Mapped[bool]
+    property_tax_cents: Mapped[int | None] = mapped_column(BigInteger)
+    heating_cents: Mapped[int | None] = mapped_column(BigInteger)
+    condo_fee_cents: Mapped[int] = cents()

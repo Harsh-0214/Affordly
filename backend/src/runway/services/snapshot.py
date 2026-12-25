@@ -14,6 +14,7 @@ from runway.domain.recurring import RecurringCharge, find_recurring
 from runway.domain.spending import TypicalMonth, typical_month
 from runway.models import Profile, User
 from runway.services.goals import load_goals
+from runway.services.house import as_goal, load_house_plan
 from runway.services.ledger import load_entries
 from runway.services.profile import load_profile, monthly_income
 
@@ -28,6 +29,7 @@ class Snapshot:
     profile: Profile
     income_cents: int | None
     goals: list[Goal]
+    house_goal: Goal | None
 
     @property
     def essentials_cents(self) -> int:
@@ -35,8 +37,12 @@ class Snapshot:
         return sum(cents for category, cents in by_category.items() if category in ESSENTIAL)
 
     @property
+    def all_goals(self) -> list[Goal]:
+        return [*self.goals, self.house_goal] if self.house_goal else self.goals
+
+    @property
     def goal_saving_cents(self) -> int:
-        return sum(goal.active_monthly_cents for goal in self.goals)
+        return sum(goal.active_monthly_cents for goal in self.all_goals)
 
     @property
     def cushion_cents(self) -> int:
@@ -51,6 +57,7 @@ def today_for(user: User) -> date:
 async def load_snapshot(session: AsyncSession, user_id: uuid.UUID, today: date) -> Snapshot:
     entries = await load_entries(session, user_id)
     profile = await load_profile(session, user_id)
+    house_plan = await load_house_plan(session, user_id)
     data_through = max((entry.posted_on for entry in entries), default=None)
     return Snapshot(
         today=today,
@@ -61,4 +68,5 @@ async def load_snapshot(session: AsyncSession, user_id: uuid.UUID, today: date) 
         profile=profile,
         income_cents=monthly_income(profile),
         goals=await load_goals(session, user_id),
+        house_goal=as_goal(house_plan) if house_plan else None,
     )

@@ -38,6 +38,7 @@ class GoalRead(BaseModel):
 class GoalList(BaseModel):
     goals: list[GoalRead]
     monthly_total_cents: int
+    house_monthly_cents: int
     monthly_available_cents: int | None
 
 
@@ -71,7 +72,10 @@ async def read_goals(user: CurrentUser, session: Session) -> GoalList:
             )
         )
     return GoalList(
-        goals=goals, monthly_total_cents=money.goal_saving_cents, monthly_available_cents=available
+        goals=goals,
+        monthly_total_cents=money.goal_saving_cents,
+        house_monthly_cents=money.house_goal.active_monthly_cents if money.house_goal else 0,
+        monthly_available_cents=available,
     )
 
 

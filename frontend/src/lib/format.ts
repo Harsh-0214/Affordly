@@ -22,6 +22,17 @@ export function moneyInputValue(cents: number | null | undefined): string {
   return cents % 100 === 0 ? String(cents / 100) : money(cents).replace(/[$,]/g, "");
 }
 
+/** "4.59" or "4.59%" to hundredths of a percent, or null if it is not a clear rate. */
+export function parseRate(text: string): number | null {
+  const match = /^(\d{1,2})(?:\.(\d{1,2}))?%?$/.exec(text.replace(/\s/g, ""));
+  if (!match) return null;
+  return Number(match[1]) * 100 + Number((match[2] ?? "").padEnd(2, "0"));
+}
+
+export function rate(bps: number): string {
+  return `${Math.floor(bps / 100)}.${String(bps % 100).padStart(2, "0")}%`;
+}
+
 function calendarDate(isoDate: string): Date {
   const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day));

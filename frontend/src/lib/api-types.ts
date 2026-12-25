@@ -335,6 +335,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/house": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read House */
+        get: operations["read_house_api_house_get"];
+        /** Update House */
+        put: operations["update_house_api_house_put"];
+        post?: never;
+        /** Delete House */
+        delete: operations["delete_house_api_house_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/house/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Rules */
+        get: operations["read_rules_api_house_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -489,6 +525,17 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategoryChangeRead"][];
         };
+        /** CostsRead */
+        CostsRead: {
+            /** Property Tax Cents */
+            property_tax_cents: number;
+            /** Heating Cents */
+            heating_cents: number;
+            /** Condo Fee Cents */
+            condo_fee_cents: number;
+            /** Total Cents */
+            total_cents: number;
+        };
         /** DateFormatOption */
         DateFormatOption: {
             /** Value */
@@ -568,6 +615,8 @@ export interface components {
             goals: components["schemas"]["GoalRead"][];
             /** Monthly Total Cents */
             monthly_total_cents: number;
+            /** House Monthly Cents */
+            house_monthly_cents: number;
             /** Monthly Available Cents */
             monthly_available_cents: number | null;
         };
@@ -607,6 +656,69 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HousePlanFields */
+        HousePlanFields: {
+            /** Price Cents */
+            price_cents: number;
+            province: components["schemas"]["Province"];
+            saved_cents: components["schemas"]["Cents"];
+            monthly_cents: components["schemas"]["Cents"];
+            down_payment_cents?: components["schemas"]["Cents"] | null;
+            gross_income_cents: components["schemas"]["Cents"];
+            /** @default 0 */
+            debt_cents: components["schemas"]["Cents"];
+            /** Rate Bps */
+            rate_bps: number;
+            /**
+             * Amortization Years
+             * @default 25
+             * @enum {integer}
+             */
+            amortization_years: 15 | 20 | 25 | 30;
+            /** First Home Or New */
+            first_home_or_new: boolean;
+            property_tax_cents?: components["schemas"]["Cents"] | null;
+            heating_cents?: components["schemas"]["Cents"] | null;
+            /** @default 0 */
+            condo_fee_cents: components["schemas"]["Cents"];
+        };
+        /** HouseResponse */
+        HouseResponse: {
+            plan: components["schemas"]["HousePlanFields"] | null;
+            result: components["schemas"]["HouseResultRead"] | null;
+        };
+        /** HouseResultRead */
+        HouseResultRead: {
+            mortgage: components["schemas"]["MortgageRead"];
+            costs: components["schemas"]["CostsRead"];
+            /** Closing Low Cents */
+            closing_low_cents: number;
+            /** Closing High Cents */
+            closing_high_cents: number;
+            /** Cash Needed Cents */
+            cash_needed_cents: number;
+            /** Cash Gap Cents */
+            cash_gap_cents: number;
+            /** Ready On */
+            ready_on: string | null;
+            /** Stress Rate Bps */
+            stress_rate_bps: number;
+            /** Income Needed Cents */
+            income_needed_cents: number;
+            /** Income Gap Cents */
+            income_gap_cents: number;
+            /** Price By Income Cents */
+            price_by_income_cents: number;
+            /** Price By Savings Cents */
+            price_by_savings_cents: number;
+            /** Affordable Price Cents */
+            affordable_price_cents: number;
+            /** Cash Levers */
+            cash_levers: components["schemas"]["LeverRead"][];
+            /** Income Levers */
+            income_levers: components["schemas"]["LeverRead"][];
+            explanation: components["schemas"]["ExplanationRead"];
         };
         /** ImportRequest */
         ImportRequest: {
@@ -657,6 +769,19 @@ export interface components {
              */
             data_through: string;
         };
+        /**
+         * LeverKind
+         * @enum {string}
+         */
+        LeverKind: "keep_saving" | "save_more" | "lower_price" | "less_debt" | "bigger_down_payment" | "longer_loan";
+        /** LeverRead */
+        LeverRead: {
+            kind: components["schemas"]["LeverKind"];
+            /** Amount Cents */
+            amount_cents: number | null;
+            /** Ready On */
+            ready_on: string | null;
+        };
         /** Mapping */
         Mapping: {
             /** Has Header */
@@ -693,6 +818,25 @@ export interface components {
          */
         Missing: "spending" | "pay" | "payday" | "cash";
         MonthText: string;
+        /** MortgageRead */
+        MortgageRead: {
+            /** Down Payment Cents */
+            down_payment_cents: number;
+            /** Minimum Down Cents */
+            minimum_down_cents: number;
+            /** Is Insured */
+            is_insured: boolean;
+            /** Premium Cents */
+            premium_cents: number;
+            /** Premium Tax Cents */
+            premium_tax_cents: number;
+            /** Loan Cents */
+            loan_cents: number;
+            /** Amortization Years */
+            amortization_years: number;
+            /** Payment Cents */
+            payment_cents: number;
+        };
         /** NeedsDetails */
         NeedsDetails: {
             /**
@@ -777,6 +921,11 @@ export interface components {
             cash_cents?: components["schemas"]["Cents"] | null;
             cushion_cents?: components["schemas"]["Cents"] | null;
         };
+        /**
+         * Province
+         * @enum {string}
+         */
+        Province: "AB" | "BC" | "MB" | "NB" | "NL" | "NS" | "NT" | "NU" | "ON" | "PE" | "QC" | "SK" | "YT";
         /** Question */
         Question: {
             item: components["schemas"]["ShortName"];
@@ -821,6 +970,36 @@ export interface components {
          * @enum {string}
          */
         Rhythm: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+        /** RuleRead */
+        RuleRead: {
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "unverified";
+            /** Sources */
+            sources: string[];
+        };
+        /** RulesRead */
+        RulesRead: {
+            /** Version */
+            version: string;
+            /**
+             * Last Verified
+             * Format: date
+             */
+            last_verified: string;
+            /** How Verified */
+            how_verified: string;
+            /** Rules */
+            rules: components["schemas"]["RuleRead"][];
+            /** Upcoming */
+            upcoming: components["schemas"]["UpcomingRead"][];
+        };
         /** SegmentRead */
         SegmentRead: {
             /** Text */
@@ -877,6 +1056,18 @@ export interface components {
             amount_cents: number;
             category: components["schemas"]["Category"];
             category_source: components["schemas"]["CategorySource"];
+        };
+        /** UpcomingRead */
+        UpcomingRead: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Summary */
+            summary: string;
+            /** Source */
+            source: string;
         };
         /** UserCreate */
         UserCreate: {
@@ -1719,6 +1910,97 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_house_api_house_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseResponse"];
+                };
+            };
+        };
+    };
+    update_house_api_house_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HousePlanFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HouseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_house_api_house_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_rules_api_house_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesRead"];
                 };
             };
         };

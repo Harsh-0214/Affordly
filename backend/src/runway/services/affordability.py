@@ -59,4 +59,4 @@ def assess(snapshot: Snapshot, price_cents: int) -> Assessment | None:
         ),
         next_payday=payday,
     )
-    return Assessment(can_afford(price_cents, money, snapshot.goals, snapshot.today), money)
+    return Assessment(can_afford(price_cents, money, snapshot.all_goals, snapshot.today), money)

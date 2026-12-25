@@ -7,8 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runway.auth import UserManager
 from runway.domain.demo import PAY_CENTS, build_demo
+from runway.domain.house import Province
 from runway.domain.periods import PayFrequency, add_months, today_in
-from runway.models import Profile, SavingsGoal, User
+from runway.models import Profile, SavedHousePlan, SavingsGoal, User
 from runway.services.ledger import add_rows, find_or_create_account
 
 
@@ -58,6 +59,24 @@ async def create_demo_user(
         for name, target, saved, monthly, deadline in (
             ("Trip to Halifax", 240_000, 90_000, 25_000, add_months(today, 7)),
             ("Rainy day fund", 600_000, 180_000, 15_000, None),
+        )
+    )
+    session.add(
+        SavedHousePlan(
+            user_id=user.id,
+            price_cents=43_500_000,
+            province=Province.ON,
+            saved_cents=2_100_000,
+            monthly_cents=30_000,
+            down_payment_cents=None,
+            gross_income_cents=10_400_000,
+            debt_cents=32_000,
+            rate_bps=459,
+            amortization_years=25,
+            first_home_or_new=True,
+            property_tax_cents=None,
+            heating_cents=None,
+            condo_fee_cents=0,
         )
     )
     await session.commit()

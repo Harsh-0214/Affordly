@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { longDate, money, moneyInputValue, parseMoney, plural, readable } from "./format";
+import {
+  longDate,
+  money,
+  moneyInputValue,
+  parseMoney,
+  parseRate,
+  plural,
+  rate,
+  readable,
+} from "./format";
 
 describe("money", () => {
   it.each([
@@ -43,4 +52,13 @@ it("makes text easier to read", () => {
   expect(readable("FARM BOY TORONTO ON")).toBe("Farm Boy Toronto ON");
   expect(plural(1, "month")).toBe("1 month");
   expect(plural(2, "month")).toBe("2 months");
+});
+
+it("rates are read as hundredths of a percent", () => {
+  expect(parseRate("4.59")).toBe(459);
+  expect(parseRate("4.5 %")).toBe(450);
+  expect(parseRate("5")).toBe(500);
+  expect(parseRate("4.595")).toBeNull();
+  expect(parseRate("abc")).toBeNull();
+  expect(rate(405)).toBe("4.05%");
 });

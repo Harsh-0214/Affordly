@@ -19,6 +19,7 @@ const MAIN_LINKS: NavLink[] = [
 ];
 const MORE_LINKS: NavLink[] = [
   { href: "/goals", label: "Goals" },
+  { href: "/house", label: "House planner" },
   { href: "/import", label: "Import a statement" },
 ];
 

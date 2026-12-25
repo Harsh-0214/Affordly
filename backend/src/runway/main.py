@@ -7,6 +7,7 @@ from runway.api import (
     budget,
     goals,
     health,
+    house,
     insights,
     me,
     profile,
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
         budget,
         goals,
         affordability,
+        house,
     ):
         api.include_router(module.router)
     app.include_router(api)
