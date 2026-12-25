@@ -24,7 +24,7 @@ from runway.domain.statements import (
     suggest_mapping,
 )
 from runway.errors import AppError
-from runway.rate_limit import limit_by_ip
+from runway.rate_limit import limit_by_person
 from runway.services import ledger
 from runway.services.assistant import sort_merchants, unsorted_merchants
 
@@ -131,7 +131,7 @@ def _parse(content: str, mapping: Mapping) -> ParsedStatement:
 @router.post(
     "/imports/preview",
     tags=["imports"],
-    dependencies=[Depends(limit_by_ip("import", "60 per 10 minutes"))],
+    dependencies=[Depends(limit_by_person("import", "60 per 10 minutes"))],
 )
 async def preview_import(body: PreviewRequest, _: CurrentUser) -> Preview:
     try:
@@ -152,7 +152,7 @@ async def preview_import(body: PreviewRequest, _: CurrentUser) -> Preview:
 @router.post(
     "/imports",
     tags=["imports"],
-    dependencies=[Depends(limit_by_ip("import", "60 per 10 minutes"))],
+    dependencies=[Depends(limit_by_person("import", "60 per 10 minutes"))],
 )
 async def import_statement(
     body: ImportRequest, user: CurrentUser, session: Session

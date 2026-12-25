@@ -15,7 +15,9 @@ class Settings(BaseSettings):
     session_days: int = 14
     demo_hours: int = 24
     rate_limits_enabled: bool = True
-    trusted_proxy_hops: int = 1
+    trusted_proxy_hops: int = 0
+    """How many proxies in front of the website add to X-Forwarded-For. With 0 the header is
+    ignored, because anyone can send a made-up one."""
 
     ai_mode: Literal["anthropic", "fake"] = "anthropic"
     anthropic_api_key: SecretStr | None = None

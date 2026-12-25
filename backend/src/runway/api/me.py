@@ -10,7 +10,7 @@ from runway.api.fields import TimeZone
 from runway.auth import MAX_PASSWORD_LENGTH, CurrentUser, Manager, Session, Strategy, backend
 from runway.errors import AppError
 from runway.models import User
-from runway.rate_limit import check_limit
+from runway.rate_limit import check_limit, limit_by_person
 from runway.services.account import (
     delete_account,
     end_all_sessions,
@@ -20,8 +20,8 @@ from runway.services.account import (
 
 router = APIRouter(prefix="/me", tags=["me"])
 
+limit_exports = limit_by_person("export", "20 per hour")
 PASSWORD_TRIES = parse("10 per 15 minutes")
-EXPORTS = parse("20 per hour")
 
 type Password = Annotated[str, StringConstraints(max_length=MAX_PASSWORD_LENGTH)]
 
@@ -99,17 +99,13 @@ async def change_password(
     return await backend.login(strategy, user)
 
 
-async def _limit_exports(user: CurrentUser) -> None:
-    await check_limit(EXPORTS, "export", str(user.id))
-
-
-@router.get("/export", dependencies=[Depends(_limit_exports)])
+@router.get("/export", dependencies=[Depends(limit_exports)])
 async def export_all(user: CurrentUser, session: Session, response: Response) -> dict[str, Any]:
     response.headers["Content-Disposition"] = 'attachment; filename="runway.json"'
     return await export_everything(session, user)
 
 
-@router.get("/export/transactions", dependencies=[Depends(_limit_exports)])
+@router.get("/export/transactions", dependencies=[Depends(limit_exports)])
 async def export_csv(user: CurrentUser, session: Session) -> Response:
     return Response(
         await export_transactions(session, user.id),

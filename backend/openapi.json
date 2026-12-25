@@ -103,6 +103,15 @@
         ],
         "summary": "Auth:Session.Logout",
         "operationId": "auth_session_logout_api_auth_logout_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_auth_session_logout_api_auth_logout_post"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -117,6 +126,16 @@
           },
           "204": {
             "description": "No Content"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -1571,6 +1590,10 @@
       },
       "Body_auth_session_login_api_auth_login_post": {
         "properties": {
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
           "grant_type": {
             "anyOf": [
               {
@@ -1582,10 +1605,6 @@
               }
             ],
             "title": "Grant Type"
-          },
-          "username": {
-            "type": "string",
-            "title": "Username"
           },
           "password": {
             "type": "string",
@@ -1627,6 +1646,23 @@
           "password"
         ],
         "title": "Body_auth_session_login_api_auth_login_post"
+      },
+      "Body_auth_session_logout_api_auth_logout_post": {
+        "properties": {
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "title": "Body_auth_session_logout_api_auth_logout_post"
       },
       "BudgetLineRead": {
         "properties": {

@@ -7,6 +7,7 @@ from limits import RateLimitItem, parse
 from limits.aio.storage import MemoryStorage
 from limits.aio.strategies import MovingWindowRateLimiter
 
+from runway.auth import CurrentUser
 from runway.config import get_settings
 from runway.errors import AppError
 
@@ -14,7 +15,7 @@ _limiter = MovingWindowRateLimiter(MemoryStorage())
 
 
 def client_ip(request: Request) -> str:
-    """Read the address added by our own proxy, not one the caller could have made up."""
+    """Read the address added by a proxy we trust, not one the caller could have made up."""
     hops = get_settings().trusted_proxy_hops
     forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p]
     if hops and len(forwarded) >= hops:
@@ -34,5 +35,14 @@ def limit_by_ip(name: str, rate: str) -> Callable[[Request], Awaitable[None]]:
 
     async def dependency(request: Request) -> None:
         await check_limit(limit, name, client_ip(request))
+
+    return dependency
+
+
+def limit_by_person(name: str, rate: str) -> Callable[[CurrentUser], Awaitable[None]]:
+    limit = parse(rate)
+
+    async def dependency(user: CurrentUser) -> None:
+        await check_limit(limit, name, str(user.id))
 
     return dependency

@@ -546,10 +546,10 @@ export interface components {
         };
         /** Body_auth_session_login_api_auth_login_post */
         Body_auth_session_login_api_auth_login_post: {
-            /** Grant Type */
-            grant_type?: string | null;
             /** Username */
             username: string;
+            /** Grant Type */
+            grant_type?: string | null;
             /**
              * Password
              * Format: password
@@ -567,6 +567,11 @@ export interface components {
              * Format: password
              */
             client_secret?: string | null;
+        };
+        /** Body_auth_session_logout_api_auth_logout_post */
+        Body_auth_session_logout_api_auth_logout_post: {
+            /** Username */
+            username?: string | null;
         };
         /** BudgetLineRead */
         BudgetLineRead: {
@@ -1422,7 +1427,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["Body_auth_session_logout_api_auth_logout_post"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1446,6 +1455,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

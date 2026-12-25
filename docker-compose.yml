@@ -1,0 +1,44 @@
+name: runway
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: runway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-runway}
+      POSTGRES_DB: runway
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "runway"]
+      interval: 2s
+      retries: 30
+
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://runway:${POSTGRES_PASSWORD:-runway}@db:5432/runway
+      APP_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      # Plain http on localhost. Production refuses to start with this off.
+      COOKIE_SECURE: "false"
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-0}
+      AI_MODE: ${AI_MODE:-anthropic}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-500}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db:
