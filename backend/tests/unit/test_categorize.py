@@ -57,6 +57,7 @@ def test_a_remembered_choice_beats_the_built_in_rule() -> None:
         ("AMZN MKTP CA*2X4Y7", "AMZN MKTP"),
         ("7-ELEVEN 3321", "7-ELEVEN"),
         ("12345", "12345"),
+        ("Contactless Interac purchase - 2476 TIM HORTONS #12", "TIM HORTONS"),
     ],
 )
 def test_merchant_key_ignores_store_numbers_and_places(description: str, key: str) -> None:

@@ -384,6 +384,7 @@ def merchant_key(description: str) -> str:
     text = " ".join(word for word in _NOISE.sub(" ", text).split() if not _is_code(word))
     while (shorter := _PLACES.sub("", text).strip()) and shorter != text:
         text = shorter
+    text = text.lstrip("- ")
     return (text or _fold(description))[:80]
 
 
