@@ -115,3 +115,17 @@ class MerchantRule(Base):
     merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
     category: Mapped[Category] = mapped_column(String(24))
     source: Mapped[CategorySource] = mapped_column(String(8))
+
+
+class SavingsGoal(Base):
+    __tablename__ = "goal"
+    __table_args__ = (Index(None, "user_id"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    name: Mapped[str] = mapped_column(String(60))
+    target_cents: Mapped[int] = cents()
+    saved_cents: Mapped[int] = cents()
+    monthly_cents: Mapped[int] = cents()
+    deadline: Mapped[date | None]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

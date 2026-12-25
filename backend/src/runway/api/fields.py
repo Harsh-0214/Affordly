@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated
 from zoneinfo import available_timezones
 
-from pydantic import AfterValidator, Field
+from pydantic import AfterValidator, Field, StringConstraints
 
 from runway.domain.periods import Month
 
@@ -29,3 +29,9 @@ type MonthText = Annotated[str, AfterValidator(_month)]
 type Cents = Annotated[int, Field(ge=0, le=MAX_AMOUNT_CENTS)]
 type PositiveCents = Annotated[int, Field(gt=0, le=MAX_AMOUNT_CENTS)]
 type RecentDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 1, 1))]
+type ShortName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\x00-\x1f]*$"
+    ),
+]

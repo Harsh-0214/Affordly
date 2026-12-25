@@ -35,7 +35,10 @@ export function Field({ label, hint, error, children }: FieldProps) {
         "aria-invalid": error ? true : undefined,
       })}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm font-bold text-stop">
+        <p
+          id={`${id}-error`}
+          className="mt-1 text-sm font-bold text-stop in-[.on-tarmac]:text-sign"
+        >
           {error}
         </p>
       )}
@@ -59,7 +62,7 @@ export function MoneyField({ label, hint, error, ...input }: InputProps) {
     <Field label={label} hint={hint} error={error}>
       {({ className, ...props }) => (
         <div className="relative">
-          <span aria-hidden className="figure absolute inset-y-0 left-3 flex items-center">
+          <span aria-hidden className="figure absolute inset-y-0 left-3 flex items-center text-ink">
             $
           </span>
           <input

@@ -262,6 +262,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Goals
+         * @description Goals, plus what is left each month before any goal saving, if we know pay and spending.
+         */
+        get: operations["read_goals_api_goals_get"];
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Goal */
+        put: operations["update_goal_api_goals__goal_id__put"];
+        post?: never;
+        /** Delete Goal */
+        delete: operations["delete_goal_api_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/deposits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deposit */
+        post: operations["deposit_api_goals__goal_id__deposits_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/affordability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ask */
+        post: operations["ask_api_affordability_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -278,6 +351,28 @@ export interface components {
             /** Name */
             name: string;
             kind: components["schemas"]["AccountKind"];
+        };
+        AffordabilityResponse: components["schemas"]["NeedsPrice"] | components["schemas"]["NeedsDetails"] | components["schemas"]["AnswerRead"];
+        /** AnswerRead */
+        AnswerRead: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "answered";
+            /** Item */
+            item: string;
+            /** Price Cents */
+            price_cents: number;
+            verdict: components["schemas"]["Verdict"];
+            reason: components["schemas"]["Reason"];
+            /** Months */
+            months: number | null;
+            /** Afford Date */
+            afford_date: string | null;
+            sooner: components["schemas"]["SoonerRead"] | null;
+            explanation: components["schemas"]["ExplanationRead"];
+            working: components["schemas"]["Working"];
         };
         /** Body_auth_session_login_api_auth_login_post */
         Body_auth_session_login_api_auth_login_post: {
@@ -406,6 +501,10 @@ export interface components {
             /** @default America/Toronto */
             time_zone: components["schemas"]["TimeZone"];
         };
+        /** Deposit */
+        Deposit: {
+            amount_cents: components["schemas"]["PositiveCents"];
+        };
         /** ErrorModel */
         ErrorModel: {
             /** Detail */
@@ -413,6 +512,97 @@ export interface components {
                 [key: string]: string;
             };
         };
+        /**
+         * ExplanationRead
+         * @description Text with gaps. The app fills each gap with the computed fact it names.
+         */
+        ExplanationRead: {
+            /** Segments */
+            segments: components["schemas"]["SegmentRead"][];
+            /** Facts */
+            facts: components["schemas"]["FactRead"][];
+        };
+        /**
+         * FactKind
+         * @enum {string}
+         */
+        FactKind: "money" | "date" | "months" | "text";
+        /** FactRead */
+        FactRead: {
+            /** Id */
+            id: string;
+            kind: components["schemas"]["FactKind"];
+            /** Value */
+            value: number | string;
+        };
+        /** GoalEffectRead */
+        GoalEffectRead: {
+            /** Goal Id */
+            goal_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Planned Date
+             * Format: date
+             */
+            planned_date: string;
+            /**
+             * Delayed Date
+             * Format: date
+             */
+            delayed_date: string;
+        };
+        /** GoalInput */
+        GoalInput: {
+            name: components["schemas"]["ShortName"];
+            target_cents: components["schemas"]["PositiveCents"];
+            /** @default 0 */
+            saved_cents: components["schemas"]["Cents"];
+            /** @default 0 */
+            monthly_cents: components["schemas"]["Cents"];
+            deadline?: components["schemas"]["RecentDate"] | null;
+        };
+        /** GoalList */
+        GoalList: {
+            /** Goals */
+            goals: components["schemas"]["GoalRead"][];
+            /** Monthly Total Cents */
+            monthly_total_cents: number;
+            /** Monthly Available Cents */
+            monthly_available_cents: number | null;
+        };
+        /** GoalRead */
+        GoalRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Target Cents */
+            target_cents: number;
+            /** Saved Cents */
+            saved_cents: number;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Deadline */
+            deadline: string | null;
+            status: components["schemas"]["GoalStatus"];
+            /** Percent */
+            percent: number;
+            /** Remaining Cents */
+            remaining_cents: number;
+            /** Required Monthly Cents */
+            required_monthly_cents: number | null;
+            /** Projected Date */
+            projected_date: string | null;
+        };
+        /**
+         * GoalStatus
+         * @enum {string}
+         */
+        GoalStatus: "done" | "on_track" | "behind" | "overdue" | "no_plan";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -422,8 +612,7 @@ export interface components {
         ImportRequest: {
             content: components["schemas"]["StatementText"];
             mapping: components["schemas"]["Mapping"];
-            /** Account Name */
-            account_name: string;
+            account_name: components["schemas"]["ShortName"];
             account_kind: components["schemas"]["AccountKind"];
         };
         /** ImportSummary */
@@ -498,7 +687,30 @@ export interface components {
         MeUpdate: {
             time_zone?: components["schemas"]["TimeZone"] | null;
         };
+        /**
+         * Missing
+         * @enum {string}
+         */
+        Missing: "spending" | "pay" | "payday" | "cash";
         MonthText: string;
+        /** NeedsDetails */
+        NeedsDetails: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "needs_details";
+            /** Missing */
+            missing: components["schemas"]["Missing"][];
+        };
+        /** NeedsPrice */
+        NeedsPrice: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            status: "needs_price";
+        };
         /** OverviewResponse */
         OverviewResponse: {
             insights: components["schemas"]["Insights"] | null;
@@ -565,6 +777,16 @@ export interface components {
             cash_cents?: components["schemas"]["Cents"] | null;
             cushion_cents?: components["schemas"]["Cents"] | null;
         };
+        /** Question */
+        Question: {
+            item: components["schemas"]["ShortName"];
+            price_cents?: components["schemas"]["PositiveCents"] | null;
+        };
+        /**
+         * Reason
+         * @enum {string}
+         */
+        Reason: "covered" | "save_first" | "takes_too_long" | "nothing_left_over";
         /** Format: date */
         RecentDate: string;
         /** RecurringRead */
@@ -599,6 +821,26 @@ export interface components {
          * @enum {string}
          */
         Rhythm: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+        /** SegmentRead */
+        SegmentRead: {
+            /** Text */
+            text: string | null;
+            /** Fact */
+            fact: string | null;
+        };
+        ShortName: string;
+        /** SoonerRead */
+        SoonerRead: {
+            /** Months */
+            months: number;
+            /**
+             * Buy Date
+             * Format: date
+             */
+            buy_date: string;
+            /** Effects */
+            effects: components["schemas"]["GoalEffectRead"][];
+        };
         StatementText: string;
         /** TargetUpdate */
         TargetUpdate: {
@@ -701,6 +943,44 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /**
+         * Verdict
+         * @enum {string}
+         */
+        Verdict: "yes" | "not_yet" | "no";
+        /**
+         * Working
+         * @description Every number behind the answer, so the person can check it.
+         */
+        Working: {
+            /** Cash Cents */
+            cash_cents: number;
+            /** Cash Updated On */
+            cash_updated_on: string | null;
+            /** Cushion Cents */
+            cushion_cents: number;
+            /** Cushion Is Default */
+            cushion_is_default: boolean;
+            /** Until Payday Cents */
+            until_payday_cents: number;
+            /**
+             * Next Payday
+             * Format: date
+             */
+            next_payday: string;
+            /** Spare Now Cents */
+            spare_now_cents: number;
+            /** Income Cents */
+            income_cents: number;
+            /** Typical Spending Cents */
+            typical_spending_cents: number;
+            /** Typical Months Used */
+            typical_months_used: number;
+            /** Goal Saving Cents */
+            goal_saving_cents: number;
+            /** Monthly Free Cents */
+            monthly_free_cents: number;
         };
     };
     responses: never;
@@ -1252,6 +1532,185 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_goals_api_goals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalList"];
+                };
+            };
+        };
+    };
+    create_goal_api_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_goals__goal_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_goal_api_goals__goal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deposit_api_goals__goal_id__deposits_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Deposit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_affordability_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Question"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffordabilityResponse"];
+                };
             };
             /** @description Validation Error */
             422: {

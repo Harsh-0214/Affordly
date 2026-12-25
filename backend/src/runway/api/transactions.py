@@ -4,9 +4,9 @@ from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field
 
-from runway.api.fields import MonthText
+from runway.api.fields import MonthText, ShortName
 from runway.auth import CurrentUser, Session
 from runway.domain.categories import Category, CategorySource
 from runway.domain.periods import Month
@@ -71,9 +71,7 @@ class Mapping(BaseModel):
 class ImportRequest(BaseModel):
     content: StatementText
     mapping: Mapping
-    account_name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)
-    ]
+    account_name: ShortName
     account_kind: AccountKind
 
 
@@ -191,7 +189,7 @@ async def list_transactions(
     session: Session,
     month: MonthText | None = None,
     category: Category | None = None,
-    search: Annotated[str | None, Query(max_length=80)] = None,
+    search: Annotated[str | None, Query(max_length=80, pattern=r"^[^\x00]*$")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> TransactionList:

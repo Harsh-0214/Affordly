@@ -85,7 +85,7 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Insights | `GET /insights/overview`, `POST /insights/explain` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
 | Affordability | `POST /affordability`, `POST /affordability/explain` |
-| Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |
+| Goals | `GET/POST /goals`, `PUT/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |
 | House | `GET/PUT /house`, `POST /house/explain`, `GET /house/rules` |
 
 ## AI boundary

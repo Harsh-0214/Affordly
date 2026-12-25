@@ -140,3 +140,20 @@ def _price_before_last_change(amounts: Sequence[int]) -> int | None:
     if changed_at is None or changed_at == 0 or amounts[changed_at] != amounts[changed_at - 1]:
         return None
     return amounts[changed_at]
+
+
+def due_between(
+    charges: Iterable[RecurringCharge], start: date, end: date, *, data_through: date
+) -> int:
+    """Total of known charges due from start to end, including any that are late."""
+    total = 0
+    for charge in charges:
+        if not charge.is_active:
+            continue
+        due = charge.next_expected
+        while due <= end:
+            is_late = due <= data_through
+            if due >= start or is_late:
+                total += charge.latest_cents
+            due = _next_date(due, charge.rhythm)
+    return total

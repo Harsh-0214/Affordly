@@ -9,12 +9,18 @@ import { useApi, useForget } from "@/lib/hooks";
 import { Logo } from "./logo";
 import { LoadFailed, Loading } from "./ui/feedback";
 
-const MAIN_LINKS = [
+type NavLink = { href: string; label: string; short?: string };
+
+const MAIN_LINKS: NavLink[] = [
   { href: "/overview", label: "Overview" },
   { href: "/spending", label: "Spending" },
+  { href: "/afford", label: "Can I afford this?", short: "Afford it?" },
   { href: "/budget", label: "Budget" },
 ];
-const MORE_LINKS = [{ href: "/import", label: "Import a statement" }];
+const MORE_LINKS: NavLink[] = [
+  { href: "/goals", label: "Goals" },
+  { href: "/import", label: "Import a statement" },
+];
 
 function navClass(active: boolean, extra: string): string {
   return `${extra} flex items-center rounded-sm transition-colors ${
@@ -40,8 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push("/");
   }
 
-  const links = (items: typeof MAIN_LINKS, extra: string, close?: () => void) =>
-    items.map(({ href, label }) => (
+  const links = (items: NavLink[], extra: string, close?: () => void) =>
+    items.map(({ href, label, short }) => (
       <li key={href}>
         <Link
           href={href}
@@ -49,7 +55,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-current={pathname === href ? "page" : undefined}
           className={navClass(pathname === href, extra)}
         >
-          {label}
+          {short ? (
+            <>
+              <span className="lg:hidden">{short}</span>
+              <span className="hidden lg:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
         </Link>
       </li>
     ));

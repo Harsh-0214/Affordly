@@ -2,7 +2,17 @@ import logging
 
 from fastapi import APIRouter, FastAPI
 
-from runway.api import budget, health, insights, me, profile, session, transactions
+from runway.api import (
+    affordability,
+    budget,
+    goals,
+    health,
+    insights,
+    me,
+    profile,
+    session,
+    transactions,
+)
 from runway.config import get_settings
 from runway.errors import install_error_handlers
 from runway.middleware import RequestGuardMiddleware
@@ -19,7 +29,17 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
     api = APIRouter(prefix="/api")
-    for module in (health, session, me, profile, transactions, insights, budget):
+    for module in (
+        health,
+        session,
+        me,
+        profile,
+        transactions,
+        insights,
+        budget,
+        goals,
+        affordability,
+    ):
         api.include_router(module.router)
     app.include_router(api)
     install_error_handlers(app)

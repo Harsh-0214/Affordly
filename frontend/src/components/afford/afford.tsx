@@ -1,0 +1,147 @@
+"use client";
+
+import Link from "next/link";
+import { type FormEvent, useRef, useState } from "react";
+import { api, messageFrom, type Schemas } from "@/lib/api";
+import { money, parseMoney } from "@/lib/format";
+import { useApi } from "@/lib/hooks";
+import { ProfileForm } from "../profile-form";
+import { Button, buttonClass } from "../ui/button";
+import { EmptyState, ErrorNote, LoadFailed, Loading } from "../ui/feedback";
+import { MoneyField, TextField } from "../ui/field";
+import { Disclaimer, PageHeader, Panel } from "../ui/page";
+import { AnswerPanel } from "./answer";
+
+type Reply = Schemas["NeedsPrice"] | Schemas["NeedsDetails"] | Schemas["AnswerRead"];
+type Question = Schemas["Question"];
+
+const PARTS = ["pay", "payday", "cash", "cushion"] as const;
+
+export function Afford() {
+  const profile = useApi<Schemas["ProfileRead"]>("/profile");
+  const [question, setQuestion] = useState<Question>();
+  const [reply, setReply] = useState<Reply>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const [priceError, setPriceError] = useState<string>();
+  const [editing, setEditing] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  async function ask(next: Question) {
+    setBusy(true);
+    setError(undefined);
+    setQuestion(next);
+    try {
+      const result = await api<Reply>("/affordability", "POST", next);
+      setReply(result);
+      if (result.status === "needs_price") askForPrice("How much does it cost? We never guess.");
+    } catch (caught) {
+      setReply(undefined);
+      setError(messageFrom(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function askForPrice(message: string) {
+    setPriceError(message);
+    form.current?.querySelector<HTMLInputElement>("[name=price]")?.focus();
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const price = String(data.get("price"));
+    const cents = price ? parseMoney(price) : null;
+    if (price && !cents) {
+      askForPrice("Enter a price such as 900 or 1,249.99.");
+      return;
+    }
+    setPriceError(undefined);
+    setEditing(false);
+    void ask({ item: String(data.get("item")), price_cents: cents });
+  }
+
+  if (profile.error) return <LoadFailed error={profile.error} retry={() => profile.mutate()} />;
+  if (!profile.data) return <Loading what="this page" />;
+
+  const missing = reply?.status === "needs_details" ? reply.missing : [];
+  const needsSpending = missing.includes("spending");
+  const parts = editing ? PARTS : PARTS.filter((part) => missing.some((name) => name === part));
+  const hasDetails = profile.data.cash_cents !== null && profile.data.next_pay_date !== null;
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title="Can I afford this?">
+        <p>Tell us what it is and what it costs. You get a straight answer and the reason.</p>
+      </PageHeader>
+
+      <form
+        ref={form}
+        onSubmit={submit}
+        className="on-tarmac rounded-md bg-tarmac p-5 text-white sm:p-6"
+      >
+        <div className="grid items-start gap-4 sm:grid-cols-[1.6fr_1fr]">
+          <TextField
+            label="What do you want to buy?"
+            name="item"
+            maxLength={60}
+            placeholder="A new bike"
+            autoComplete="off"
+            required
+          />
+          <MoneyField label="Price" name="price" error={priceError} />
+        </div>
+        <Button type="submit" busy={busy} className="mt-5 w-full sm:w-auto">
+          {busy ? "Working it out" : "Can I afford it?"}
+        </Button>
+      </form>
+
+      <div aria-live="polite" className="mt-6 space-y-6">
+        {error && <ErrorNote>{error}</ErrorNote>}
+        {needsSpending && (
+          <EmptyState
+            title="First we need to see your spending"
+            action={
+              <Link href="/import" className={buttonClass()}>
+                Import a statement
+              </Link>
+            }
+          >
+            <p>One bank statement is enough to start. Then come back and ask again.</p>
+          </EmptyState>
+        )}
+        {(editing || (!needsSpending && parts.length > 0)) && (
+          <Panel title={editing ? "Update your numbers" : "A few details to answer this"}>
+            <ProfileForm
+              key={parts.join()}
+              profile={profile.data}
+              parts={editing || !parts.includes("cash") ? [...parts] : [...parts, "cushion"]}
+              submitLabel={question ? "Save and get my answer" : "Save"}
+              onSaved={() => {
+                setEditing(false);
+                if (question) void ask(question);
+              }}
+            />
+          </Panel>
+        )}
+        {reply?.status === "answered" && !editing && <AnswerPanel answer={reply} />}
+      </div>
+
+      {hasDetails && !editing && (
+        <p className="mt-6">
+          We are using a bank balance of{" "}
+          <strong className="figure">{money(profile.data.cash_cents ?? 0)}</strong>.{" "}
+          <button
+            type="button"
+            className="min-h-11 font-bold underline underline-offset-4"
+            onClick={() => setEditing(true)}
+          >
+            Update my numbers
+          </button>
+        </p>
+      )}
+      <Disclaimer />
+    </div>
+  );
+}

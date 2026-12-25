@@ -1,12 +1,13 @@
-from datetime import UTC, date, datetime
+from datetime import date
 
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
 from runway.api.fields import Cents, PositiveCents, RecentDate
 from runway.auth import CurrentUser, Session
-from runway.domain.periods import PayFrequency, today_in
+from runway.domain.periods import PayFrequency
 from runway.services.profile import load_profile, monthly_income, save_profile
+from runway.services.snapshot import today_for
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -45,7 +46,7 @@ async def read_profile(user: CurrentUser, session: Session) -> ProfileRead:
 async def update_profile(body: ProfileUpdate, user: CurrentUser, session: Session) -> ProfileRead:
     changes = body.model_dump(exclude_unset=True)
     if "cash_cents" in changes:
-        changes["cash_updated_on"] = today_in(user.time_zone, datetime.now(UTC))
+        changes["cash_updated_on"] = today_for(user)
     await save_profile(session, user.id, changes)
     await session.commit()
     return await read_profile(user, session)

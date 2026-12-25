@@ -104,3 +104,10 @@ async def test_overview_is_empty_then_useful(alice: AsyncClient) -> None:
     assert insights["comparison"]["current_cents"] == 5550
     assert insights["comparison"]["previous_cents"] == 450
     assert insights["unsorted_count"] == 1
+
+
+async def test_null_characters_do_not_break_anything(alice: AsyncClient) -> None:
+    content = CSV.replace("KESTREL", "KES\u0000TREL")
+    assert (await alice.post("/api/imports", json=request(content))).status_code in {200, 422}
+    search = await alice.get("/api/transactions", params={"search": "a\u0000"})
+    assert search.status_code == 422

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from runway.domain.categories import Category
 from runway.domain.ledger import Entry
 from runway.domain.periods import add_months
-from runway.domain.recurring import Rhythm, find_recurring
+from runway.domain.recurring import Rhythm, due_between, find_recurring
 
 START = date(2026, 1, 31)
 
@@ -69,3 +69,23 @@ def test_ordinary_shopping_is_not_recurring() -> None:
 
 def test_income_and_transfers_are_ignored() -> None:
     assert find_recurring(charges([1] * 4, monthly(4), Category.TRANSFERS), START) == []
+
+
+def test_charges_due_before_a_date_are_added_up() -> None:
+    found = find_recurring(charges([1899] * 4, monthly(4)), date(2026, 5, 2))
+    assert found[0].next_expected == date(2026, 5, 30)
+
+    def due(start: date, end: date, data_through: date) -> int:
+        return due_between(found, start, end, data_through=data_through)
+
+    fresh = date(2026, 5, 2)
+    assert due(date(2026, 5, 3), date(2026, 5, 29), fresh) == 0
+    assert due(date(2026, 5, 3), date(2026, 5, 30), fresh) == 1899
+    assert due(date(2026, 5, 3), date(2026, 6, 30), fresh) == 2 * 1899
+
+
+def test_a_late_charge_still_counts_but_an_unknown_one_does_not() -> None:
+    found = find_recurring(charges([1899] * 4, monthly(4)), date(2026, 5, 31))
+    window = (date(2026, 6, 2), date(2026, 6, 10))
+    assert due_between(found, *window, data_through=date(2026, 5, 31)) == 1899
+    assert due_between(found, *window, data_through=date(2026, 5, 20)) == 0

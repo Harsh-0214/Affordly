@@ -543,7 +543,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "maxLength": 80
+                  "maxLength": 80,
+                  "pattern": "^[^\\x00]*$"
                 },
                 {
                   "type": "null"
@@ -824,6 +825,257 @@
           }
         }
       }
+    },
+    "/api/goals": {
+      "get": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Read Goals",
+        "description": "Goals, plus what is left each month before any goal saving, if we know pay and spending.",
+        "operationId": "read_goals_api_goals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Create Goal",
+        "operationId": "create_goal_api_goals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/goals/{goal_id}": {
+      "put": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Update Goal",
+        "operationId": "update_goal_api_goals__goal_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Delete Goal",
+        "operationId": "delete_goal_api_goals__goal_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{goal_id}/deposits": {
+      "post": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Deposit",
+        "operationId": "deposit_api_goals__goal_id__deposits_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Deposit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/affordability": {
+      "post": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Ask",
+        "operationId": "ask_api_affordability_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffordabilityResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -858,6 +1110,103 @@
           "kind"
         ],
         "title": "AccountRead"
+      },
+      "AffordabilityResponse": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/NeedsPrice"
+          },
+          {
+            "$ref": "#/components/schemas/NeedsDetails"
+          },
+          {
+            "$ref": "#/components/schemas/AnswerRead"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "answered": "#/components/schemas/AnswerRead",
+            "needs_details": "#/components/schemas/NeedsDetails",
+            "needs_price": "#/components/schemas/NeedsPrice"
+          }
+        }
+      },
+      "AnswerRead": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "answered",
+            "title": "Status",
+            "default": "answered"
+          },
+          "item": {
+            "type": "string",
+            "title": "Item"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months"
+          },
+          "afford_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Afford Date"
+          },
+          "sooner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SoonerRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          },
+          "working": {
+            "$ref": "#/components/schemas/Working"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item",
+          "price_cents",
+          "verdict",
+          "reason",
+          "months",
+          "afford_date",
+          "sooner",
+          "explanation",
+          "working"
+        ],
+        "title": "AnswerRead"
       },
       "Body_auth_session_login_api_auth_login_post": {
         "properties": {
@@ -1224,6 +1573,18 @@
         "type": "object",
         "title": "DemoRequest"
       },
+      "Deposit": {
+        "properties": {
+          "amount_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_cents"
+        ],
+        "title": "Deposit"
+      },
       "ErrorModel": {
         "properties": {
           "detail": {
@@ -1247,6 +1608,264 @@
         ],
         "title": "ErrorModel"
       },
+      "ExplanationRead": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentRead"
+            },
+            "type": "array",
+            "title": "Segments"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactRead"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "segments",
+          "facts"
+        ],
+        "title": "ExplanationRead",
+        "description": "Text with gaps. The app fills each gap with the computed fact it names."
+      },
+      "FactKind": {
+        "type": "string",
+        "enum": [
+          "money",
+          "date",
+          "months",
+          "text"
+        ],
+        "title": "FactKind"
+      },
+      "FactRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FactKind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "value"
+        ],
+        "title": "FactRead"
+      },
+      "GoalEffectRead": {
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "title": "Goal Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "planned_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Planned Date"
+          },
+          "delayed_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Delayed Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal_id",
+          "name",
+          "planned_date",
+          "delayed_date"
+        ],
+        "title": "GoalEffectRead"
+      },
+      "GoalInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "target_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          },
+          "saved_cents": {
+            "$ref": "#/components/schemas/Cents",
+            "default": 0
+          },
+          "monthly_cents": {
+            "$ref": "#/components/schemas/Cents",
+            "default": 0
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecentDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "target_cents"
+        ],
+        "title": "GoalInput"
+      },
+      "GoalList": {
+        "properties": {
+          "goals": {
+            "items": {
+              "$ref": "#/components/schemas/GoalRead"
+            },
+            "type": "array",
+            "title": "Goals"
+          },
+          "monthly_total_cents": {
+            "type": "integer",
+            "title": "Monthly Total Cents"
+          },
+          "monthly_available_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Available Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goals",
+          "monthly_total_cents",
+          "monthly_available_cents"
+        ],
+        "title": "GoalList"
+      },
+      "GoalRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "target_cents": {
+            "type": "integer",
+            "title": "Target Cents"
+          },
+          "saved_cents": {
+            "type": "integer",
+            "title": "Saved Cents"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoalStatus"
+          },
+          "percent": {
+            "type": "integer",
+            "title": "Percent"
+          },
+          "remaining_cents": {
+            "type": "integer",
+            "title": "Remaining Cents"
+          },
+          "required_monthly_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Monthly Cents"
+          },
+          "projected_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projected Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "target_cents",
+          "saved_cents",
+          "monthly_cents",
+          "deadline",
+          "status",
+          "percent",
+          "remaining_cents",
+          "required_monthly_cents",
+          "projected_date"
+        ],
+        "title": "GoalRead"
+      },
+      "GoalStatus": {
+        "type": "string",
+        "enum": [
+          "done",
+          "on_track",
+          "behind",
+          "overdue",
+          "no_plan"
+        ],
+        "title": "GoalStatus"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1269,10 +1888,7 @@
             "$ref": "#/components/schemas/Mapping"
           },
           "account_name": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Account Name"
+            "$ref": "#/components/schemas/ShortName"
           },
           "account_kind": {
             "$ref": "#/components/schemas/AccountKind"
@@ -1492,8 +2108,52 @@
         "type": "object",
         "title": "MeUpdate"
       },
+      "Missing": {
+        "type": "string",
+        "enum": [
+          "spending",
+          "pay",
+          "payday",
+          "cash"
+        ],
+        "title": "Missing"
+      },
       "MonthText": {
         "type": "string"
+      },
+      "NeedsDetails": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "needs_details",
+            "title": "Status",
+            "default": "needs_details"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/Missing"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing"
+        ],
+        "title": "NeedsDetails"
+      },
+      "NeedsPrice": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "needs_price",
+            "title": "Status",
+            "default": "needs_price"
+          }
+        },
+        "type": "object",
+        "title": "NeedsPrice"
       },
       "OverviewResponse": {
         "properties": {
@@ -1800,6 +2460,38 @@
         "title": "ProfileUpdate",
         "description": "Only the fields that are sent are changed. Null clears a field."
       },
+      "Question": {
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PositiveCents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "item"
+        ],
+        "title": "Question"
+      },
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "covered",
+          "save_first",
+          "takes_too_long",
+          "nothing_left_over"
+        ],
+        "title": "Reason"
+      },
       "RecentDate": {
         "type": "string",
         "format": "date"
@@ -1872,6 +2564,71 @@
           "yearly"
         ],
         "title": "Rhythm"
+      },
+      "SegmentRead": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "fact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "fact"
+        ],
+        "title": "SegmentRead"
+      },
+      "ShortName": {
+        "type": "string",
+        "maxLength": 60,
+        "minLength": 1,
+        "pattern": "^[^\\x00-\\x1f]*$"
+      },
+      "SoonerRead": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "buy_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Buy Date"
+          },
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/GoalEffectRead"
+            },
+            "type": "array",
+            "title": "Effects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "buy_date",
+          "effects"
+        ],
+        "title": "SoonerRead"
       },
       "StatementText": {
         "type": "string",
@@ -2087,6 +2844,93 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "yes",
+          "not_yet",
+          "no"
+        ],
+        "title": "Verdict"
+      },
+      "Working": {
+        "properties": {
+          "cash_cents": {
+            "type": "integer",
+            "title": "Cash Cents"
+          },
+          "cash_updated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Updated On"
+          },
+          "cushion_cents": {
+            "type": "integer",
+            "title": "Cushion Cents"
+          },
+          "cushion_is_default": {
+            "type": "boolean",
+            "title": "Cushion Is Default"
+          },
+          "until_payday_cents": {
+            "type": "integer",
+            "title": "Until Payday Cents"
+          },
+          "next_payday": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Payday"
+          },
+          "spare_now_cents": {
+            "type": "integer",
+            "title": "Spare Now Cents"
+          },
+          "income_cents": {
+            "type": "integer",
+            "title": "Income Cents"
+          },
+          "typical_spending_cents": {
+            "type": "integer",
+            "title": "Typical Spending Cents"
+          },
+          "typical_months_used": {
+            "type": "integer",
+            "title": "Typical Months Used"
+          },
+          "goal_saving_cents": {
+            "type": "integer",
+            "title": "Goal Saving Cents"
+          },
+          "monthly_free_cents": {
+            "type": "integer",
+            "title": "Monthly Free Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cash_cents",
+          "cash_updated_on",
+          "cushion_cents",
+          "cushion_is_default",
+          "until_payday_cents",
+          "next_payday",
+          "spare_now_cents",
+          "income_cents",
+          "typical_spending_cents",
+          "typical_months_used",
+          "goal_saving_cents",
+          "monthly_free_cents"
+        ],
+        "title": "Working",
+        "description": "Every number behind the answer, so the person can check it."
       }
     }
   }

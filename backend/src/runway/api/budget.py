@@ -6,6 +6,7 @@ from runway.auth import CurrentUser, Session
 from runway.domain.categories import NOT_SPENDING, Category
 from runway.errors import AppError
 from runway.services.budget import load_budget, reset_target, set_target
+from runway.services.snapshot import today_for
 
 router = APIRouter(prefix="/budget", tags=["budget"])
 
@@ -45,7 +46,7 @@ class TargetUpdate(BaseModel):
 
 @router.get("")
 async def read_budget(user: CurrentUser, session: Session) -> BudgetResponse:
-    monthly = await load_budget(session, user.id)
+    monthly = await load_budget(session, user.id, today_for(user))
     if monthly is None:
         return BudgetResponse(budget=None)
     budget = monthly.budget

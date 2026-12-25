@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { expectAccessible, expectNoSidewaysScroll, startDemo } from "./helpers";
 
 const PUBLIC_PAGES = ["/", "/login", "/signup"];
-const PRIVATE_PAGES = ["/overview", "/spending", "/budget", "/import"];
+const PRIVATE_PAGES = ["/overview", "/spending", "/afford", "/budget", "/goals", "/import"];
 
 for (const path of PUBLIC_PAGES) {
   test(`${path} meets WCAG checks and fits the screen`, async ({ page }) => {
