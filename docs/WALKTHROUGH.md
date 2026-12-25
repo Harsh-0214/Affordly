@@ -36,6 +36,7 @@ One rule explains most of it: **dependencies point toward `domain`**. `domain` i
 
 `components/import/` reads the file in the browser, then `POST /imports/preview` returns guesses about the columns. After the person confirms, `POST /imports` does the work:
 
+- A PDF takes one step first, in the browser. `lib/pdf/read-pdf.ts` gets each word and its place on the page, `columns.ts` finds the headings, and `statement.ts` rebuilds the rows and checks them against the printed balances. The result becomes a small CSV, so everything after this point is the same.
 - `domain/statements.py` reads the CSV, masks long numbers, parses dates and money, and gives each row a **fingerprint**: a hash of account, date, amount, description and how many times that exact row has appeared so far. Two identical coffees are both kept. The same file twice adds nothing, because the database has a unique constraint on the fingerprint.
 - `domain/categorize.py` picks a category: the person's own choice first, then a word list, then "not sorted yet".
 - `services/ledger.py` saves the rows. The file itself is never stored.

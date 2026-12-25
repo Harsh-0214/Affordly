@@ -2,7 +2,7 @@
 
 Plain answers about your money, for everyday people in Canada.
 
-Most money apps show charts and leave you to work out what they mean. Affordly answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV file from your bank. There is no bank login, and a demo with made-up data needs no signup.
+Most money apps show charts and leave you to work out what they mean. Affordly answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV or PDF statement from your bank. There is no bank login, and a demo with made-up data needs no signup.
 
 ![Overview: spending this month, tips and repeating charges](docs/screenshots/overview-desktop.png)
 
@@ -18,7 +18,7 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 
 ## What it does
 
-1. **Import** bank or card CSV files, check the columns, and skip rows you already have.
+1. **Import** bank or card statements, as CSV or PDF. Check what was read, and skip rows you already have.
 2. **Spending** by category, repeating charges, and changes from last month. Correct a category once and it is remembered.
 3. **Budget** built from your real spending and your pay, with targets you can change.
 4. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
@@ -78,6 +78,7 @@ flowchart LR
 | All maths is pure Python, in `domain/`, with no database, clock or AI | Easy to test, and the same input always gives the same answer | Some mapping code between layers |
 | Money is integer cents. Mortgage maths uses `Decimal` | Floats lose cents | None worth noting |
 | The AI returns text with fact IDs such as `{spare_now}`, never figures | A wrong number cannot reach the user. Any digit, number word or unknown ID is refused, and the built-in text is shown | AI wording is sometimes refused when it was harmless |
+| PDFs are read in the browser with `pdfjs-dist`, Mozilla's PDF reader | The file, with its name, address and account number, never reaches the server, and a harmful PDF cannot either | One more dependency, loaded only when someone picks a PDF |
 | One backend process, no queue or cache | Far less to run and understand | Rate limits live in memory, so a second process would need shared storage |
 | Reads load all of a person's transactions and compute in Python | One tested implementation, no duplicate SQL logic | Slower with very large histories. The limit is 100,000 rows each |
 | Sessions in the database, not JWTs | They can be revoked at once | One query per request |
@@ -133,7 +134,10 @@ Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it t
 - The house planner uses a flat 4% for closing costs. It does not work out land transfer tax, GST/HST on new homes or first-time buyer credits.
 - Account balances are typed in by hand, and imports do not change them. Savings are shown as they are, with no interest or TFSA room worked out.
 - A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
-- CSV only. There are no PDF statements and no bank connections.
+- **PDF import was tested on made-up statements** laid out like those of the big Canadian banks, not on real ones. When a statement prints running balances, the app checks every row against them. Card statements have none, so compare the totals yourself.
+- PDFs must be in English and hold real text. Scans, photos and locked files are refused.
+- The same dates imported once as CSV and once as PDF count twice, because banks word the two differently.
+- There are no bank connections.
 - One pay amount per person, one-time purchases only, and Canadian dollars only.
 - If a file ends partway through a day, and the next export lists that day's identical purchases in full, matching relies on how many times the row appears. Two banks' files for one account can also describe the same purchase differently, which imports it twice.
 - Common Canadian shops are recognised by a word list. Small local shops start as "Not sorted yet".

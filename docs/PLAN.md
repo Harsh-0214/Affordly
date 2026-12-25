@@ -1,10 +1,10 @@
 # Affordly: plan
 
-Affordly is a personal finance web app for everyday people in Canada. It turns bank CSV files into plain answers: where the money goes, what a budget could look like, whether a purchase is affordable, and how far away a house is.
+Affordly is a personal finance web app for everyday people in Canada. It turns bank statements (CSV or PDF) into plain answers: where the money goes, what a budget could look like, whether a purchase is affordable, and how far away a house is.
 
 ## Scope
 
-In scope: CSV import, categories, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
+In scope: CSV and PDF import, categories, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
 
 Out of scope: bank connections, investments, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
 
@@ -107,6 +107,7 @@ For categories, the model may only choose from the fixed list. A malicious merch
 | Risk | Response |
 |---|---|
 | Canadian mortgage rules change | One versioned file with source URLs, dates and a status for each rule. The app shows them. |
+| PDF statements have no real columns | Text is placed by its position under the headings. Rows are checked against the printed running balance, and the person sees every row and the totals before importing. |
 | Bank CSV formats vary | Column mapping with suggestions, a preview, and tests for several layouts including files with no header. |
 | Day/month order is ambiguous | Detect every format that fits. If more than one does, ask the user. |
 | Wrong recurring matches | Require a steady rhythm and steady amounts. Say how each match was found. |
