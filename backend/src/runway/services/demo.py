@@ -1,0 +1,54 @@
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta
+
+from sqlalchemy import delete
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from runway.auth import UserManager
+from runway.domain.demo import PAY_CENTS, build_demo
+from runway.domain.periods import PayFrequency, today_in
+from runway.models import Profile, User
+from runway.services.ledger import add_rows, find_or_create_account
+
+
+async def create_demo_user(
+    session: AsyncSession, manager: UserManager, *, time_zone: str, hours: int, now: datetime
+) -> User:
+    """A throwaway account with made-up data. Expired demos are cleared on the way in."""
+    await delete_expired_demos(session, now)
+    user = User(
+        email=f"demo-{uuid.uuid4()}@demo.invalid",
+        hashed_password=manager.password_helper.hash(secrets.token_urlsafe(32)),
+        is_demo=True,
+        expires_at=now + timedelta(hours=hours),
+        time_zone=time_zone,
+    )
+    session.add(user)
+    await session.flush()
+
+    demo = build_demo(today_in(time_zone, now))
+    for name, kind, rows in (
+        ("Everyday chequing", "chequing", demo.chequing),
+        ("Visa card", "credit_card", demo.card),
+    ):
+        account = await find_or_create_account(session, user.id, name, kind)
+        await add_rows(session, user.id, account, rows)
+    session.add(
+        Profile(
+            user_id=user.id,
+            pay_cents=PAY_CENTS,
+            pay_frequency=PayFrequency.BIWEEKLY,
+            next_pay_date=demo.next_pay_date,
+            cash_cents=386_000,
+            cushion_cents=150_000,
+        )
+    )
+    await session.commit()
+    return user
+
+
+async def delete_expired_demos(session: AsyncSession, now: datetime | None = None) -> None:
+    await session.execute(
+        delete(User).where(User.is_demo, User.expires_at < (now or datetime.now(UTC)))
+    )

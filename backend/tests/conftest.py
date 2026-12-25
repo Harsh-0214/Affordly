@@ -1,0 +1,15 @@
+import os
+
+TEST_DATABASE_URL = os.environ.get(
+    "TEST_DATABASE_URL", "postgresql+asyncpg://runway:runway@localhost:5432/runway_test"
+)
+os.environ.update(
+    ENVIRONMENT="test",
+    DATABASE_URL=TEST_DATABASE_URL,
+    COOKIE_SECURE="false",
+    RATE_LIMITS_ENABLED="false",
+    APP_ORIGIN="http://test",
+    AI_MODE="anthropic",
+)
+os.environ.pop("ANTHROPIC_API_KEY", None)
+os.environ.pop("ANTHROPIC_MODEL", None)

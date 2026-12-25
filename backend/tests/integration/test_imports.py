@@ -1,0 +1,106 @@
+from httpx import AsyncClient
+
+CSV = """Date,Description,Amount
+2026-02-03,TIM HORTONS #12,-4.50
+2026-03-01,TIM HORTONS #99,-4.50
+2026-03-01,TIM HORTONS #99,-4.50
+2026-03-02,KESTREL & CO,-46.50
+2026-03-15,NORTHSHORE PAYROLL,2000.00
+not a date,BROKEN,-1.00
+"""
+MAPPING = {
+    "has_header": True,
+    "date_column": 0,
+    "description_column": 1,
+    "amount_column": 2,
+    "date_format": "%Y-%m-%d",
+}
+
+
+def request(content: str = CSV, account: str = "Chequing") -> dict[str, object]:
+    return {
+        "content": content,
+        "mapping": MAPPING,
+        "account_name": account,
+        "account_kind": "chequing",
+    }
+
+
+async def test_preview_suggests_a_mapping_and_saves_nothing(alice: AsyncClient) -> None:
+    preview = (await alice.post("/api/imports/preview", json={"content": CSV})).json()
+    assert preview["columns"] == ["Date", "Description", "Amount"]
+    assert preview["row_count"] == 6
+    assert preview["date_formats"][0]["value"] == "%Y-%m-%d"
+    assert (await alice.get("/api/transactions")).json()["total"] == 0
+
+
+async def test_import_then_reimport_skips_duplicates(alice: AsyncClient) -> None:
+    first = (await alice.post("/api/imports", json=request())).json()
+    assert (first["added"], first["duplicates"], first["unsorted"]) == (5, 0, 1)
+    assert first["skipped_lines"] == [7]
+
+    longer = CSV + "2026-03-20,BOOK CITY,-12.00\n"
+    second = (await alice.post("/api/imports", json=request(longer))).json()
+    assert (second["added"], second["duplicates"]) == (1, 5)
+    assert (await alice.get("/api/transactions")).json()["total"] == 6
+
+
+async def test_the_same_rows_in_another_account_are_not_duplicates(alice: AsyncClient) -> None:
+    await alice.post("/api/imports", json=request())
+    other = (await alice.post("/api/imports", json=request(account="Savings"))).json()
+    assert other["added"] == 5
+
+
+async def test_a_corrected_category_is_applied_everywhere_and_remembered(
+    alice: AsyncClient,
+) -> None:
+    await alice.post("/api/imports", json=request())
+    page = (await alice.get("/api/transactions", params={"search": "tim"})).json()
+    changed = await alice.patch(
+        f"/api/transactions/{page['items'][0]['id']}/category", json={"category": "giving"}
+    )
+    assert changed.json() == {"updated": 3}
+
+    new_file = "Date,Description,Amount\n2026-04-02,TIM HORTONS #7 OTTAWA ON,-3.00\n"
+    await alice.post("/api/imports", json=request(new_file))
+    april = (await alice.get("/api/transactions", params={"month": "2026-04"})).json()
+    assert (april["items"][0]["category"], april["items"][0]["category_source"]) == (
+        "giving",
+        "user",
+    )
+
+
+async def test_filters_treat_wildcards_as_plain_text(alice: AsyncClient) -> None:
+    await alice.post("/api/imports", json=request())
+    assert (await alice.get("/api/transactions", params={"search": "%"})).json()["total"] == 0
+    dining = await alice.get("/api/transactions", params={"category": "dining"})
+    assert dining.json()["total"] == 3
+    assert (await alice.get("/api/transactions", params={"month": "2026-99"})).status_code == 422
+
+
+async def test_files_that_are_not_statements_get_a_plain_message(alice: AsyncClient) -> None:
+    for content in ("%PDF-1.7,a,b", "hello"):
+        response = await alice.post("/api/imports/preview", json={"content": content})
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "unreadable_file"
+    wrong = request()
+    wrong["mapping"] = {**MAPPING, "date_column": 1}
+    response = await alice.post("/api/imports", json=wrong)
+    assert response.json()["error"]["code"] == "nothing_to_import"
+
+
+async def test_account_numbers_are_never_stored(alice: AsyncClient) -> None:
+    content = "Date,Description,Amount\n2026-03-01,TFR TO 4500 1234 5678 9012,-20.00\n"
+    await alice.post("/api/imports", json=request(content))
+    item = (await alice.get("/api/transactions")).json()["items"][0]
+    assert item["description"] == "TFR TO [number]"
+
+
+async def test_overview_is_empty_then_useful(alice: AsyncClient) -> None:
+    assert (await alice.get("/api/insights/overview")).json() == {"insights": None}
+    await alice.post("/api/imports", json=request())
+    insights = (await alice.get("/api/insights/overview")).json()["insights"]
+    assert insights["comparison"]["month"] == "2026-03"
+    assert insights["comparison"]["current_cents"] == 5550
+    assert insights["comparison"]["previous_cents"] == 450
+    assert insights["unsorted_count"] == 1

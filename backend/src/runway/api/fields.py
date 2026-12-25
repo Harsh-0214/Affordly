@@ -1,0 +1,29 @@
+"""Field types shared by several endpoints."""
+
+from typing import Annotated
+from zoneinfo import available_timezones
+
+from pydantic import AfterValidator, Field
+
+from runway.domain.periods import Month
+
+MAX_AMOUNT_CENTS = 10_000_000_000
+
+
+def _known_time_zone(name: str) -> str:
+    if name not in available_timezones():
+        raise ValueError("Unknown time zone.")
+    return name
+
+
+def _month(text: str) -> str:
+    try:
+        return str(Month.parse(text))
+    except ValueError as exc:
+        raise ValueError("Use a month such as 2026-03.") from exc
+
+
+type TimeZone = Annotated[str, AfterValidator(_known_time_zone)]
+type MonthText = Annotated[str, AfterValidator(_month)]
+type Cents = Annotated[int, Field(ge=0, le=MAX_AMOUNT_CENTS)]
+type PositiveCents = Annotated[int, Field(gt=0, le=MAX_AMOUNT_CENTS)]

@@ -1,0 +1,108 @@
+import uuid
+from datetime import date, datetime
+from typing import TYPE_CHECKING
+
+from fastapi_users_db_sqlalchemy import SQLAlchemyBaseUserTableUUID
+from fastapi_users_db_sqlalchemy.access_token import SQLAlchemyBaseAccessTokenTableUUID
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from runway.domain.categories import Category, CategorySource
+from runway.domain.periods import PayFrequency
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(
+        naming_convention={
+            "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+            "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+            "fk": "fk_%(table_name)s_%(column_0_name)s",
+            "pk": "pk_%(table_name)s",
+        }
+    )
+
+
+def owner(*, primary_key: bool = False) -> Mapped[uuid.UUID]:
+    return mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=primary_key)
+
+
+def new_id() -> Mapped[uuid.UUID]:
+    return mapped_column(primary_key=True, default=uuid.uuid4)
+
+
+def cents(*, nullable: bool = False) -> Mapped[int]:
+    return mapped_column(BigInteger, nullable=nullable)
+
+
+class User(SQLAlchemyBaseUserTableUUID, Base):
+    is_demo: Mapped[bool] = mapped_column(default=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    time_zone: Mapped[str] = mapped_column(String(64), default="America/Toronto")
+    ai_enabled: Mapped[bool] = mapped_column(default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AccessToken(SQLAlchemyBaseAccessTokenTableUUID, Base):
+    __tablename__ = "access_token"
+
+    if not TYPE_CHECKING:
+        token: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
+class Profile(Base):
+    __tablename__ = "profile"
+
+    user_id: Mapped[uuid.UUID] = owner(primary_key=True)
+    pay_cents: Mapped[int | None] = mapped_column(BigInteger)
+    pay_frequency: Mapped[PayFrequency | None] = mapped_column(String(16))
+    next_pay_date: Mapped[date | None]
+    cash_cents: Mapped[int | None] = mapped_column(BigInteger)
+    cushion_cents: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class Account(Base):
+    __tablename__ = "account"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    name: Mapped[str] = mapped_column(String(60))
+    kind: Mapped[str] = mapped_column(String(16))
+
+
+class Transaction(Base):
+    __tablename__ = "transaction"
+    __table_args__ = (
+        UniqueConstraint("account_id", "fingerprint"),
+        Index(None, "user_id", "posted_on"),
+        Index(None, "user_id", "merchant_key"),
+    )
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    posted_on: Mapped[date]
+    description: Mapped[str] = mapped_column(String(200))
+    merchant_key: Mapped[str] = mapped_column(String(80))
+    amount_cents: Mapped[int] = cents()
+    category: Mapped[Category] = mapped_column(String(24))
+    category_source: Mapped[CategorySource] = mapped_column(String(8))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+
+
+class MerchantRule(Base):
+    __tablename__ = "merchant_rule"
+
+    user_id: Mapped[uuid.UUID] = owner(primary_key=True)
+    merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    category: Mapped[Category] = mapped_column(String(24))
+    source: Mapped[CategorySource] = mapped_column(String(8))
