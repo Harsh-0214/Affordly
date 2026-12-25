@@ -77,16 +77,16 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Area | Endpoints |
 |---|---|
 | Session | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/demo` |
-| Me | `GET/PATCH/DELETE /me`, `GET /me/export`, `GET /me/export/transactions.csv` |
+| Me | `GET/PATCH /me`, `POST /me/password`, `POST /me/delete`, `GET /me/export`, `GET /me/export/transactions` |
 | Profile | `GET/PATCH /profile` |
 | Import | `POST /imports/preview`, `POST /imports` |
 | Accounts | `GET /accounts` |
-| Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/categorize-with-ai` |
-| Insights | `GET /insights/overview`, `POST /insights/explain` |
+| Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |
+| Insights | `GET /insights/overview` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
 | Affordability | `POST /affordability`, `POST /affordability/explain` |
 | Goals | `GET/POST /goals`, `PUT/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |
-| House | `GET/PUT /house`, `POST /house/explain`, `GET /house/rules` |
+| House | `GET/PUT/DELETE /house`, `POST /house/explain`, `GET /house/rules` |
 
 ## AI boundary
 
