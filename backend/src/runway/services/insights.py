@@ -6,15 +6,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from runway.domain.categories import Category
 from runway.domain.periods import Month
-from runway.domain.recurring import RecurringCharge, find_recurring
+from runway.domain.recurring import RecurringCharge
 from runway.domain.spending import (
     MonthComparison,
     TypicalMonth,
     available_months,
     compare_with_previous,
-    typical_month,
 )
-from runway.services.ledger import load_entries
+from runway.domain.tips import Tip, TipInput, find_tips
+from runway.services.snapshot import load_snapshot
 
 
 @dataclass(frozen=True)
@@ -25,22 +25,33 @@ class Overview:
     recurring: list[RecurringCharge]
     unsorted_count: int
     data_through: date
+    tips: list[Tip]
 
 
 async def build_overview(
-    session: AsyncSession, user_id: uuid.UUID, month: Month | None
+    session: AsyncSession, user_id: uuid.UUID, month: Month | None, today: date
 ) -> Overview | None:
     """None means there is nothing to show yet."""
-    entries = await load_entries(session, user_id)
-    if not entries:
+    money = await load_snapshot(session, user_id, today)
+    if money.data_through is None:
         return None
-    months = available_months(entries)
-    data_through = max(entry.posted_on for entry in entries)
+    months = available_months(money.entries)
+    comparison = compare_with_previous(money.entries, month or months[0])
     return Overview(
         months=months,
-        comparison=compare_with_previous(entries, month or months[0]),
-        typical=typical_month(entries),
-        recurring=find_recurring(entries, data_through),
-        unsorted_count=sum(entry.category is Category.UNCATEGORIZED for entry in entries),
-        data_through=data_through,
+        comparison=comparison,
+        typical=money.typical,
+        recurring=money.recurring,
+        unsorted_count=sum(entry.category is Category.UNCATEGORIZED for entry in money.entries),
+        data_through=money.data_through,
+        tips=find_tips(
+            TipInput(
+                comparison=comparison,
+                typical=money.typical.by_category,
+                recurring=money.recurring,
+                income_cents=money.income_cents,
+                goals=money.goals,
+                as_of=today,
+            )
+        ),
     )

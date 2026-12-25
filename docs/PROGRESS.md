@@ -9,8 +9,8 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | M3 Dashboard and recurring charges | Done |
 | M4 Budget | Done |
 | M5 Can I afford this? | Done |
-| M6 Goals and house planner | Done, tips next |
-| M7 AI explanations | |
+| M6 Goals and house planner | Done |
+| M7 AI explanations | Next |
 | M8 Polish, security, docs | |
 
 ## Checks

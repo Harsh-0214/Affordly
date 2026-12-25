@@ -7,6 +7,7 @@ import { money, monthAndYear, monthName, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { CategoryTable } from "./category-table";
 import { RecurringList } from "./recurring-list";
+import { Tips } from "./tips";
 import { buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
@@ -109,6 +110,8 @@ export function Overview() {
           </Link>
         </p>
       )}
+
+      <Tips tips={insights.tips} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Panel

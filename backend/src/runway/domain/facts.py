@@ -11,6 +11,8 @@ class FactKind(StrEnum):
     DATE = "date"
     MONTHS = "months"
     TEXT = "text"
+    MERCHANT = "merchant"
+    CATEGORY = "category"
 
 
 @dataclass(frozen=True)

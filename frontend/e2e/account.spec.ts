@@ -36,3 +36,10 @@ test("the server sends a strict security policy and no browser errors appear", a
   await startDemo(page);
   expect(errors).toEqual([]);
 });
+
+test("the demo gets three tips from its own numbers", async ({ page }) => {
+  await startDemo(page);
+  const tips = page.getByRole("region", { name: "Worth a look" });
+  await expect(tips.getByText("Bank fees and interest cost you about")).toBeVisible();
+  await expect(tips.getByRole("listitem")).toHaveCount(3);
+});

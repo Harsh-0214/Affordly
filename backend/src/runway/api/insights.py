@@ -3,12 +3,15 @@ from datetime import date
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
+from runway.api.explanations import ExplanationRead, explanation_read
 from runway.api.fields import MonthText
 from runway.auth import CurrentUser, Session
 from runway.domain.categories import Category
 from runway.domain.periods import Month
 from runway.domain.recurring import Rhythm
+from runway.domain.tips import TipKind
 from runway.services.insights import Overview, build_overview
+from runway.services.snapshot import today_for
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
@@ -47,6 +50,11 @@ class RecurringRead(BaseModel):
     increase_cents: int
 
 
+class TipRead(BaseModel):
+    kind: TipKind
+    explanation: ExplanationRead
+
+
 class Insights(BaseModel):
     months: list[str]
     comparison: ComparisonRead
@@ -56,6 +64,7 @@ class Insights(BaseModel):
     recurring_monthly_cents: int
     unsorted_count: int
     data_through: date
+    tips: list[TipRead]
 
 
 class OverviewResponse(BaseModel):
@@ -81,6 +90,10 @@ def _to_insights(overview: Overview) -> Insights:
         recurring_monthly_cents=sum(c.monthly_cents for c in overview.recurring if c.is_active),
         unsorted_count=overview.unsorted_count,
         data_through=overview.data_through,
+        tips=[
+            TipRead(kind=tip.kind, explanation=explanation_read(tip.segments, tip.facts))
+            for tip in overview.tips
+        ],
     )
 
 
@@ -88,5 +101,6 @@ def _to_insights(overview: Overview) -> Insights:
 async def read_overview(
     user: CurrentUser, session: Session, month: MonthText | None = None
 ) -> OverviewResponse:
-    overview = await build_overview(session, user.id, Month.parse(month) if month else None)
+    chosen = Month.parse(month) if month else None
+    overview = await build_overview(session, user.id, chosen, today_for(user))
     return OverviewResponse(insights=_to_insights(overview) if overview else None)

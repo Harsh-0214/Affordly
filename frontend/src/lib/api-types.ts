@@ -573,7 +573,7 @@ export interface components {
          * FactKind
          * @enum {string}
          */
-        FactKind: "money" | "date" | "months" | "text";
+        FactKind: "money" | "date" | "months" | "text" | "merchant" | "category";
         /** FactRead */
         FactRead: {
             /** Id */
@@ -768,6 +768,8 @@ export interface components {
              * Format: date
              */
             data_through: string;
+            /** Tips */
+            tips: components["schemas"]["TipRead"][];
         };
         /**
          * LeverKind
@@ -1026,6 +1028,16 @@ export interface components {
             target_cents: components["schemas"]["Cents"];
         };
         TimeZone: string;
+        /**
+         * TipKind
+         * @enum {string}
+         */
+        TipKind: "overspending" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal";
+        /** TipRead */
+        TipRead: {
+            kind: components["schemas"]["TipKind"];
+            explanation: components["schemas"]["ExplanationRead"];
+        };
         /** TransactionList */
         TransactionList: {
             /** Items */
