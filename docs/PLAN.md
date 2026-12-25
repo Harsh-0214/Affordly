@@ -1,0 +1,115 @@
+# Runway: plan
+
+Runway is a personal finance web app for everyday people in Canada. It turns bank CSV files into plain answers: where the money goes, what a budget could look like, whether a purchase is affordable, and how far away a house is.
+
+## Scope
+
+In scope: CSV import, categories, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
+
+Out of scope: bank connections, investments, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
+
+## Assumptions
+
+1. All money is Canadian dollars.
+2. Statement dates are calendar dates with no time zone. "Today" is worked out in the user's own IANA time zone. Timestamps are stored in UTC.
+3. A user has one main pay amount. They enter take-home pay, not gross. The house planner asks for gross income separately because lenders use gross.
+4. Statements rarely contain a reliable balance, so the user types in the cash they have now.
+5. Credit card payments and transfers between own accounts are not spending. Refunds reduce spending in their category.
+6. A single API process is enough for now, so rate limits live in memory.
+7. AI is off until the server has a key and a model, and the user switches it on.
+
+## Architecture
+
+A modular monolith: one Next.js frontend, one FastAPI backend, one PostgreSQL database.
+
+```
+Browser ── same origin ──> Next.js ── /api/* rewrite ──> FastAPI ──> PostgreSQL
+                                                          │
+                                                          └─(optional)─> Anthropic API
+```
+
+Backend layers, with dependencies pointing inward only:
+
+| Layer | Folder | May import |
+|---|---|---|
+| HTTP | `runway/api` | services, domain types |
+| Services | `runway/services` | models, domain, ai interface |
+| AI | `runway/ai` | domain types |
+| Domain | `runway/domain` | standard library only |
+
+`tests/unit/test_architecture.py` enforces the domain rule.
+
+### Extra dependencies and why
+
+| Dependency | Reason |
+|---|---|
+| fastapi-users | Established auth library: password hashing, sessions, user management. |
+| limits | Rate limit algorithms we should not write ourselves. |
+| SWR | Caching and revalidation for client data. |
+| radix-ui | Accessible dialog behaviour (focus trap, escape, labelling). |
+| openapi-typescript (dev) | Frontend types come from the API schema, so they cannot drift. |
+| Hypothesis (dev) | Property-based tests for money and dates. |
+
+No queue, cache server or extra service is needed.
+
+## Data model
+
+| Table | Main columns |
+|---|---|
+| `user` | id, email, hashed_password, is_demo, expires_at, time_zone, ai_enabled |
+| `access_token` | token digest, user_id, created_at |
+| `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cushion_cents |
+| `account` | id, user_id, name, kind |
+| `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint |
+| `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
+| `budget_target` | user_id, category, target_cents |
+| `goal` | id, user_id, name, target_cents, saved_cents, monthly_cents, deadline |
+| `house_plan` | user_id plus the planner inputs |
+
+Money is `BIGINT` cents. Negative means money out. Every table except `user` has a `user_id` with `ON DELETE CASCADE`. Raw CSV text is never stored.
+
+**Duplicates.** A row's fingerprint is a hash of account, date, amount, description and its occurrence number within the file. Two identical coffees on one day are both kept. Importing the same file again adds nothing.
+
+## API
+
+All paths start with `/api`. Errors always look like `{"error": {"code", "message", "fields?"}}`.
+
+| Area | Endpoints |
+|---|---|
+| Session | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/demo` |
+| Me | `GET/PATCH/DELETE /me`, `GET /me/export`, `GET /me/export/transactions.csv` |
+| Profile | `GET/PUT /profile` |
+| Import | `POST /imports/preview`, `POST /imports` |
+| Accounts | `GET /accounts` |
+| Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/categorize-with-ai` |
+| Insights | `GET /insights/overview`, `POST /insights/explain` |
+| Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
+| Affordability | `POST /affordability`, `POST /affordability/explain` |
+| Goals | `GET/POST /goals`, `PATCH/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |
+| House | `GET/PUT /house`, `POST /house/explain`, `GET /house/rules` |
+
+## AI boundary
+
+1. Code computes facts, each with an ID, such as `spare_now = $420.00`.
+2. The model receives facts and returns sentences with placeholders, such as `You have {spare_now} to spare.`
+3. The validator rejects unknown IDs, any digit, number words, currency symbols, links and a verdict that differs from the computed one.
+4. The app fills in the values. On any failure the user sees the built-in template.
+
+For categories, the model may only choose from the fixed list. A malicious merchant name can at worst cause a wrong category, which the user can fix.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| Canadian mortgage rules change | One versioned file with source URLs, dates and a status for each rule. The app shows them. |
+| Bank CSV formats vary | Column mapping with suggestions, a preview, and tests for several layouts including files with no header. |
+| Day/month order is ambiguous | Detect every format that fits. If more than one does, ask the user. |
+| Wrong recurring matches | Require a steady rhythm and steady amounts. Say how each match was found. |
+| Prompt or formula injection | Fixed output schema, no AI-written figures, masked long numbers, escaped CSV export. |
+| Users over-trust results | Show assumptions beside projections and say it is general information, not financial advice. |
+
+## Milestones
+
+M1 setup, auth, demo, CI · M2 import and categories · M3 dashboard and recurring · M4 budget · M5 affordability · M6 goals and house · M7 AI explanations · M8 polish, security, docs · then up to three review rounds.
+
+Progress is tracked in `docs/PROGRESS.md`.
