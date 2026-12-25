@@ -10,8 +10,8 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | M4 Budget | Done |
 | M5 Can I afford this? | Done |
 | M6 Goals and house planner | Done |
-| M7 AI explanations | Next |
-| M8 Polish, security, docs | |
+| M7 AI explanations | Done (checked against a local stand-in, not the live API) |
+| M8 Polish, security, docs | Settings, export and deletion done. Docker and docs next |
 
 ## Checks
 

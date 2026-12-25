@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
-import { useApi, useRefresh } from "@/lib/hooks";
+import { useAction, useApi, useRefresh } from "@/lib/hooks";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
@@ -55,6 +55,41 @@ function TransactionRow({
         </select>
       </div>
     </li>
+  );
+}
+
+function SortWithAi({ onDone }: { onDone: (notice: string) => void }) {
+  const { data: me } = useApi<Schemas["Me"]>("/me");
+  const { run, busy, error } = useAction();
+  if (!me?.ai_available || !me.ai_enabled) return null;
+
+  const sort = () =>
+    run(async () => {
+      const { updated } = await api<Schemas["CategoryUpdated"]>(
+        "/transactions/sort-with-ai",
+        "POST",
+      );
+      onDone(
+        updated > 0
+          ? `The AI helper sorted ${plural(updated, "purchase")}. Change any that look wrong.`
+          : "The AI helper was not sure about any of these, so nothing changed.",
+      );
+    });
+
+  return (
+    <div className="mb-4 rounded-md bg-paper p-5">
+      <p className="mb-3 max-w-prose">
+        The AI helper can suggest categories. It sees only the shop names. E-transfers are left out.
+      </p>
+      <Button look="secondary" busy={busy} onClick={sort}>
+        {busy ? "Sorting" : "Sort these with AI"}
+      </Button>
+      {error && (
+        <div className="mt-3">
+          <ErrorNote>{error}</ErrorNote>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -177,6 +212,7 @@ export function Transactions() {
         </EmptyState>
       ) : (
         <>
+          {category === "uncategorized" && <SortWithAi onDone={setNotice} />}
           <p className="mb-2 text-sm text-ink-soft">{plural(data.total, "transaction")}</p>
           <ul className="divide-y divide-line rounded-md bg-paper px-4 sm:px-6">
             {data.items.map((item) => (

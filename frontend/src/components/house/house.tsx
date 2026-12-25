@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Schemas } from "@/lib/api";
 import { money, monthAndYear, rate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { AiExplanation } from "../ai-explanation";
 import { Explanation } from "../explanation";
 import { RunwayStrip } from "../goals/goal-item";
 import { Button } from "../ui/button";
@@ -226,6 +227,7 @@ export function House() {
       </div>
       <div className="mb-6 rounded-md bg-paper p-5 sm:p-6">
         <Explanation explanation={result.explanation} round />
+        <AiExplanation path="/house/explain" round />
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <CashPanel plan={plan} result={result} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Schemas } from "@/lib/api";
 import { longDate, money, monthAndYear, plural } from "@/lib/format";
+import { AiExplanation } from "../ai-explanation";
 import { Explanation } from "../explanation";
 import { VerdictSign } from "../verdict-sign";
 
@@ -100,6 +101,11 @@ export function AnswerPanel({ answer }: { answer: Answer }) {
         <VerdictSign verdict={answer.verdict} />
       </div>
       <Explanation explanation={answer.explanation} />
+      <AiExplanation
+        key={`${answer.item} ${answer.price_cents}`}
+        path="/affordability/explain"
+        body={{ item: answer.item, price_cents: answer.price_cents }}
+      />
       {answer.reason === "nothing_left_over" && (
         <p className="mt-3">
           <Link href="/budget" className="font-bold underline underline-offset-4">

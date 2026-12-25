@@ -9,6 +9,7 @@ const PRIVATE_PAGES = [
   "/budget",
   "/goals",
   "/house",
+  "/settings",
   "/import",
 ];
 

@@ -21,6 +21,7 @@ const MORE_LINKS: NavLink[] = [
   { href: "/goals", label: "Goals" },
   { href: "/house", label: "House planner" },
   { href: "/import", label: "Import a statement" },
+  { href: "/settings", label: "Settings" },
 ];
 
 function navClass(active: boolean, extra: string): string {
