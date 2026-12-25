@@ -33,6 +33,8 @@ class ComparisonRead(BaseModel):
     current_cents: int
     previous_cents: int
     categories: list[CategoryChangeRead]
+    current_running_cents: list[int]
+    previous_running_cents: list[int]
 
 
 class RecurringRead(BaseModel):
@@ -83,6 +85,8 @@ def _to_insights(overview: Overview) -> Insights:
             current_cents=comparison.current_cents,
             previous_cents=comparison.previous_cents,
             categories=[CategoryChangeRead.model_validate(c) for c in comparison.categories],
+            current_running_cents=comparison.current_running_cents,
+            previous_running_cents=comparison.previous_running_cents,
         ),
         typical_month_cents=overview.typical.total_cents,
         typical_months_used=overview.typical.months,

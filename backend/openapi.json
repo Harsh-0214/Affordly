@@ -1975,6 +1975,20 @@
             },
             "type": "array",
             "title": "Categories"
+          },
+          "current_running_cents": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Current Running Cents"
+          },
+          "previous_running_cents": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Previous Running Cents"
           }
         },
         "type": "object",
@@ -1985,7 +1999,9 @@
           "has_previous",
           "current_cents",
           "previous_cents",
-          "categories"
+          "categories",
+          "current_running_cents",
+          "previous_running_cents"
         ],
         "title": "ComparisonRead"
       },

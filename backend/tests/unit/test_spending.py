@@ -1,9 +1,12 @@
 from datetime import date
 
+from hypothesis import given
+from hypothesis import strategies as st
+
 from runway.domain.categories import Category
 from runway.domain.ledger import Entry
 from runway.domain.periods import Month
-from runway.domain.spending import compare_with_previous, typical_month
+from runway.domain.spending import compare_with_previous, running_totals, typical_month
 
 
 def entry(
@@ -43,6 +46,33 @@ def test_refunds_lower_spending_and_transfers_do_not_count() -> None:
         entry("2026-03-03", -90000, Category.TRANSFERS),
     ]
     assert compare_with_previous(entries, Month(2026, 3)).current_cents == 3000
+
+
+def test_running_totals_cover_every_day_and_end_at_the_month_total() -> None:
+    entries = [
+        entry("2026-02-03", -1000),
+        entry("2026-03-02", -5000),
+        entry("2026-03-02", -500),
+        entry("2026-03-04", 2000),
+        entry("2026-03-05", 99999, Category.INCOME),
+    ]
+    result = compare_with_previous(entries, Month(2026, 3))
+    assert result.current_running_cents == [0, 5500, 5500, 3500, 3500]
+    assert result.current_running_cents[-1] == result.current_cents
+    assert result.previous_running_cents == [0, 0] + [1000] * 26
+
+
+def test_there_is_no_earlier_line_without_an_earlier_month() -> None:
+    result = compare_with_previous([entry("2026-03-05", -1500)], Month(2026, 3))
+    assert result.previous_running_cents == []
+
+
+@given(st.lists(st.tuples(st.integers(1, 31), st.integers(-10_000, 10_000)), max_size=40))
+def test_running_totals_always_add_up(rows: list[tuple[int, int]]) -> None:
+    entries = [entry(f"2026-03-{day:02d}", cents) for day, cents in rows]
+    totals = running_totals(entries, date(2026, 3, 1), date(2026, 3, 31))
+    assert len(totals) == 31
+    assert totals[-1] == -sum(cents for _, cents in rows)
 
 
 def test_typical_month_averages_the_last_three_full_months() -> None:

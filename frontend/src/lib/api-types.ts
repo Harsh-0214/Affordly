@@ -685,6 +685,10 @@ export interface components {
             previous_cents: number;
             /** Categories */
             categories: components["schemas"]["CategoryChangeRead"][];
+            /** Current Running Cents */
+            current_running_cents: number[];
+            /** Previous Running Cents */
+            previous_running_cents: number[];
         };
         /** CostsRead */
         CostsRead: {

@@ -3,8 +3,9 @@
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from itertools import accumulate
 
 from runway.domain.categories import Category
 from runway.domain.ledger import Entry
@@ -37,6 +38,8 @@ class MonthComparison:
     current_cents: int
     previous_cents: int
     categories: list[CategoryChange]
+    current_running_cents: list[int]
+    previous_running_cents: list[int]
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,16 @@ def spent_by_category(entries: Iterable[Entry], start: date, end: date) -> dict[
         if entry.is_spending and start <= entry.posted_on <= end:
             totals[entry.category] += entry.spent_cents
     return dict(totals)
+
+
+def running_totals(entries: Iterable[Entry], start: date, end: date) -> list[int]:
+    """Total spent so far at the end of each day, from start to end."""
+    by_day: dict[date, int] = defaultdict(int)
+    for entry in entries:
+        if entry.is_spending:
+            by_day[entry.posted_on] += entry.spent_cents
+    days = (start + timedelta(days=n) for n in range((end - start).days + 1))
+    return list(accumulate(by_day[day] for day in days))
 
 
 def available_months(entries: Iterable[Entry]) -> list[Month]:
@@ -83,14 +96,19 @@ def compare_with_previous(entries: Sequence[Entry], month: Month) -> MonthCompar
         for category in now.keys() | before.keys()
     ]
     categories.sort(key=lambda c: (-c.current_cents, c.category))
+    has_previous = any(e.posted_on <= previous_end for e in entries)
     return MonthComparison(
         month=month,
         through_day=through.day,
         is_partial=is_partial,
-        has_previous=any(e.posted_on <= previous_end for e in entries),
+        has_previous=has_previous,
         current_cents=sum(now.values()),
         previous_cents=sum(before.values()),
         categories=categories,
+        current_running_cents=running_totals(entries, month.first, through),
+        previous_running_cents=(
+            running_totals(entries, previous.first, previous.last) if has_previous else []
+        ),
     )
 
 

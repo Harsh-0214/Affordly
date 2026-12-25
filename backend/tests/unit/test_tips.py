@@ -20,6 +20,8 @@ CALM = TipInput(
         current_cents=0,
         previous_cents=0,
         categories=[],
+        current_running_cents=[],
+        previous_running_cents=[],
     ),
     typical={Category.GROCERIES: 50_000},
     recurring=[],
