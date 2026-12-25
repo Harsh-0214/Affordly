@@ -52,7 +52,9 @@ async def read_goals(user: CurrentUser, session: Session) -> GoalList:
     money = await load_snapshot(session, user.id, today_for(user))
     available = None
     if money.income_cents is not None and money.data_through is not None:
-        available = money.income_cents - money.typical.total_cents
+        available = (
+            money.income_cents - money.typical.total_cents - money.payment_plan.monthly_cents
+        )
     goals = []
     for goal in money.goals:
         projection = project_goal(goal, money.today)

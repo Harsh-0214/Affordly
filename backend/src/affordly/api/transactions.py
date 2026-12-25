@@ -1,7 +1,7 @@
 import asyncio
 import uuid
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -10,6 +10,7 @@ from affordly.ai.assistant import AssistantFailed
 from affordly.api.assistant import AllowedAssistant
 from affordly.api.fields import MonthText, ShortName
 from affordly.auth import CurrentUser, Session
+from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
 from affordly.domain.periods import Month
 from affordly.domain.statements import (
@@ -31,7 +32,6 @@ from affordly.services.snapshot import today_for
 
 router = APIRouter()
 
-type AccountKind = Literal["chequing", "savings", "credit_card"]
 type StatementText = Annotated[str, Field(min_length=1, max_length=MAX_CHARS)]
 type ColumnIndex = Annotated[int, Field(ge=0, lt=40)]
 
@@ -86,15 +86,6 @@ class ImportSummary(BaseModel):
     skipped_lines: list[int]
     first_date: date
     last_date: date
-
-
-class AccountRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: uuid.UUID
-    name: str
-    kind: AccountKind
-    transaction_count: int
 
 
 class TransactionRead(BaseModel):
@@ -181,28 +172,6 @@ async def import_statement(
         first_date=min(days),
         last_date=max(days),
     )
-
-
-@router.get("/accounts", tags=["transactions"])
-async def list_accounts(user: CurrentUser, session: Session) -> list[AccountRead]:
-    accounts = await ledger.list_accounts(session, user.id)
-    counts = await ledger.count_by_account(session, user.id)
-    return [
-        AccountRead(
-            id=account.id,
-            name=account.name,
-            kind=account.kind,
-            transaction_count=counts.get(account.id, 0),
-        )
-        for account in accounts
-    ]
-
-
-@router.delete("/accounts/{account_id}", tags=["transactions"], status_code=204)
-async def remove_account(account_id: uuid.UUID, user: CurrentUser, session: Session) -> None:
-    """Removes the account and every transaction in it, so a bad import can be undone."""
-    await ledger.remove_account(session, user.id, account_id)
-    await session.commit()
 
 
 @router.get("/transactions", tags=["transactions"])

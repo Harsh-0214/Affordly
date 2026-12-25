@@ -6,10 +6,20 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.auth import UserManager
+from affordly.domain.accounts import AccountKind
 from affordly.domain.demo import PAY_CENTS, build_demo
 from affordly.domain.house import Province
+from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
-from affordly.models import AccessToken, Profile, SavedHousePlan, SavingsGoal, User
+from affordly.models import (
+    AccessToken,
+    Profile,
+    SavedHousePlan,
+    SavingsGoal,
+    ScheduledPayment,
+    User,
+)
+from affordly.services.accounts import AccountDetails, save_account
 from affordly.services.ledger import add_rows, find_or_create_account
 
 
@@ -29,11 +39,12 @@ async def create_demo_user(
 
     today = today_in(time_zone, now)
     demo = build_demo(today)
-    for name, kind, rows in (
-        ("Everyday chequing", "chequing", demo.chequing),
-        ("Visa card", "credit_card", demo.card),
+    for name, kind, rows, balance in (
+        ("Everyday chequing", AccountKind.CHEQUING, demo.chequing, 449_000),
+        ("Visa card", AccountKind.CREDIT_CARD, demo.card, 63_000),
     ):
         account = await find_or_create_account(session, user.id, name, kind)
+        account.balance_cents, account.balance_updated_on = balance, today
         await add_rows(session, user.id, account, rows)
     session.add(
         Profile(
@@ -41,9 +52,21 @@ async def create_demo_user(
             pay_cents=PAY_CENTS,
             pay_frequency=PayFrequency.BIWEEKLY,
             next_pay_date=demo.next_pay_date,
-            cash_cents=386_000,
-            cash_updated_on=today,
             cushion_cents=150_000,
+        )
+    )
+    for details in (
+        AccountDetails("TFSA", AccountKind.TFSA, 2_100_000, is_spendable=False),
+        AccountDetails("Savings", AccountKind.SAVINGS, 270_000, is_spendable=False),
+    ):
+        await save_account(session, user.id, details, today)
+    session.add(
+        ScheduledPayment(
+            user_id=user.id,
+            name="Life insurance",
+            amount_cents=50_000,
+            frequency=PaymentFrequency.YEARLY,
+            first_date=add_months(today, 4),
         )
     )
     session.add_all(

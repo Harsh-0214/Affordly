@@ -17,6 +17,7 @@ from affordly.models import (
     Profile,
     SavedHousePlan,
     SavingsGoal,
+    ScheduledPayment,
     Transaction,
     User,
 )
@@ -28,6 +29,7 @@ EXPORTED: dict[str, type[Base]] = {
     "merchant_choices": MerchantRule,
     "budget_targets": BudgetTarget,
     "goals": SavingsGoal,
+    "scheduled_payments": ScheduledPayment,
     "house_plan": SavedHousePlan,
 }
 INTERNAL_COLUMNS = {"user_id", "fingerprint"}

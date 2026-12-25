@@ -37,6 +37,7 @@ async def load_budget(
         custom={Category(target.category): target.target_cents for target in targets},
         income_cents=money.income_cents,
         saving_cents=money.goal_saving_cents,
+        scheduled_cents=money.payment_plan.monthly_cents,
     )
     return MonthlyBudget(budget, month, money.data_through.day, money.typical.months)
 

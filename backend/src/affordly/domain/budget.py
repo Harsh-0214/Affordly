@@ -28,6 +28,7 @@ class Budget:
     lines: list[BudgetLine]
     income_cents: int | None
     saving_cents: int
+    scheduled_cents: int
     is_trimmed: bool
 
     @property
@@ -40,10 +41,14 @@ class Budget:
 
     @property
     def left_over_cents(self) -> int | None:
-        """Pay minus targets and planned saving. Negative means the plan costs more than the pay."""
+        """Pay minus targets, planned saving and scheduled payments.
+
+        Negative means the plan costs more than the pay.
+        """
         if self.income_cents is None:
             return None
-        return self.income_cents - self.saving_cents - self.total_target_cents
+        planned = self.saving_cents + self.scheduled_cents + self.total_target_cents
+        return self.income_cents - planned
 
 
 def _round_up(cents: int) -> int:
@@ -77,8 +82,9 @@ def build_budget(
     custom: Mapping[Category, int],
     income_cents: int | None,
     saving_cents: int,
+    scheduled_cents: int = 0,
 ) -> Budget:
-    available = None if income_cents is None else income_cents - saving_cents
+    available = None if income_cents is None else income_cents - saving_cents - scheduled_cents
     suggested = suggest_targets(typical, available)
     lines = [
         BudgetLine(
@@ -97,5 +103,6 @@ def build_budget(
         lines=lines,
         income_cents=income_cents,
         saving_cents=saving_cents,
+        scheduled_cents=scheduled_cents,
         is_trimmed=suggested != suggest_targets(typical, None),
     )

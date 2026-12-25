@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -63,6 +64,19 @@ def test_finished_goals_do_not_use_up_money() -> None:
     answer = can_afford(300_000, money(), [done], TODAY)
     assert answer.monthly_free_cents == 100_000
     assert answer.sooner is None
+
+
+def test_card_debt_and_bigger_bills_come_off_what_is_free_now() -> None:
+    now = replace(money(), card_debt_cents=30_000, set_aside_cents=45_000)
+    assert can_afford(125_000, now, [], TODAY).verdict is Verdict.YES
+    answer = can_afford(125_001, now, [], TODAY)
+    assert (answer.spare_now_cents, answer.verdict) == (125_000, Verdict.NOT_YET)
+
+
+def test_scheduled_payments_slow_down_saving() -> None:
+    now = replace(money(), scheduled_monthly_cents=50_000)
+    answer = can_afford(300_000, now, [], TODAY)
+    assert (answer.monthly_free_cents, answer.months) == (50_000, 2)
 
 
 def test_no_when_nothing_is_left_over() -> None:

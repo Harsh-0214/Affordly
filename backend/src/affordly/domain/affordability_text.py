@@ -17,6 +17,19 @@ def affordability_facts(answer: Answer, money: MoneyNow) -> list[Fact]:
         cash("income", money.income_cents, "average monthly take-home pay"),
         cash("typical_spending", money.typical_spending_cents, "usual monthly spending"),
     ]
+    if answer.card_debt_cents:
+        facts.append(cash("card_debt", answer.card_debt_cents, "owed on credit cards"))
+    if answer.set_aside_cents:
+        facts.append(
+            cash("set_aside", answer.set_aside_cents, "held back for bigger bills still to come")
+        )
+    if money.scheduled_monthly_cents:
+        facts.append(
+            cash(
+                "scheduled_monthly", money.scheduled_monthly_cents,
+                "monthly share of scheduled payments not in usual spending",
+            )
+        )  # fmt: skip
     if answer.spare_now_cents > 0:
         facts.append(cash("spare_now", answer.spare_now_cents, "money free to spend now"))
     if answer.goal_saving_cents:
@@ -58,12 +71,22 @@ def affordability_facts(answer: Answer, money: MoneyNow) -> list[Fact]:
     return facts
 
 
+def _held_back(answer: Answer) -> list[str]:
+    held = []
+    if answer.card_debt_cents:
+        held.append("{card_debt} you owe on cards")
+    if answer.set_aside_cents:
+        held.append("{set_aside} set aside for bigger bills to come")
+    return [f"That already allows for {' and '.join(held)}."] if held else []
+
+
 def affordability_text(answer: Answer) -> str:
     if answer.reason is Reason.COVERED:
         parts = [
             "You have {spare_now} free to spend after your bills until payday and your safety"
             " cushion. Buying this leaves {left_after}."
         ]
+        parts += _held_back(answer)
         if answer.goal_saving_cents:
             parts.append("It does not slow down your goals.")
         if answer.monthly_free_cents < 0:
@@ -97,4 +120,4 @@ def affordability_text(answer: Answer) -> str:
                 "Your usual spending and goals use up your pay, so there is nothing left over to"
                 " save for it."
             )
-    return f"{have} {then}"
+    return " ".join([have, *_held_back(answer), then])

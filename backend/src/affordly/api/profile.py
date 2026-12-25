@@ -5,7 +5,10 @@ from pydantic import BaseModel, ConfigDict
 
 from affordly.api.fields import Cents, PositiveCents, RecentDate
 from affordly.auth import CurrentUser, Session
+from affordly.domain.accounts import spending_money
 from affordly.domain.periods import PayFrequency
+from affordly.services.accounts import balances
+from affordly.services.ledger import list_accounts
 from affordly.services.profile import load_profile, monthly_income, save_profile
 from affordly.services.snapshot import today_for
 
@@ -22,6 +25,8 @@ class ProfileRead(BaseModel):
     cash_updated_on: date | None
     cushion_cents: int | None
     monthly_income_cents: int | None = None
+    accounts_cash_cents: int | None = None
+    """Money to spend from the person's accounts, after card debt. It replaces cash_cents."""
 
 
 class ProfileUpdate(BaseModel):
@@ -39,6 +44,9 @@ async def read_profile(user: CurrentUser, session: Session) -> ProfileRead:
     profile = await load_profile(session, user.id)
     result = ProfileRead.model_validate(profile)
     result.monthly_income_cents = monthly_income(profile)
+    accounts = spending_money(balances(await list_accounts(session, user.id)))
+    if accounts:
+        result.accounts_cash_cents = accounts.cash_cents - accounts.card_debt_cents
     return result
 
 

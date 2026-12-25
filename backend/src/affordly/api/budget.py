@@ -29,6 +29,7 @@ class BudgetRead(BaseModel):
     typical_months_used: int
     income_cents: int | None
     saving_cents: int
+    scheduled_cents: int
     is_trimmed: bool
     total_target_cents: int
     total_spent_cents: int
@@ -57,6 +58,7 @@ async def read_budget(user: CurrentUser, session: Session) -> BudgetResponse:
             typical_months_used=monthly.typical_months_used,
             income_cents=budget.income_cents,
             saving_cents=budget.saving_cents,
+            scheduled_cents=budget.scheduled_cents,
             is_trimmed=budget.is_trimmed,
             total_target_cents=budget.total_target_cents,
             total_spent_cents=budget.total_spent_cents,

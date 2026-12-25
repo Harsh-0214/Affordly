@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from affordly.api import (
+    accounts,
     affordability,
     budget,
     goals,
@@ -16,6 +17,7 @@ from affordly.api import (
     house,
     insights,
     me,
+    payments,
     profile,
     session,
     transactions,
@@ -66,6 +68,8 @@ def create_app() -> FastAPI:
         session,
         me,
         profile,
+        accounts,
+        payments,
         transactions,
         insights,
         budget,

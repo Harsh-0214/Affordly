@@ -41,6 +41,9 @@ class MoneyNow:
     recurring_monthly_cents: int
     bills_before_payday_cents: int
     next_payday: date
+    card_debt_cents: int = 0
+    set_aside_cents: int = 0
+    scheduled_monthly_cents: int = 0
 
 
 @dataclass(frozen=True)
@@ -66,6 +69,8 @@ class Answer:
     reason: Reason
     price_cents: int
     until_payday_cents: int
+    card_debt_cents: int
+    set_aside_cents: int
     spare_now_cents: int
     gap_cents: int
     goal_saving_cents: int
@@ -95,9 +100,16 @@ def needed_until_payday(money: MoneyNow, today: date) -> int:
 
 def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: date) -> Answer:
     until_payday = needed_until_payday(money, today)
-    spare_now = money.cash_cents - money.cushion_cents - until_payday
+    spare_now = (
+        money.cash_cents
+        - money.card_debt_cents
+        - money.cushion_cents
+        - until_payday
+        - money.set_aside_cents
+    )
     goal_saving = sum(goal.active_monthly_cents for goal in goals)
-    monthly_free = money.income_cents - money.typical_spending_cents - goal_saving
+    monthly_costs = money.typical_spending_cents + money.scheduled_monthly_cents
+    monthly_free = money.income_cents - monthly_costs - goal_saving
     gap = max(price_cents - spare_now, 0)
     months = months_to_cover(gap, monthly_free)
 
@@ -115,6 +127,8 @@ def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: 
         reason=reason,
         price_cents=price_cents,
         until_payday_cents=until_payday,
+        card_debt_cents=money.card_debt_cents,
+        set_aside_cents=money.set_aside_cents,
         spare_now_cents=spare_now,
         gap_cents=gap,
         goal_saving_cents=goal_saving,

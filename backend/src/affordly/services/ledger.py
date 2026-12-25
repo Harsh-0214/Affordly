@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
 from affordly.domain.categorize import categorize, merchant_key
 from affordly.domain.ledger import Entry
@@ -58,19 +59,29 @@ async def list_accounts(session: AsyncSession, user_id: uuid.UUID) -> Sequence[A
     return found.all()
 
 
+def check_room_for_account(existing: Sequence[Account]) -> None:
+    if len(existing) >= MAX_ACCOUNTS_PER_USER:
+        raise AppError(422, "too_many_accounts", "You have reached the limit of 20 accounts.")
+
+
 async def find_or_create_account(
-    session: AsyncSession, user_id: uuid.UUID, name: str, kind: str
+    session: AsyncSession, user_id: uuid.UUID, name: str, kind: AccountKind
 ) -> Account:
     accounts = await list_accounts(session, user_id)
     for account in accounts:
         if account.name.lower() == name.lower():
             return account
-    if len(accounts) >= MAX_ACCOUNTS_PER_USER:
-        raise AppError(422, "too_many_accounts", "You have reached the limit of 20 accounts.")
+    check_room_for_account(accounts)
     # Two imports can create the same account at once. The second one uses the first one's.
     await session.execute(
         insert(Account)
-        .values(id=uuid.uuid4(), user_id=user_id, name=name, kind=kind)
+        .values(
+            id=uuid.uuid4(),
+            user_id=user_id,
+            name=name,
+            kind=kind,
+            is_spendable=kind is AccountKind.CHEQUING,
+        )
         .on_conflict_do_nothing(index_elements=["user_id", "name"])
     )
     created = await session.scalars(

@@ -56,6 +56,9 @@ class Working(BaseModel):
 
     cash_cents: int
     cash_updated_on: date | None
+    cash_is_from_accounts: bool
+    card_debt_cents: int
+    set_aside_cents: int
     cushion_cents: int
     cushion_is_default: bool
     until_payday_cents: int
@@ -64,6 +67,7 @@ class Working(BaseModel):
     income_cents: int
     typical_spending_cents: int
     typical_months_used: int
+    scheduled_monthly_cents: int
     goal_saving_cents: int
     monthly_free_cents: int
 
@@ -100,7 +104,10 @@ def _to_answer(item: str, snapshot: Snapshot, assessment: Assessment) -> AnswerR
         explanation=explanation_read(to_segments(affordability_text(answer), facts), facts),
         working=Working(
             cash_cents=money.cash_cents,
-            cash_updated_on=snapshot.profile.cash_updated_on,
+            cash_updated_on=snapshot.spending_money.updated_on if snapshot.spending_money else None,
+            cash_is_from_accounts=snapshot.accounts_money is not None,
+            card_debt_cents=money.card_debt_cents,
+            set_aside_cents=money.set_aside_cents,
             cushion_cents=money.cushion_cents,
             cushion_is_default=snapshot.profile.cushion_cents is None,
             until_payday_cents=answer.until_payday_cents,
@@ -109,6 +116,7 @@ def _to_answer(item: str, snapshot: Snapshot, assessment: Assessment) -> AnswerR
             income_cents=money.income_cents,
             typical_spending_cents=money.typical_spending_cents,
             typical_months_used=snapshot.typical.months,
+            scheduled_monthly_cents=money.scheduled_monthly_cents,
             goal_saving_cents=answer.goal_saving_cents,
             monthly_free_cents=answer.monthly_free_cents,
         ),

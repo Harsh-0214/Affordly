@@ -196,6 +196,81 @@ export interface paths {
         patch: operations["update_profile_api_profile_patch"];
         trace?: never;
     };
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Accounts */
+        get: operations["read_accounts_api_accounts_get"];
+        put?: never;
+        /** Create Account */
+        post: operations["create_account_api_accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Account */
+        put: operations["update_account_api_accounts__account_id__put"];
+        post?: never;
+        /**
+         * Remove Account
+         * @description Removes the account and every transaction in it, so a bad import can be undone.
+         */
+        delete: operations["remove_account_api_accounts__account_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Payments */
+        get: operations["read_payments_api_payments_get"];
+        put?: never;
+        /** Create Payment */
+        post: operations["create_payment_api_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{payment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Payment */
+        put: operations["update_payment_api_payments__payment_id__put"];
+        post?: never;
+        /** Delete Payment */
+        delete: operations["delete_payment_api_payments__payment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/imports/preview": {
         parameters: {
             query?: never;
@@ -225,43 +300,6 @@ export interface paths {
         /** Import Statement */
         post: operations["import_statement_api_imports_post"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/accounts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Accounts */
-        get: operations["list_accounts_api_accounts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/accounts/{account_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Remove Account
-         * @description Removes the account and every transaction in it, so a bad import can be undone.
-         */
-        delete: operations["remove_account_api_accounts__account_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -523,8 +561,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @enum {string} */
-        AccountKind: "chequing" | "savings" | "credit_card";
+        /**
+         * AccountInput
+         * @description For a card or a loan, the balance is what is owed.
+         */
+        AccountInput: {
+            name: components["schemas"]["ShortName"];
+            kind: components["schemas"]["AccountKind"];
+            balance_cents: components["schemas"]["Cents"];
+            /**
+             * Is Spendable
+             * @default false
+             */
+            is_spendable: boolean;
+        };
+        /**
+         * AccountKind
+         * @enum {string}
+         */
+        AccountKind: "chequing" | "savings" | "tfsa" | "fhsa" | "rrsp" | "investment" | "credit_card" | "loan";
+        /** AccountList */
+        AccountList: {
+            /** Accounts */
+            accounts: components["schemas"]["AccountRead"][];
+            /** Owned Cents */
+            owned_cents: number;
+            /** Spendable Cents */
+            spendable_cents: number;
+            /** Put Away Cents */
+            put_away_cents: number;
+            /** Owed Cents */
+            owed_cents: number;
+            /** Net Cents */
+            net_cents: number;
+        };
         /** AccountRead */
         AccountRead: {
             /**
@@ -535,6 +605,14 @@ export interface components {
             /** Name */
             name: string;
             kind: components["schemas"]["AccountKind"];
+            /** Is Owed */
+            is_owed: boolean;
+            /** Is Spendable */
+            is_spendable: boolean;
+            /** Balance Cents */
+            balance_cents: number | null;
+            /** Balance Updated On */
+            balance_updated_on: string | null;
             /** Transaction Count */
             transaction_count: number;
         };
@@ -623,6 +701,8 @@ export interface components {
             income_cents: number | null;
             /** Saving Cents */
             saving_cents: number;
+            /** Scheduled Cents */
+            scheduled_cents: number;
             /** Is Trimmed */
             is_trimmed: boolean;
             /** Total Target Cents */
@@ -1047,6 +1127,53 @@ export interface components {
          * @enum {string}
          */
         PayFrequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+        /**
+         * PaymentFrequency
+         * @enum {string}
+         */
+        PaymentFrequency: "once" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+        /** PaymentInput */
+        PaymentInput: {
+            name: components["schemas"]["ShortName"];
+            amount_cents: components["schemas"]["PositiveCents"];
+            frequency: components["schemas"]["PaymentFrequency"];
+            first_date: components["schemas"]["RecentDate"];
+        };
+        /** PaymentList */
+        PaymentList: {
+            /** Payments */
+            payments: components["schemas"]["PaymentRead"][];
+            /** Monthly Total Cents */
+            monthly_total_cents: number;
+            /** Set Aside Total Cents */
+            set_aside_total_cents: number;
+        };
+        /** PaymentRead */
+        PaymentRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Amount Cents */
+            amount_cents: number;
+            frequency: components["schemas"]["PaymentFrequency"];
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /** Next Date */
+            next_date: string | null;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Set Aside Cents */
+            set_aside_cents: number;
+            /** In Statements */
+            in_statements: boolean;
+        };
         PositiveCents: number;
         /** Preview */
         Preview: {
@@ -1092,6 +1219,8 @@ export interface components {
             cushion_cents: number | null;
             /** Monthly Income Cents */
             monthly_income_cents?: number | null;
+            /** Accounts Cash Cents */
+            accounts_cash_cents?: number | null;
         };
         /**
          * ProfileUpdate
@@ -1342,6 +1471,12 @@ export interface components {
             cash_cents: number;
             /** Cash Updated On */
             cash_updated_on: string | null;
+            /** Cash Is From Accounts */
+            cash_is_from_accounts: boolean;
+            /** Card Debt Cents */
+            card_debt_cents: number;
+            /** Set Aside Cents */
+            set_aside_cents: number;
             /** Cushion Cents */
             cushion_cents: number;
             /** Cushion Is Default */
@@ -1361,6 +1496,8 @@ export interface components {
             typical_spending_cents: number;
             /** Typical Months Used */
             typical_months_used: number;
+            /** Scheduled Monthly Cents */
+            scheduled_monthly_cents: number;
             /** Goal Saving Cents */
             goal_saving_cents: number;
             /** Monthly Free Cents */
@@ -1776,6 +1913,232 @@ export interface operations {
             };
         };
     };
+    read_accounts_api_accounts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountList"];
+                };
+            };
+        };
+    };
+    create_account_api_accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_account_api_accounts__account_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_account_api_accounts__account_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_payments_api_payments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentList"];
+                };
+            };
+        };
+    };
+    create_payment_api_payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_payment_api_payments__payment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_payment_api_payments__payment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_import_api_imports_preview_post: {
         parameters: {
             query?: never;
@@ -1830,55 +2193,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ImportSummary"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_accounts_api_accounts_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AccountRead"][];
-                };
-            };
-        };
-    };
-    remove_account_api_accounts__account_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                account_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

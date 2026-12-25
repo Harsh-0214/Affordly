@@ -120,7 +120,7 @@ async def test_removing_an_account_undoes_a_bad_import(
 ) -> None:
     await alice.post("/api/imports", json=request())
     await alice.post("/api/imports", json=request(account="Savings"))
-    accounts = (await alice.get("/api/accounts")).json()
+    accounts = (await alice.get("/api/accounts")).json()["accounts"]
     assert [(a["name"], a["transaction_count"]) for a in accounts] == [
         ("Chequing", 5),
         ("Savings", 5),
@@ -139,4 +139,4 @@ async def test_two_imports_at_once_share_one_new_account(alice: AsyncClient) -> 
     results = await asyncio.gather(*(alice.post("/api/imports", json=request()) for _ in range(4)))
     assert [r.status_code for r in results] == [200] * 4
     assert sum(r.json()["added"] for r in results) == 5
-    assert len((await alice.get("/api/accounts")).json()) == 1
+    assert len((await alice.get("/api/accounts")).json()["accounts"]) == 1

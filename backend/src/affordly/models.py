@@ -16,8 +16,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
 from affordly.domain.house import Province
+from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency
 
 
@@ -86,7 +88,10 @@ class Account(Base):
     id: Mapped[uuid.UUID] = new_id()
     user_id: Mapped[uuid.UUID] = owner()
     name: Mapped[str] = mapped_column(String(60))
-    kind: Mapped[str] = mapped_column(String(16))
+    kind: Mapped[AccountKind] = mapped_column(String(16))
+    balance_cents: Mapped[int | None] = mapped_column(BigInteger)
+    balance_updated_on: Mapped[date | None]
+    is_spendable: Mapped[bool] = mapped_column(default=False)
 
 
 class Transaction(Base):
@@ -130,6 +135,18 @@ class SavingsGoal(Base):
     monthly_cents: Mapped[int] = cents()
     deadline: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ScheduledPayment(Base):
+    __tablename__ = "scheduled_payment"
+    __table_args__ = (Index(None, "user_id"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    name: Mapped[str] = mapped_column(String(60))
+    amount_cents: Mapped[int] = cents()
+    frequency: Mapped[PaymentFrequency] = mapped_column(String(16))
+    first_date: Mapped[date]
 
 
 class SavedHousePlan(Base):

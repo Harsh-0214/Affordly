@@ -518,6 +518,313 @@
         ]
       }
     },
+    "/api/accounts": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Read Accounts",
+        "operationId": "read_accounts_api_accounts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Create Account",
+        "operationId": "create_account_api_accounts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/accounts/{account_id}": {
+      "put": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Update Account",
+        "operationId": "update_account_api_accounts__account_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Remove Account",
+        "description": "Removes the account and every transaction in it, so a bad import can be undone.",
+        "operationId": "remove_account_api_accounts__account_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments": {
+      "get": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Read Payments",
+        "operationId": "read_payments_api_payments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Create Payment",
+        "operationId": "create_payment_api_payments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/payments/{payment_id}": {
+      "put": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Update Payment",
+        "operationId": "update_payment_api_payments__payment_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "payments"
+        ],
+        "summary": "Delete Payment",
+        "operationId": "delete_payment_api_payments__payment_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payment Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/imports/preview": {
       "post": {
         "tags": [
@@ -608,78 +915,6 @@
             "APIKeyCookie": []
           }
         ]
-      }
-    },
-    "/api/accounts": {
-      "get": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "List Accounts",
-        "operationId": "list_accounts_api_accounts_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/AccountRead"
-                  },
-                  "type": "array",
-                  "title": "Response List Accounts Api Accounts Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "APIKeyCookie": []
-          }
-        ]
-      }
-    },
-    "/api/accounts/{account_id}": {
-      "delete": {
-        "tags": [
-          "transactions"
-        ],
-        "summary": "Remove Account",
-        "description": "Removes the account and every transaction in it, so a bad import can be undone.",
-        "operationId": "remove_account_api_accounts__account_id__delete",
-        "security": [
-          {
-            "APIKeyCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "account_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Account Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/transactions": {
@@ -1485,13 +1720,86 @@
   },
   "components": {
     "schemas": {
+      "AccountInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "balance_cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "is_spendable": {
+            "type": "boolean",
+            "title": "Is Spendable",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kind",
+          "balance_cents"
+        ],
+        "title": "AccountInput",
+        "description": "For a card or a loan, the balance is what is owed."
+      },
       "AccountKind": {
         "type": "string",
         "enum": [
           "chequing",
           "savings",
-          "credit_card"
-        ]
+          "tfsa",
+          "fhsa",
+          "rrsp",
+          "investment",
+          "credit_card",
+          "loan"
+        ],
+        "title": "AccountKind"
+      },
+      "AccountList": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AccountRead"
+            },
+            "type": "array",
+            "title": "Accounts"
+          },
+          "owned_cents": {
+            "type": "integer",
+            "title": "Owned Cents"
+          },
+          "spendable_cents": {
+            "type": "integer",
+            "title": "Spendable Cents"
+          },
+          "put_away_cents": {
+            "type": "integer",
+            "title": "Put Away Cents"
+          },
+          "owed_cents": {
+            "type": "integer",
+            "title": "Owed Cents"
+          },
+          "net_cents": {
+            "type": "integer",
+            "title": "Net Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts",
+          "owned_cents",
+          "spendable_cents",
+          "put_away_cents",
+          "owed_cents",
+          "net_cents"
+        ],
+        "title": "AccountList"
       },
       "AccountRead": {
         "properties": {
@@ -1507,6 +1815,37 @@
           "kind": {
             "$ref": "#/components/schemas/AccountKind"
           },
+          "is_owed": {
+            "type": "boolean",
+            "title": "Is Owed"
+          },
+          "is_spendable": {
+            "type": "boolean",
+            "title": "Is Spendable"
+          },
+          "balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Cents"
+          },
+          "balance_updated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Updated On"
+          },
           "transaction_count": {
             "type": "integer",
             "title": "Transaction Count"
@@ -1517,6 +1856,10 @@
           "id",
           "name",
           "kind",
+          "is_owed",
+          "is_spendable",
+          "balance_cents",
+          "balance_updated_on",
           "transaction_count"
         ],
         "title": "AccountRead"
@@ -1782,6 +2125,10 @@
             "type": "integer",
             "title": "Saving Cents"
           },
+          "scheduled_cents": {
+            "type": "integer",
+            "title": "Scheduled Cents"
+          },
           "is_trimmed": {
             "type": "boolean",
             "title": "Is Trimmed"
@@ -1820,6 +2167,7 @@
           "typical_months_used",
           "income_cents",
           "saving_cents",
+          "scheduled_cents",
           "is_trimmed",
           "total_target_cents",
           "total_spent_cents",
@@ -3062,6 +3410,130 @@
         ],
         "title": "PayFrequency"
       },
+      "PaymentFrequency": {
+        "type": "string",
+        "enum": [
+          "once",
+          "weekly",
+          "biweekly",
+          "monthly",
+          "quarterly",
+          "yearly"
+        ],
+        "title": "PaymentFrequency"
+      },
+      "PaymentInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "amount_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "first_date": {
+            "$ref": "#/components/schemas/RecentDate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amount_cents",
+          "frequency",
+          "first_date"
+        ],
+        "title": "PaymentInput"
+      },
+      "PaymentList": {
+        "properties": {
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentRead"
+            },
+            "type": "array",
+            "title": "Payments"
+          },
+          "monthly_total_cents": {
+            "type": "integer",
+            "title": "Monthly Total Cents"
+          },
+          "set_aside_total_cents": {
+            "type": "integer",
+            "title": "Set Aside Total Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "payments",
+          "monthly_total_cents",
+          "set_aside_total_cents"
+        ],
+        "title": "PaymentList"
+      },
+      "PaymentRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/PaymentFrequency"
+          },
+          "first_date": {
+            "type": "string",
+            "format": "date",
+            "title": "First Date"
+          },
+          "next_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Date"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "set_aside_cents": {
+            "type": "integer",
+            "title": "Set Aside Cents"
+          },
+          "in_statements": {
+            "type": "boolean",
+            "title": "In Statements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "amount_cents",
+          "frequency",
+          "first_date",
+          "next_date",
+          "monthly_cents",
+          "set_aside_cents",
+          "in_statements"
+        ],
+        "title": "PaymentRead"
+      },
       "PositiveCents": {
         "type": "integer",
         "maximum": 10000000000.0,
@@ -3268,6 +3740,17 @@
               }
             ],
             "title": "Monthly Income Cents"
+          },
+          "accounts_cash_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accounts Cash Cents"
           }
         },
         "type": "object",
@@ -3897,6 +4380,18 @@
             ],
             "title": "Cash Updated On"
           },
+          "cash_is_from_accounts": {
+            "type": "boolean",
+            "title": "Cash Is From Accounts"
+          },
+          "card_debt_cents": {
+            "type": "integer",
+            "title": "Card Debt Cents"
+          },
+          "set_aside_cents": {
+            "type": "integer",
+            "title": "Set Aside Cents"
+          },
           "cushion_cents": {
             "type": "integer",
             "title": "Cushion Cents"
@@ -3930,6 +4425,10 @@
             "type": "integer",
             "title": "Typical Months Used"
           },
+          "scheduled_monthly_cents": {
+            "type": "integer",
+            "title": "Scheduled Monthly Cents"
+          },
           "goal_saving_cents": {
             "type": "integer",
             "title": "Goal Saving Cents"
@@ -3943,6 +4442,9 @@
         "required": [
           "cash_cents",
           "cash_updated_on",
+          "cash_is_from_accounts",
+          "card_debt_cents",
+          "set_aside_cents",
           "cushion_cents",
           "cushion_is_default",
           "until_payday_cents",
@@ -3951,6 +4453,7 @@
           "income_cents",
           "typical_spending_cents",
           "typical_months_used",
+          "scheduled_monthly_cents",
           "goal_saving_cents",
           "monthly_free_cents"
         ],

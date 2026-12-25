@@ -6,16 +6,20 @@ from datetime import UTC, date, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from affordly.domain.accounts import SpendingMoney, spending_money
 from affordly.domain.categories import ESSENTIAL
 from affordly.domain.goals import Goal
 from affordly.domain.ledger import Entry
+from affordly.domain.payments import PaymentPlan, plan_payments
 from affordly.domain.periods import today_in
 from affordly.domain.recurring import RecurringCharge, find_recurring
 from affordly.domain.spending import TypicalMonth, typical_month
 from affordly.models import Profile, User
+from affordly.services.accounts import balances
 from affordly.services.goals import load_goals
 from affordly.services.house import as_goal, load_house_plan
-from affordly.services.ledger import load_entries
+from affordly.services.ledger import list_accounts, load_entries
+from affordly.services.payments import load_payments
 from affordly.services.profile import load_profile, monthly_income
 
 
@@ -30,6 +34,8 @@ class Snapshot:
     income_cents: int | None
     goals: list[Goal]
     house_goal: Goal | None
+    payment_plan: PaymentPlan
+    accounts_money: SpendingMoney | None
 
     @property
     def essentials_cents(self) -> int:
@@ -43,6 +49,17 @@ class Snapshot:
     @property
     def goal_saving_cents(self) -> int:
         return sum(goal.active_monthly_cents for goal in self.all_goals)
+
+    @property
+    def spending_money(self) -> SpendingMoney | None:
+        """Account balances if there are any, or else the single amount the person typed.
+
+        We ask for that amount after card debt, so nothing more comes off it.
+        """
+        profile = self.profile
+        if self.accounts_money or profile.cash_cents is None or profile.cash_updated_on is None:
+            return self.accounts_money
+        return SpendingMoney(profile.cash_cents, 0, profile.cash_updated_on)
 
     @property
     def cushion_cents(self) -> int:
@@ -59,14 +76,17 @@ async def load_snapshot(session: AsyncSession, user_id: uuid.UUID, today: date) 
     profile = await load_profile(session, user_id)
     house_plan = await load_house_plan(session, user_id)
     data_through = max((entry.posted_on for entry in entries), default=None)
+    recurring = find_recurring(entries, data_through) if data_through else []
     return Snapshot(
         today=today,
         entries=entries,
         data_through=data_through,
         typical=typical_month(entries),
-        recurring=find_recurring(entries, data_through) if data_through else [],
+        recurring=recurring,
         profile=profile,
         income_cents=monthly_income(profile),
         goals=await load_goals(session, user_id),
         house_goal=as_goal(house_plan) if house_plan else None,
+        payment_plan=plan_payments(await load_payments(session, user_id), recurring, today),
+        accounts_money=spending_money(balances(await list_accounts(session, user_id))),
     )
