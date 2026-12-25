@@ -26,9 +26,9 @@ One rule explains most of it: **dependencies point toward `domain`**. `domain` i
 3. **The guard.** `RequestGuardMiddleware` in `backend/src/affordly/middleware.py` refuses writes from other sites and bodies over 5 MB, adds security headers, and logs the path without the query string.
 4. **Who is asking?** `CurrentUser` in `auth.py` turns the cookie into a user, or replies 401.
 5. **The endpoint.** `ask` in `api/affordability.py` uses the price from the form, or finds one written in the text with `find_price`. With neither, it replies `needs_price`. It never guesses.
-6. **Load.** `load_snapshot` in `services/snapshot.py` gathers this person's transactions, pay, goals and house plan. Every feature uses this one snapshot, so the budget and the affordability answer cannot disagree.
+6. **Load.** `load_snapshot` in `services/snapshot.py` gathers this person's transactions, pay, account balances, scheduled payments, goals and house plan. Every feature uses this one snapshot, so the budget and the affordability answer cannot disagree.
 7. **Missing details?** `assess` in `services/affordability.py` returns nothing if pay, payday or bank balance is unknown. The reply lists what is missing, and the page shows only those fields.
-8. **Calculate.** `can_afford` in `domain/affordability.py` is a pure function. Cash, minus the safety cushion, minus bills and everyday spending until payday, is what is free now. If that is short, the monthly amount left over says how long it takes.
+8. **Calculate.** `can_afford` in `domain/affordability.py` is a pure function. Cash, minus card balances, the safety cushion, money held back for bigger scheduled bills (`domain/payments.py`), and bills and everyday spending until payday, is what is free now. If that is short, the monthly amount left over says how long it takes.
 9. **Explain.** `domain/affordability_text.py` picks a sentence such as `You have {spare_now} free to spend`. `to_segments` in `domain/facts.py` splits it into text and fact IDs. An unknown ID is an error.
 10. **Show.** `components/explanation.tsx` puts the formatted figure into each gap. Figures are formatted in one place, on the screen.
 

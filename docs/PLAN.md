@@ -17,6 +17,9 @@ Out of scope: bank connections, investments, tax advice, shared households, mult
 5. Credit card payments and transfers between own accounts are not spending. Refunds reduce spending in their category.
 6. A single API process is enough for now, so rate limits live in memory.
 7. AI is off until the server has a key and a model, and the user switches it on.
+8. Money to spend is the total of accounts marked "I spend from this", less card balances. Without any, it is the single amount the person typed, which we ask for after card debt.
+9. A yearly or one-time bill is saved for over 12 months and a quarterly one over 3. Whatever those months will not cover by the due date is held back now.
+10. A scheduled payment with the same rhythm, an amount within 10% and a date within 5 days of a charge found in the statements is the same bill, and counts once.
 
 ## Architecture
 
@@ -59,10 +62,11 @@ No queue, cache server or extra service is needed.
 | `user` | id, email, hashed_password, is_demo, expires_at, time_zone, ai_enabled |
 | `access_token` | token digest, user_id, created_at |
 | `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cash_updated_on, cushion_cents |
-| `account` | id, user_id, name, kind |
+| `account` | id, user_id, name, kind, balance_cents, balance_updated_on, is_spendable |
 | `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint |
 | `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
 | `budget_target` | user_id, category, target_cents |
+| `scheduled_payment` | id, user_id, name, amount_cents, frequency, first_date |
 | `goal` | id, user_id, name, target_cents, saved_cents, monthly_cents, deadline |
 | `house_plan` | user_id plus the planner inputs |
 
@@ -80,7 +84,8 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Me | `GET/PATCH /me`, `POST /me/password`, `POST /me/delete`, `GET /me/export`, `GET /me/export/transactions` |
 | Profile | `GET/PATCH /profile` |
 | Import | `POST /imports/preview`, `POST /imports` |
-| Accounts | `GET /accounts`, `DELETE /accounts/{id}` |
+| Accounts | `GET/POST /accounts`, `PUT/DELETE /accounts/{id}` |
+| Scheduled payments | `GET/POST /payments`, `PUT/DELETE /payments/{id}` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |
 | Insights | `GET /insights/overview` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |

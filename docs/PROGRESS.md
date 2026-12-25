@@ -12,6 +12,7 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | M6 Goals and house planner | Done |
 | M7 AI explanations | Done (checked against a local stand-in, not the live API) |
 | M8 Polish, security, docs | Done |
+| Accounts, scheduled payments, light and dark themes | Done, added after the review rounds |
 | Review rounds | See [REVIEW.md](REVIEW.md) |
 
 ## Checks

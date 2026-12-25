@@ -10,6 +10,10 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 |---|---|---|
 | ![Answer: not yet, with the date it becomes affordable](docs/screenshots/afford-desktop.png) | ![House planner: cash and income gaps](docs/screenshots/house-desktop.png) | ![Affordability answer on a phone](docs/screenshots/afford-phone.png) |
 
+| Accounts and coming bills | Dark mode |
+|---|---|
+| ![Accounts: what you have, what you owe and scheduled payments](docs/screenshots/accounts-desktop.png) | ![The overview in dark mode](docs/screenshots/overview-dark-desktop.png) |
+
 > Affordly gives general information, not financial advice.
 
 ## What it does
@@ -18,9 +22,12 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 2. **Spending** by category, repeating charges, and changes from last month. Correct a category once and it is remembered.
 3. **Budget** built from your real spending and your pay, with targets you can change.
 4. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
-5. **Goals** with progress, the monthly amount needed, and a projected date.
-6. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
-7. **Tips** from your own numbers.
+5. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
+6. **Goals** with progress, the monthly amount needed, and a projected date.
+7. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
+8. **Tips** from your own numbers.
+
+It has light and dark themes, and follows your device until you pick one.
 
 An optional AI helper can reword an explanation or suggest categories for unknown shops. Everything works without it.
 
@@ -124,6 +131,8 @@ Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it t
 - **The live Anthropic API was never called while building this.** The client is tested against a local stand-in, so try it with your own key before relying on it.
 - **Mortgage rules were checked through search excerpts of official pages**, because the build environment could not open those sites. Two rules are marked "not confirmed" in the app: the premium for loans over 25 years, and provincial tax on mortgage insurance.
 - The house planner uses a flat 4% for closing costs. It does not work out land transfer tax, GST/HST on new homes or first-time buyer credits.
+- Account balances are typed in by hand, and imports do not change them. Savings are shown as they are, with no interest or TFSA room worked out.
+- A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
 - CSV only. There are no PDF statements and no bank connections.
 - One pay amount per person, one-time purchases only, and Canadian dollars only.
 - If a file ends partway through a day, and the next export lists that day's identical purchases in full, matching relies on how many times the row appears. Two banks' files for one account can also describe the same purchase differently, which imports it twice.
