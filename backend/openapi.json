@@ -298,6 +298,76 @@
         ]
       }
     },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Read Profile",
+        "operationId": "read_profile_api_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "profile"
+        ],
+        "summary": "Update Profile",
+        "operationId": "update_profile_api_profile_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/imports/preview": {
       "post": {
         "tags": [
@@ -642,6 +712,118 @@
           }
         }
       }
+    },
+    "/api/budget": {
+      "get": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Read Budget",
+        "operationId": "read_budget_api_budget_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/budget/targets/{category}": {
+      "put": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Update Target",
+        "operationId": "update_target_api_budget_targets__category__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Category"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "budget"
+        ],
+        "summary": "Remove Target",
+        "operationId": "remove_target_api_budget_targets__category__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Category"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -736,6 +918,142 @@
         ],
         "title": "Body_auth_session_login_api_auth_login_post"
       },
+      "BudgetLineRead": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "typical_cents": {
+            "type": "integer",
+            "title": "Typical Cents"
+          },
+          "suggested_cents": {
+            "type": "integer",
+            "title": "Suggested Cents"
+          },
+          "target_cents": {
+            "type": "integer",
+            "title": "Target Cents"
+          },
+          "is_custom": {
+            "type": "boolean",
+            "title": "Is Custom"
+          },
+          "spent_cents": {
+            "type": "integer",
+            "title": "Spent Cents"
+          },
+          "left_cents": {
+            "type": "integer",
+            "title": "Left Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "typical_cents",
+          "suggested_cents",
+          "target_cents",
+          "is_custom",
+          "spent_cents",
+          "left_cents"
+        ],
+        "title": "BudgetLineRead"
+      },
+      "BudgetRead": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "through_day": {
+            "type": "integer",
+            "title": "Through Day"
+          },
+          "typical_months_used": {
+            "type": "integer",
+            "title": "Typical Months Used"
+          },
+          "income_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Cents"
+          },
+          "saving_cents": {
+            "type": "integer",
+            "title": "Saving Cents"
+          },
+          "is_trimmed": {
+            "type": "boolean",
+            "title": "Is Trimmed"
+          },
+          "total_target_cents": {
+            "type": "integer",
+            "title": "Total Target Cents"
+          },
+          "total_spent_cents": {
+            "type": "integer",
+            "title": "Total Spent Cents"
+          },
+          "left_over_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Over Cents"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetLineRead"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "through_day",
+          "typical_months_used",
+          "income_cents",
+          "saving_cents",
+          "is_trimmed",
+          "total_target_cents",
+          "total_spent_cents",
+          "left_over_cents",
+          "lines"
+        ],
+        "title": "BudgetRead"
+      },
+      "BudgetResponse": {
+        "properties": {
+          "budget": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "budget"
+        ],
+        "title": "BudgetResponse"
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -821,6 +1139,11 @@
           "updated"
         ],
         "title": "CategoryUpdated"
+      },
+      "Cents": {
+        "type": "integer",
+        "maximum": 10000000000.0,
+        "minimum": 0.0
       },
       "ColumnIndex": {
         "type": "integer",
@@ -1191,6 +1514,21 @@
         ],
         "title": "OverviewResponse"
       },
+      "PayFrequency": {
+        "type": "string",
+        "enum": [
+          "weekly",
+          "biweekly",
+          "semimonthly",
+          "monthly"
+        ],
+        "title": "PayFrequency"
+      },
+      "PositiveCents": {
+        "type": "integer",
+        "maximum": 10000000000.0,
+        "exclusiveMinimum": 0.0
+      },
       "Preview": {
         "properties": {
           "columns": {
@@ -1313,6 +1651,159 @@
         ],
         "title": "PreviewRequest"
       },
+      "ProfileRead": {
+        "properties": {
+          "pay_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pay Cents"
+          },
+          "pay_frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_pay_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Pay Date"
+          },
+          "cash_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Cents"
+          },
+          "cash_updated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Updated On"
+          },
+          "cushion_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cushion Cents"
+          },
+          "monthly_income_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Income Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pay_cents",
+          "pay_frequency",
+          "next_pay_date",
+          "cash_cents",
+          "cash_updated_on",
+          "cushion_cents"
+        ],
+        "title": "ProfileRead"
+      },
+      "ProfileUpdate": {
+        "properties": {
+          "pay_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PositiveCents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pay_frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_pay_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecentDate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cash_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cushion_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "ProfileUpdate",
+        "description": "Only the fields that are sent are changed. Null clears a field."
+      },
+      "RecentDate": {
+        "type": "string",
+        "format": "date"
+      },
       "RecurringRead": {
         "properties": {
           "merchant": {
@@ -1386,6 +1877,18 @@
         "type": "string",
         "maxLength": 2000000,
         "minLength": 1
+      },
+      "TargetUpdate": {
+        "properties": {
+          "target_cents": {
+            "$ref": "#/components/schemas/Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target_cents"
+        ],
+        "title": "TargetUpdate"
       },
       "TimeZone": {
         "type": "string"

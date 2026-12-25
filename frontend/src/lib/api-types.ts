@@ -107,6 +107,24 @@ export interface paths {
         patch: operations["update_me_api_me_patch"];
         trace?: never;
     };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Profile */
+        get: operations["read_profile_api_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Profile */
+        patch: operations["update_profile_api_profile_patch"];
+        trace?: never;
+    };
     "/api/imports/preview": {
         parameters: {
             query?: never;
@@ -209,6 +227,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/budget": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Budget */
+        get: operations["read_budget_api_budget_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/budget/targets/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Target */
+        put: operations["update_target_api_budget_targets__category__put"];
+        post?: never;
+        /** Remove Target */
+        delete: operations["remove_target_api_budget_targets__category__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -250,6 +303,49 @@ export interface components {
              */
             client_secret?: string | null;
         };
+        /** BudgetLineRead */
+        BudgetLineRead: {
+            category: components["schemas"]["Category"];
+            /** Typical Cents */
+            typical_cents: number;
+            /** Suggested Cents */
+            suggested_cents: number;
+            /** Target Cents */
+            target_cents: number;
+            /** Is Custom */
+            is_custom: boolean;
+            /** Spent Cents */
+            spent_cents: number;
+            /** Left Cents */
+            left_cents: number;
+        };
+        /** BudgetRead */
+        BudgetRead: {
+            /** Month */
+            month: string;
+            /** Through Day */
+            through_day: number;
+            /** Typical Months Used */
+            typical_months_used: number;
+            /** Income Cents */
+            income_cents: number | null;
+            /** Saving Cents */
+            saving_cents: number;
+            /** Is Trimmed */
+            is_trimmed: boolean;
+            /** Total Target Cents */
+            total_target_cents: number;
+            /** Total Spent Cents */
+            total_spent_cents: number;
+            /** Left Over Cents */
+            left_over_cents: number | null;
+            /** Lines */
+            lines: components["schemas"]["BudgetLineRead"][];
+        };
+        /** BudgetResponse */
+        BudgetResponse: {
+            budget: components["schemas"]["BudgetRead"] | null;
+        };
         /**
          * Category
          * @enum {string}
@@ -279,6 +375,7 @@ export interface components {
             /** Updated */
             updated: number;
         };
+        Cents: number;
         ColumnIndex: number;
         /** ComparisonRead */
         ComparisonRead: {
@@ -406,6 +503,12 @@ export interface components {
         OverviewResponse: {
             insights: components["schemas"]["Insights"] | null;
         };
+        /**
+         * PayFrequency
+         * @enum {string}
+         */
+        PayFrequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+        PositiveCents: number;
         /** Preview */
         Preview: {
             /** Columns */
@@ -435,6 +538,35 @@ export interface components {
         PreviewRequest: {
             content: components["schemas"]["StatementText"];
         };
+        /** ProfileRead */
+        ProfileRead: {
+            /** Pay Cents */
+            pay_cents: number | null;
+            pay_frequency: components["schemas"]["PayFrequency"] | null;
+            /** Next Pay Date */
+            next_pay_date: string | null;
+            /** Cash Cents */
+            cash_cents: number | null;
+            /** Cash Updated On */
+            cash_updated_on: string | null;
+            /** Cushion Cents */
+            cushion_cents: number | null;
+            /** Monthly Income Cents */
+            monthly_income_cents?: number | null;
+        };
+        /**
+         * ProfileUpdate
+         * @description Only the fields that are sent are changed. Null clears a field.
+         */
+        ProfileUpdate: {
+            pay_cents?: components["schemas"]["PositiveCents"] | null;
+            pay_frequency?: components["schemas"]["PayFrequency"] | null;
+            next_pay_date?: components["schemas"]["RecentDate"] | null;
+            cash_cents?: components["schemas"]["Cents"] | null;
+            cushion_cents?: components["schemas"]["Cents"] | null;
+        };
+        /** Format: date */
+        RecentDate: string;
         /** RecurringRead */
         RecurringRead: {
             /** Merchant */
@@ -468,6 +600,10 @@ export interface components {
          */
         Rhythm: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
         StatementText: string;
+        /** TargetUpdate */
+        TargetUpdate: {
+            target_cents: components["schemas"]["Cents"];
+        };
         TimeZone: string;
         /** TransactionList */
         TransactionList: {
@@ -806,6 +942,59 @@ export interface operations {
             };
         };
     };
+    read_profile_api_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+        };
+    };
+    update_profile_api_profile_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     preview_import_api_imports_preview_post: {
         parameters: {
             query?: never;
@@ -981,6 +1170,88 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OverviewResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_budget_api_budget_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetResponse"];
+                };
+            };
+        };
+    };
+    update_target_api_budget_targets__category__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: components["schemas"]["Category"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_target_api_budget_targets__category__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: components["schemas"]["Category"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

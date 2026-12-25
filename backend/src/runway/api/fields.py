@@ -1,5 +1,6 @@
 """Field types shared by several endpoints."""
 
+from datetime import date
 from typing import Annotated
 from zoneinfo import available_timezones
 
@@ -27,3 +28,4 @@ type TimeZone = Annotated[str, AfterValidator(_known_time_zone)]
 type MonthText = Annotated[str, AfterValidator(_month)]
 type Cents = Annotated[int, Field(ge=0, le=MAX_AMOUNT_CENTS)]
 type PositiveCents = Annotated[int, Field(gt=0, le=MAX_AMOUNT_CENTS)]
+type RecentDate = Annotated[date, Field(ge=date(2000, 1, 1), le=date(2100, 1, 1))]

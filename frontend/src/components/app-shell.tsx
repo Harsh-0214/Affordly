@@ -12,6 +12,7 @@ import { LoadFailed, Loading } from "./ui/feedback";
 const MAIN_LINKS = [
   { href: "/overview", label: "Overview" },
   { href: "/spending", label: "Spending" },
+  { href: "/budget", label: "Budget" },
 ];
 const MORE_LINKS = [{ href: "/import", label: "Import a statement" }];
 

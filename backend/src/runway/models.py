@@ -66,7 +66,16 @@ class Profile(Base):
     pay_frequency: Mapped[PayFrequency | None] = mapped_column(String(16))
     next_pay_date: Mapped[date | None]
     cash_cents: Mapped[int | None] = mapped_column(BigInteger)
+    cash_updated_on: Mapped[date | None]
     cushion_cents: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class BudgetTarget(Base):
+    __tablename__ = "budget_target"
+
+    user_id: Mapped[uuid.UUID] = owner(primary_key=True)
+    category: Mapped[Category] = mapped_column(String(24), primary_key=True)
+    target_cents: Mapped[int] = cents()
 
 
 class Account(Base):

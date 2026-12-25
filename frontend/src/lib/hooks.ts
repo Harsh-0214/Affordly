@@ -1,5 +1,6 @@
+import { useState } from "react";
 import useSWR, { type SWRResponse, useSWRConfig } from "swr";
-import { api, type ApiError } from "./api";
+import { api, type ApiError, messageFrom } from "./api";
 
 export function useApi<T>(path: string | null): SWRResponse<T, ApiError> {
   return useSWR<T, ApiError>(path, (key: string) => api<T>(key), {
@@ -19,4 +20,27 @@ export function useRefresh(): () => Promise<unknown> {
 export function useForget(): () => Promise<unknown> {
   const { mutate } = useSWRConfig();
   return () => mutate(() => true, undefined, { revalidate: false });
+}
+
+/** Run a change, refresh the numbers, and keep the busy and error states for the form. */
+export function useAction() {
+  const refresh = useRefresh();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function run(change: () => Promise<unknown>): Promise<boolean> {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await change();
+      await refresh();
+      return true;
+    } catch (caught) {
+      setError(messageFrom(caught));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { run, busy, error };
 }

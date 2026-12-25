@@ -27,7 +27,8 @@ async def create_demo_user(
     session.add(user)
     await session.flush()
 
-    demo = build_demo(today_in(time_zone, now))
+    today = today_in(time_zone, now)
+    demo = build_demo(today)
     for name, kind, rows in (
         ("Everyday chequing", "chequing", demo.chequing),
         ("Visa card", "credit_card", demo.card),
@@ -41,6 +42,7 @@ async def create_demo_user(
             pay_frequency=PayFrequency.BIWEEKLY,
             next_pay_date=demo.next_pay_date,
             cash_cents=386_000,
+            cash_updated_on=today,
             cushion_cents=150_000,
         )
     )
