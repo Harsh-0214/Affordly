@@ -7,8 +7,8 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | M1 Setup, auth, demo, CI | Done |
 | M2 Import and categories | Done |
 | M3 Dashboard and recurring charges | Done |
-| M4 Budget | Next |
-| M5 Can I afford this? | |
+| M4 Budget | Done |
+| M5 Can I afford this? | Next |
 | M6 Goals and house planner | |
 | M7 AI explanations | |
 | M8 Polish, security, docs | |

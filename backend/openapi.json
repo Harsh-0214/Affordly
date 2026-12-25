@@ -2088,13 +2088,6 @@
         ],
         "title": "ValidationError"
       }
-    },
-    "securitySchemes": {
-      "APIKeyCookie": {
-        "type": "apiKey",
-        "in": "cookie",
-        "name": "runway_session"
-      }
     }
   }
 }

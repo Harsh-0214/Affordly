@@ -58,7 +58,7 @@ No queue, cache server or extra service is needed.
 |---|---|
 | `user` | id, email, hashed_password, is_demo, expires_at, time_zone, ai_enabled |
 | `access_token` | token digest, user_id, created_at |
-| `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cushion_cents |
+| `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cash_updated_on, cushion_cents |
 | `account` | id, user_id, name, kind |
 | `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint |
 | `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
@@ -78,7 +78,7 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 |---|---|
 | Session | `POST /auth/register`, `/auth/login`, `/auth/logout`, `/demo` |
 | Me | `GET/PATCH/DELETE /me`, `GET /me/export`, `GET /me/export/transactions.csv` |
-| Profile | `GET/PUT /profile` |
+| Profile | `GET/PATCH /profile` |
 | Import | `POST /imports/preview`, `POST /imports` |
 | Accounts | `GET /accounts` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/categorize-with-ai` |
