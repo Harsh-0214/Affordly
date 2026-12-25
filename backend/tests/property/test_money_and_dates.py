@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from hypothesis import given
 from hypothesis import strategies as st
 
+from runway.domain.export import safe_cell
 from runway.domain.money import MAX_CENTS, ceil_div, decimal_text, format_cents, parse_amount
 from runway.domain.periods import (
     Month,
@@ -13,7 +14,7 @@ from runway.domain.periods import (
     next_pay_on_or_after,
     whole_months_between,
 )
-from runway.domain.statements import StatementRow, clean_description, fingerprints, safe_csv_cell
+from runway.domain.statements import StatementRow, clean_description, fingerprints
 
 cents = st.integers(-MAX_CENTS, MAX_CENTS)
 days = st.dates(date(1995, 1, 1), date(2100, 1, 1))
@@ -97,4 +98,4 @@ def test_cleaned_text_is_short_single_line_and_never_shows_long_numbers(text: st
 
 @given(st.text())
 def test_exported_cells_cannot_start_a_formula(text: str) -> None:
-    assert safe_csv_cell(text)[:1] not in {"=", "+", "-", "@", "\t", "\r"}
+    assert safe_cell(text)[:1] not in {"=", "+", "-", "@", "\t", "\r"}

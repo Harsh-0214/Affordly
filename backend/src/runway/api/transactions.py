@@ -6,6 +6,8 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from runway.ai.assistant import AssistantFailed
+from runway.api.assistant import AllowedAssistant
 from runway.api.fields import MonthText, ShortName
 from runway.auth import CurrentUser, Session
 from runway.domain.categories import Category, CategorySource
@@ -24,6 +26,7 @@ from runway.domain.statements import (
 from runway.errors import AppError
 from runway.rate_limit import limit_by_ip
 from runway.services import ledger
+from runway.services.assistant import sort_merchants, unsorted_merchants
 
 router = APIRouter()
 
@@ -205,6 +208,25 @@ async def list_transactions(
     return TransactionList(
         items=[TransactionRead.model_validate(item) for item in page.items], total=page.total
     )
+
+
+@router.post("/transactions/sort-with-ai", tags=["transactions"])
+async def sort_with_ai(
+    user: CurrentUser, session: Session, assistant: AllowedAssistant
+) -> CategoryUpdated:
+    """Sends only merchant names the rules did not recognise."""
+    merchants = await unsorted_merchants(session, user.id)
+    await session.commit()
+    if not merchants:
+        return CategoryUpdated(updated=0)
+    try:
+        updated = await sort_merchants(session, user.id, assistant, merchants)
+    except AssistantFailed as exc:
+        raise AppError(
+            502, "ai_failed", "The AI helper did not answer. Try again, or sort them yourself."
+        ) from exc
+    await session.commit()
+    return CategoryUpdated(updated=updated)
 
 
 @router.patch("/transactions/{transaction_id}/category", tags=["transactions"])

@@ -298,6 +298,137 @@
         ]
       }
     },
+    "/api/me/password": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Change Password",
+        "description": "Signs out every other device, in case the old password was known to someone else.",
+        "operationId": "change_password_api_me_password_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/me/export": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export All",
+        "operationId": "export_all_api_me_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Export All Api Me Export Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/me/export/transactions": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Export Csv",
+        "operationId": "export_csv_api_me_export_transactions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/me/delete": {
+      "post": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Delete Me",
+        "operationId": "delete_me_api_me_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/profile": {
       "get": {
         "tags": [
@@ -600,6 +731,33 @@
             }
           }
         }
+      }
+    },
+    "/api/transactions/sort-with-ai": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Sort With Ai",
+        "description": "Sends only merchant names the rules did not recognise.",
+        "operationId": "sort_with_ai_api_transactions_sort_with_ai_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryUpdated"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/transactions/{transaction_id}/category": {
@@ -1031,6 +1189,53 @@
         }
       }
     },
+    "/api/affordability/explain": {
+      "post": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Explain Answer",
+        "description": "The item's name is never sent to the AI, only the computed facts.",
+        "operationId": "explain_answer_api_affordability_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Question"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiExplanationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/affordability": {
       "post": {
         "tags": [
@@ -1164,6 +1369,32 @@
         ]
       }
     },
+    "/api/house/explain": {
+      "post": {
+        "tags": [
+          "house"
+        ],
+        "summary": "Explain Plan",
+        "operationId": "explain_plan_api_house_explain_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiExplanationRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/house/rules": {
       "get": {
         "tags": [
@@ -1244,6 +1475,23 @@
             "needs_price": "#/components/schemas/NeedsPrice"
           }
         }
+      },
+      "AiExplanationRead": {
+        "properties": {
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          },
+          "by_ai": {
+            "type": "boolean",
+            "title": "By Ai"
+          }
+        },
+        "type": "object",
+        "required": [
+          "explanation",
+          "by_ai"
+        ],
+        "title": "AiExplanationRead"
       },
       "AnswerRead": {
         "properties": {
@@ -1703,6 +1951,22 @@
           "label"
         ],
         "title": "DateFormatOption"
+      },
+      "DeleteRequest": {
+        "properties": {
+          "password": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Password"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "DeleteRequest"
       },
       "DemoRequest": {
         "properties": {
@@ -2508,13 +2772,23 @@
           "time_zone": {
             "type": "string",
             "title": "Time Zone"
+          },
+          "ai_available": {
+            "type": "boolean",
+            "title": "Ai Available"
+          },
+          "ai_enabled": {
+            "type": "boolean",
+            "title": "Ai Enabled"
           }
         },
         "type": "object",
         "required": [
           "email",
           "is_demo",
-          "time_zone"
+          "time_zone",
+          "ai_available",
+          "ai_enabled"
         ],
         "title": "Me"
       },
@@ -2529,6 +2803,17 @@
                 "type": "null"
               }
             ]
+          },
+          "ai_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Enabled"
           }
         },
         "type": "object",
@@ -2647,6 +2932,26 @@
           "insights"
         ],
         "title": "OverviewResponse"
+      },
+      "Password": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "PasswordChange": {
+        "properties": {
+          "current_password": {
+            "$ref": "#/components/schemas/Password"
+          },
+          "new_password": {
+            "$ref": "#/components/schemas/Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChange"
       },
       "PayFrequency": {
         "type": "string",

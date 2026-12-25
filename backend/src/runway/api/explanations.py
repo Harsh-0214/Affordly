@@ -27,6 +27,12 @@ class ExplanationRead(BaseModel):
     facts: list[FactRead]
 
 
+class AiExplanationRead(BaseModel):
+    explanation: ExplanationRead
+    by_ai: bool
+    """False when the AI failed and the built-in wording is shown instead."""
+
+
 def explanation_read(segments: Sequence[Segment], facts: Sequence[Fact]) -> ExplanationRead:
     used = {segment.fact for segment in segments}
     return ExplanationRead(

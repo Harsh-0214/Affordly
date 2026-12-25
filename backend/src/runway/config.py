@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ai_mode: Literal["anthropic", "fake"] = "anthropic"
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str | None = None
+    ai_daily_limit: int = 500
 
     @model_validator(mode="after")
     def production_must_be_locked_down(self) -> "Settings":

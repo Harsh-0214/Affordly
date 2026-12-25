@@ -1,0 +1,117 @@
+import csv
+import io
+import json
+
+from httpx import AsyncClient
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from runway.models import Base
+from runway.services.account import EXPORTED
+from tests.integration.conftest import PASSWORD, NewClient, SignUp
+from tests.integration.test_house import PLAN
+from tests.integration.test_imports import request
+
+STATEMENT = """Date,Description,Amount
+2026-03-01,"=HYPERLINK(""http://evil"")",-20.00
+2026-03-02,TIM HORTONS,-4.50
+"""
+
+
+async def fill(client: AsyncClient) -> None:
+    await client.post("/api/imports", json=request(STATEMENT))
+    item = (await client.get("/api/transactions")).json()["items"][0]
+    await client.patch(f"/api/transactions/{item['id']}/category", json={"category": "giving"})
+    await client.patch("/api/profile", json={"cash_cents": 5_000})
+    await client.put("/api/budget/targets/dining", json={"target_cents": 100})
+    goal = {"name": "Trip", "target_cents": 100, "saved_cents": 0, "monthly_cents": 0}
+    await client.post("/api/goals", json=goal)
+    await client.put("/api/house", json=PLAN)
+
+
+async def test_export_holds_everything_and_only_your_own(
+    alice: AsyncClient, bob: AsyncClient
+) -> None:
+    await fill(alice)
+    exported = await alice.get("/api/me/export")
+    assert "attachment" in exported.headers["content-disposition"]
+    data = exported.json()
+    assert data["account"]["email"] == "alice@example.com"
+    for name in EXPORTED:
+        assert data[name], f"{name} is missing"
+    assert "password" not in json.dumps(data)
+
+    theirs = (await bob.get("/api/me/export")).json()
+    assert all(theirs[name] == [] for name in EXPORTED)
+    assert (await bob.get("/api/me/export/transactions")).text.count("\n") == 1
+
+
+def test_every_table_with_personal_data_is_exported() -> None:
+    owned = {t.name for t in Base.metadata.sorted_tables if "user_id" in t.columns}
+    assert owned - {"access_token"} == {model.__tablename__ for model in EXPORTED.values()}
+
+
+async def test_exported_transactions_cannot_run_formulas(alice: AsyncClient) -> None:
+    await fill(alice)
+    response = await alice.get("/api/me/export/transactions")
+    rows = list(csv.reader(io.StringIO(response.text)))
+    assert rows[0] == ["Date", "Account", "Description", "Amount", "Category"]
+    assert rows[1][2].startswith("'=")
+    assert rows[1][3] == "-20.00"
+
+
+async def test_deleting_an_account_removes_every_row(alice: AsyncClient, db: AsyncSession) -> None:
+    await fill(alice)
+    wrong = await alice.post("/api/me/delete", json={"password": "not it"})
+    assert wrong.status_code == 422
+    assert "password" in wrong.json()["error"]["fields"]
+    assert (await alice.post("/api/me/delete", json={})).status_code == 422
+    assert (await alice.post("/api/me/delete", json={"password": PASSWORD})).status_code == 204
+    assert (await alice.get("/api/me")).status_code == 401
+    for table in Base.metadata.sorted_tables:
+        assert await db.scalar(select(func.count()).select_from(table)) == 0, table.name
+
+
+async def test_deleting_one_account_leaves_others_alone(
+    alice: AsyncClient, bob: AsyncClient
+) -> None:
+    await fill(bob)
+    before = (await bob.get("/api/me/export")).json()
+    await alice.post("/api/me/delete", json={"password": PASSWORD})
+    assert (await bob.get("/api/me/export")).json() == before
+
+
+async def test_the_demo_can_be_deleted_without_a_password(client: AsyncClient) -> None:
+    await client.post("/api/demo", json={})
+    refused = await client.post(
+        "/api/me/password", json={"current_password": "x", "new_password": "a long password"}
+    )
+    assert refused.status_code == 409
+    assert (await client.post("/api/me/delete", json={})).status_code == 204
+    assert (await client.get("/api/me")).status_code == 401
+
+
+async def test_changing_a_password_signs_out_other_devices(
+    sign_up: SignUp, new_client: NewClient
+) -> None:
+    first = await sign_up("carol@example.com")
+    second = new_client()
+    login = {"username": "carol@example.com", "password": PASSWORD}
+    assert (await second.post("/api/auth/login", data=login)).status_code == 204
+
+    async def change(current: str, new: str) -> tuple[int, dict[str, str]]:
+        response = await first.post(
+            "/api/me/password", json={"current_password": current, "new_password": new}
+        )
+        fields = {} if response.status_code == 204 else response.json()["error"]["fields"]
+        return response.status_code, fields
+
+    status, fields = await change("wrong", "another good password")
+    assert (status, set(fields)) == (422, {"current_password"})
+    status, fields = await change(PASSWORD, "short")
+    assert (status, set(fields)) == (422, {"new_password"})
+    assert await change(PASSWORD, "another good password") == (204, {})
+
+    assert (await first.get("/api/me")).status_code == 200
+    assert (await second.get("/api/me")).status_code == 401
+    assert (await second.post("/api/auth/login", data=login)).status_code == 400

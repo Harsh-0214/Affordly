@@ -112,6 +112,14 @@ class HouseResult:
     income_levers: list[Lever]
 
     @property
+    def verdict(self) -> str:
+        if self.cash_gap_cents and self.income_gap_cents:
+            return "cash_and_income_short"
+        if self.cash_gap_cents:
+            return "cash_short"
+        return "income_short" if self.income_gap_cents else "within_reach"
+
+    @property
     def affordable_price_cents(self) -> int:
         return min(self.price_by_income_cents, self.price_by_savings_cents)
 

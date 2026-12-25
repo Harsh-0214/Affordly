@@ -4,13 +4,17 @@ from typing import Annotated, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from runway.api.explanations import ExplanationRead, explanation_read
+from runway.ai.assistant import Topic
+from runway.api.assistant import AllowedAssistant
+from runway.api.explanations import AiExplanationRead, ExplanationRead, explanation_read
 from runway.api.fields import PositiveCents, ShortName
 from runway.auth import CurrentUser, Session
 from runway.domain.affordability import Reason, Verdict, find_price
 from runway.domain.affordability_text import affordability_facts, affordability_text
 from runway.domain.facts import to_segments
+from runway.errors import AppError
 from runway.services.affordability import Assessment, Missing, assess, missing_details
+from runway.services.assistant import explain
 from runway.services.snapshot import Snapshot, load_snapshot, today_for
 
 router = APIRouter(prefix="/affordability", tags=["affordability"])
@@ -108,6 +112,27 @@ def _to_answer(item: str, snapshot: Snapshot, assessment: Assessment) -> AnswerR
             goal_saving_cents=answer.goal_saving_cents,
             monthly_free_cents=answer.monthly_free_cents,
         ),
+    )
+
+
+@router.post("/explain")
+async def explain_answer(
+    body: Question, user: CurrentUser, session: Session, assistant: AllowedAssistant
+) -> AiExplanationRead:
+    """The item's name is never sent to the AI, only the computed facts."""
+    price = body.price_cents or find_price(body.item)
+    snapshot = await load_snapshot(session, user.id, today_for(user))
+    assessment = assess(snapshot, price) if price else None
+    if assessment is None:
+        raise AppError(422, "no_answer_yet", "Ask the question first, then we can explain it.")
+    await session.commit()
+    answer = assessment.answer
+    facts = affordability_facts(answer, assessment.money)
+    wording = await explain(
+        assistant, Topic.AFFORDABILITY, answer.verdict, facts, affordability_text(answer)
+    )
+    return AiExplanationRead(
+        explanation=explanation_read(wording.segments, facts), by_ai=wording.by_ai
     )
 
 

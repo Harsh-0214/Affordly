@@ -4,7 +4,9 @@ from typing import Annotated, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-from runway.api.explanations import ExplanationRead, explanation_read
+from runway.ai.assistant import Topic
+from runway.api.assistant import AllowedAssistant
+from runway.api.explanations import AiExplanationRead, ExplanationRead, explanation_read
 from runway.api.fields import Cents
 from runway.auth import CurrentUser, Session
 from runway.domain.facts import to_segments
@@ -18,6 +20,8 @@ from runway.domain.house import (
 )
 from runway.domain.house_text import house_facts, house_text
 from runway.domain.mortgage_rules import RULES
+from runway.errors import not_found
+from runway.services.assistant import explain
 from runway.services.house import load_house_plan, remove_house_plan, save_house_plan
 from runway.services.snapshot import today_for
 
@@ -165,6 +169,22 @@ async def update_house(body: HousePlanFields, user: CurrentUser, session: Sessio
 async def delete_house(user: CurrentUser, session: Session) -> None:
     await remove_house_plan(session, user.id)
     await session.commit()
+
+
+@router.post("/explain")
+async def explain_plan(
+    user: CurrentUser, session: Session, assistant: AllowedAssistant
+) -> AiExplanationRead:
+    plan = await load_house_plan(session, user.id)
+    if plan is None:
+        raise not_found("house plan")
+    await session.commit()
+    result = plan_house(plan, today_for(user))
+    facts = house_facts(plan, result)
+    wording = await explain(assistant, Topic.HOUSE, result.verdict, facts, house_text(result))
+    return AiExplanationRead(
+        explanation=explanation_read(wording.segments, facts), by_ai=wording.by_ai
+    )
 
 
 @router.get("/rules")

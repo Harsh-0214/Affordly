@@ -22,11 +22,12 @@ STATUS_ERRORS = {
 
 
 class AppError(Exception):
-    def __init__(self, status: int, code: str, message: str) -> None:
+    def __init__(self, status: int, code: str, message: str, *, field: str | None = None) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.message = message
+        self.field = field
 
 
 def not_found(what: str) -> AppError:
@@ -44,7 +45,8 @@ def error_response(
 
 async def handle_app_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101
-    return error_response(exc.status, exc.code, exc.message)
+    fields = {exc.field: exc.message} if exc.field else None
+    return error_response(exc.status, exc.code, exc.message, fields)
 
 
 async def handle_http_error(_: Request, exc: Exception) -> JSONResponse:

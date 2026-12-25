@@ -334,9 +334,3 @@ def fingerprints(account_id: str, rows: Sequence[StatementRow]) -> list[str]:
         )
         result.append(hashlib.sha256(identity.encode()).hexdigest())
     return result
-
-
-def safe_csv_cell(text: str) -> str:
-    """Stop spreadsheets from running text as a formula."""
-    risky = text.startswith(("\t", "\r")) or text.lstrip().startswith(("=", "+", "-", "@"))
-    return f"'{text}" if risky else text
