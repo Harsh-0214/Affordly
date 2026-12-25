@@ -10,7 +10,7 @@ import pytest
 
 from affordly.ai.anthropic_assistant import AnthropicAssistant, SpendingChoice
 from affordly.ai.assistant import AssistantFailed, Draft, ExplainRequest, Topic
-from affordly.domain.categories import SPENDING, Category
+from affordly.domain.categories import NOT_SPENDING, Category
 from affordly.domain.facts import Fact, FactKind
 
 
@@ -132,4 +132,6 @@ async def test_an_unreachable_api_fails_cleanly(api: FakeApi) -> None:
 
 def test_the_schema_offers_every_spending_category() -> None:
     offered = set(get_args(SpendingChoice.__value__))
-    assert offered == {str(c) for c in SPENDING if c is not Category.UNCATEGORIZED} | {"unsure"}
+    assert offered == {str(c) for c in set(Category) - NOT_SPENDING - {Category.UNCATEGORIZED}} | {
+        "unsure"
+    }

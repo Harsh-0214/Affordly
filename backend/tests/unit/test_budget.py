@@ -2,10 +2,12 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from affordly.domain.budget import STEP_CENTS, build_budget, suggest_targets
-from affordly.domain.categories import ESSENTIAL, SPENDING, Category
+from affordly.domain.categories import ESSENTIAL, NOT_SPENDING, Category
 
 RENT, FOOD, FUN = Category.HOUSING, Category.DINING, Category.ENTERTAINMENT
-spending = st.dictionaries(st.sampled_from(SPENDING), st.integers(0, 1_000_000))
+spending = st.dictionaries(
+    st.sampled_from([c for c in Category if c not in NOT_SPENDING]), st.integers(0, 1_000_000)
+)
 
 
 def test_suggestions_round_typical_spending_up_to_five_dollars() -> None:

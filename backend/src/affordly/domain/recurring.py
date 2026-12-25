@@ -46,7 +46,7 @@ _VARIABLE_BILLS = frozenset({Category.UTILITIES, Category.HOUSING, Category.INSU
 @dataclass(frozen=True)
 class RecurringCharge:
     merchant: str
-    category: Category
+    category: str
     rhythm: Rhythm
     latest_cents: int
     monthly_cents: int
@@ -97,7 +97,7 @@ def _detect(merchant: str, charges: Sequence[Entry], as_of: date) -> RecurringCh
     if any(abs(amount - middle) * 100 > middle * allowed for amount in amounts):
         return None
 
-    next_expected = _next_date(latest.posted_on, rhythm)
+    next_expected = next_charge_date(latest.posted_on, rhythm)
     return RecurringCharge(
         merchant=merchant,
         category=latest.category,
@@ -116,7 +116,7 @@ def _per_month(cents: int, per_year: int) -> int:
     return round_cents(Decimal(cents) * per_year / 12)
 
 
-def _next_date(last: date, rhythm: Rhythm) -> date:
+def next_charge_date(last: date, rhythm: Rhythm) -> date:
     match rhythm:
         case Rhythm.WEEKLY:
             return last + timedelta(days=7)
@@ -155,5 +155,5 @@ def due_between(
             is_late = due <= data_through
             if due >= start or is_late:
                 total += charge.latest_cents
-            due = _next_date(due, charge.rhythm)
+            due = next_charge_date(due, charge.rhythm)
     return total

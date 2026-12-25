@@ -58,6 +58,11 @@ class PlannedPayment:
     set_aside_cents: int
     in_statements: bool
 
+    @property
+    def listed_as_charge(self) -> bool:
+        """The charge found in the statements stands for it, so it is not counted again."""
+        return self.in_statements and self.payment.frequency not in _MONTHS_TO_SAVE
+
 
 @dataclass(frozen=True)
 class PaymentPlan:

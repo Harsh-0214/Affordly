@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MONEY_GROUPS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
-import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/lib/categories";
-import { money, plural, readable, shortDate } from "@/lib/format";
+import { type OwnCategory, useCategories } from "@/lib/categories";
+import { money, monthAndYear, plural, readable, shortDate } from "@/lib/format";
 import { useAction, useApi, useRefresh } from "@/lib/hooks";
+import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
@@ -18,12 +19,16 @@ const PAGE_SIZE = 50;
 function TransactionRow({
   item,
   account,
+  own,
   onChange,
+  onAdd,
 }: {
   item: Schemas["TransactionRead"];
   /** Named only when there is more than one account to tell apart. */
   account?: string;
-  onChange: (category: Category) => void;
+  own: OwnCategory[];
+  onChange: (category: string) => void;
+  onAdd: () => void;
 }) {
   const name = readable(item.description);
   return (
@@ -47,18 +52,17 @@ function TransactionRow({
         <select
           aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
           value={item.category}
-          onChange={(event) => onChange(event.target.value as Category)}
+          onChange={({ target }) =>
+            target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
+          }
           className={`chevron min-h-11 w-full max-w-60 rounded-full border px-4 text-sm sm:order-3 sm:max-w-none ${
             item.category === "uncategorized"
               ? "border-accent bg-mint font-semibold"
               : "border-line-strong bg-surface"
           }`}
         >
-          {CATEGORIES.map((category) => (
-            <option key={category} value={category}>
-              {CATEGORY_LABELS[category]}
-            </option>
-          ))}
+          <option value={ADD_CATEGORY}>+ Add your own category</option>
+          <CategoryOptions own={own} />
         </select>
       </div>
     </li>
@@ -104,8 +108,13 @@ export function Transactions() {
   const router = useRouter();
   const params = useSearchParams();
   const refresh = useRefresh();
+  const { own, label } = useCategories();
+  const [adding, setAdding] = useState<Schemas["TransactionRead"]>();
+  const months =
+    useApi<Schemas["OverviewResponse"]>("/insights/overview").data?.insights?.months ?? [];
   const category = params.get("category") ?? "";
   const search = params.get("search") ?? "";
+  const month = params.get("month") ?? "";
   const accountId = params.get("account") ?? "";
   const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts ?? [];
   const page = Math.max(0, Number(params.get("page")) || 0);
@@ -113,10 +122,17 @@ export function Transactions() {
   const [notice, setNotice] = useState<string>();
   const [problem, setProblem] = useState<string>();
 
-  function show(next: { category?: string; account?: string; search?: string; page?: number }) {
+  function show(next: {
+    category?: string;
+    month?: string;
+    account?: string;
+    search?: string;
+    page?: number;
+  }) {
     const query = new URLSearchParams();
-    const wanted = { category, account: accountId, search, page: 0, ...next };
+    const wanted = { category, month, account: accountId, search, page: 0, ...next };
     if (wanted.category) query.set("category", wanted.category);
+    if (wanted.month) query.set("month", wanted.month);
     if (wanted.account) query.set("account", wanted.account);
     if (wanted.search) query.set("search", wanted.search);
     if (wanted.page) query.set("page", String(wanted.page));
@@ -134,11 +150,16 @@ export function Transactions() {
     offset: String(page * PAGE_SIZE),
   });
   if (category) query.set("category", category);
+  if (month) query.set("month", month);
   if (accountId) query.set("account_id", accountId);
   if (search) query.set("search", search);
   const { data, error, mutate } = useApi<Schemas["TransactionList"]>(`/transactions?${query}`);
 
-  async function setCategory(item: Schemas["TransactionRead"], chosen: Category) {
+  async function setCategory(
+    item: Schemas["TransactionRead"],
+    chosen: string,
+    name = label(chosen),
+  ) {
     setProblem(undefined);
     try {
       const { updated } = await api<Schemas["CategoryUpdated"]>(
@@ -148,7 +169,7 @@ export function Transactions() {
       );
       const others = updated > 1 ? `${plural(updated, "purchase")} from this merchant` : "It";
       setNotice(
-        `${others} now ${updated > 1 ? "count" : "counts"} as ${CATEGORY_LABELS[chosen]}. We will remember this next time.`,
+        `${others} now ${updated > 1 ? "count" : "counts"} as ${name}. We will remember this next time.`,
       );
       await refresh();
     } catch (caught) {
@@ -157,7 +178,7 @@ export function Transactions() {
     }
   }
 
-  const filtered = Boolean(category || search || accountId);
+  const filtered = Boolean(category || search || accountId || month);
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
   return (
@@ -165,7 +186,7 @@ export function Transactions() {
       <PageHeader title="Spending">
         Every purchase and deposit. A minus is money out. A green plus is money in.
       </PageHeader>
-      <div className="mb-6 grid max-w-4xl gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <TextField
           label="Search"
           type="search"
@@ -195,18 +216,36 @@ export function Transactions() {
           })}
         </SelectField>
         <SelectField
+          label="Month"
+          value={month}
+          onChange={(event) => show({ month: event.target.value })}
+        >
+          <option value="">All months</option>
+          {months.map((value) => (
+            <option key={value} value={value}>
+              {monthAndYear(value)}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
           label="Category"
           value={category}
           onChange={(event) => show({ category: event.target.value })}
         >
           <option value="">All categories</option>
-          {CATEGORIES.map((value) => (
-            <option key={value} value={value}>
-              {CATEGORY_LABELS[value]}
-            </option>
-          ))}
+          <CategoryOptions own={own} />
         </SelectField>
       </div>
+      {adding && (
+        <CategoryDialog
+          forWhat={readable(adding.description)}
+          close={() => setAdding(undefined)}
+          onSaved={async ({ key, name }) => {
+            await setCategory(adding, key, name);
+            setAdding(undefined);
+          }}
+        />
+      )}
       <div className="mb-4 empty:hidden">
         {notice && <SuccessNote>{notice}</SuccessNote>}
         {problem && <ErrorNote>{problem}</ErrorNote>}
@@ -218,14 +257,14 @@ export function Transactions() {
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
         <p className="rounded-md bg-surface p-6">
-          {category === "uncategorized" && !search && !accountId
+          {category === "uncategorized" && !search && !accountId && !month
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
           <Button
             look="quiet"
             onClick={() => {
               setDraft("");
-              show({ category: "", account: "", search: "" });
+              show({ category: "", month: "", account: "", search: "" });
             }}
           >
             Show everything
@@ -259,7 +298,9 @@ export function Transactions() {
                     ? accounts.find(({ id }) => id === item.account_id)?.name
                     : undefined
                 }
+                own={own}
                 onChange={(chosen) => setCategory(item, chosen)}
+                onAdd={() => setAdding(item)}
               />
             ))}
           </ul>

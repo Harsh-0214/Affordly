@@ -7,7 +7,6 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.budget import Budget, build_budget
-from affordly.domain.categories import Category
 from affordly.domain.periods import Month
 from affordly.domain.spending import spent_by_category
 from affordly.models import BudgetTarget
@@ -34,16 +33,17 @@ async def load_budget(
     budget = build_budget(
         typical=money.typical.by_category,
         spent=spent_by_category(money.entries, month.first, month.last),
-        custom={Category(target.category): target.target_cents for target in targets},
+        custom={target.category: target.target_cents for target in targets},
         income_cents=money.income_cents,
         saving_cents=money.goal_saving_cents,
         scheduled_cents=money.payment_plan.monthly_cents,
+        needs=money.needs,
     )
     return MonthlyBudget(budget, month, money.data_through.day, money.typical.months)
 
 
 async def set_target(
-    session: AsyncSession, user_id: uuid.UUID, category: Category, target_cents: int
+    session: AsyncSession, user_id: uuid.UUID, category: str, target_cents: int
 ) -> None:
     await session.execute(
         insert(BudgetTarget)
@@ -54,7 +54,7 @@ async def set_target(
     )
 
 
-async def reset_target(session: AsyncSession, user_id: uuid.UUID, category: Category) -> None:
+async def reset_target(session: AsyncSession, user_id: uuid.UUID, category: str) -> None:
     await session.execute(
         delete(BudgetTarget).where(
             BudgetTarget.user_id == user_id, BudgetTarget.category == category

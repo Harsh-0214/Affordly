@@ -45,7 +45,7 @@ export function SpendingChart({
   }
 
   return (
-    <figure className="mb-10 animate-fade [animation-delay:150ms]">
+    <figure className="animate-fade [animation-delay:150ms]">
       <figcaption className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
         <span className="flex items-center gap-2">
           <span aria-hidden className="h-1 w-4 rounded-full bg-accent" />

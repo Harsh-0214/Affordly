@@ -6,12 +6,16 @@ import type { Schemas } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 
+export function useAccounts() {
+  return useApi<Schemas["AccountList"]>("/accounts");
+}
+
 /** Everyday money, savings and debts, kept apart. */
 export function MoneyNow() {
-  const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts;
+  const accounts = useAccounts().data?.accounts;
   if (!accounts) return null;
   return (
-    <section aria-label="Your money today" className="mb-6">
+    <section aria-label="Your money today" className="mb-8">
       <ul className="grid gap-3 sm:grid-cols-3">
         {MONEY_GROUPS.map(({ id, title, kinds }) => {
           const known = accounts.filter(

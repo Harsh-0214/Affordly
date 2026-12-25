@@ -4,7 +4,7 @@ Affordly is a personal finance web app for everyday people in Canada. It turns b
 
 ## Scope
 
-In scope: CSV and PDF import, categories, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
+In scope: CSV and PDF import, built-in and own categories, spending worth cutting, coming bills, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
 
 Out of scope: bank connections, investments, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
 
@@ -20,6 +20,7 @@ Out of scope: bank connections, investments, tax advice, shared households, mult
 8. Money to spend is the total of accounts marked "I spend from this", less card balances. Without any, it is the single amount the person typed, which we ask for after card debt.
 9. A yearly or one-time bill is saved for over 12 months and a quarterly one over 3. Whatever those months will not cover by the due date is held back now.
 10. A scheduled payment with the same rhythm, an amount within 10% and a date within 5 days of a charge found in the statements is the same bill, and counts once.
+11. What counts as a waste is a rule of thumb (`domain/worth.py`). Needs are never called a waste, and the person's own opinion always wins. Usual spending at a shop is taken from up to the last 90 days.
 
 ## Architecture
 
@@ -65,12 +66,14 @@ No queue, cache server or extra service is needed.
 | `account` | id, user_id, name, kind, balance_cents, balance_updated_on, is_spendable |
 | `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint |
 | `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
+| `custom_category` | key, user_id, name, is_need |
+| `merchant_opinion` | user_id, merchant_key, opinion (keep or cut), decided_on, before_cents |
 | `budget_target` | user_id, category, target_cents |
 | `scheduled_payment` | id, user_id, name, amount_cents, frequency, first_date |
 | `goal` | id, user_id, name, target_cents, saved_cents, monthly_cents, deadline |
 | `house_plan` | user_id plus the planner inputs |
 
-Money is `BIGINT` cents. Negative means money out. Every table except `user` has a `user_id` with `ON DELETE CASCADE`. Raw CSV text is never stored.
+A `category` column holds a built-in name, or the key of a `custom_category` such as `own_1f2e…`. Removing one sorts its purchases again. Money is `BIGINT` cents. Negative means money out. Every table except `user` has a `user_id` with `ON DELETE CASCADE`. Raw CSV text is never stored.
 
 **Duplicates.** A row's fingerprint is a hash of account, date, amount, description and its occurrence number within the file. Two identical coffees on one day are both kept. Importing the same file again adds nothing.
 
@@ -87,7 +90,9 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Accounts | `GET/POST /accounts`, `PUT/DELETE /accounts/{id}` |
 | Scheduled payments | `GET/POST /payments`, `PUT/DELETE /payments/{id}` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |
-| Insights | `GET /insights/overview` |
+| Categories | `GET/POST /categories`, `PUT/DELETE /categories/{key}` |
+| Insights | `GET /insights/overview`, `GET /upcoming` |
+| Worth it | `GET /worth-it`, `PUT /worth-it/opinions` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
 | Affordability | `POST /affordability`, `POST /affordability/explain` |
 | Goals | `GET/POST /goals`, `PUT/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |

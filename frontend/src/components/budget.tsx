@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
-import { CATEGORY_LABELS } from "@/lib/categories";
+import { useCategories } from "@/lib/categories";
 import { money, moneyInputValue, monthName, parseMoney, plural } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
 import { FREQUENCY_LABELS, ProfileForm } from "./profile-form";
@@ -18,6 +18,7 @@ type Line = Schemas["BudgetLineRead"];
 
 function TargetForm({ line, close }: { line: Line; close: () => void }) {
   const { run, busy, error } = useAction();
+  const { label } = useCategories();
   const [problem, setProblem] = useState<string>();
   const path = `/budget/targets/${line.category}`;
 
@@ -38,7 +39,7 @@ function TargetForm({ line, close }: { line: Line; close: () => void }) {
   return (
     <form onSubmit={save} className="mt-3 max-w-md space-y-3">
       <MoneyField
-        label={`Monthly target for ${CATEGORY_LABELS[line.category].toLowerCase()}`}
+        label={`Monthly target for ${label(line.category).toLowerCase()}`}
         name="target"
         hint={`You usually spend ${money(line.typical_cents)}. We suggest ${money(line.suggested_cents, { round: true })}.`}
         defaultValue={moneyInputValue(line.target_cents)}
@@ -78,7 +79,7 @@ function BudgetRow({ line }: { line: Line }) {
       : line.spent_cents > 0
         ? 100
         : 0;
-  const label = CATEGORY_LABELS[line.category];
+  const label = useCategories().label(line.category);
   return (
     <li className="py-4">
       <div className="flex items-center justify-between gap-4">

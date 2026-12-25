@@ -17,10 +17,11 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categories import CategorySource
 from affordly.domain.house import Province
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency
+from affordly.domain.worth import Opinion
 
 
 class Base(DeclarativeBase):
@@ -77,7 +78,7 @@ class BudgetTarget(Base):
     __tablename__ = "budget_target"
 
     user_id: Mapped[uuid.UUID] = owner(primary_key=True)
-    category: Mapped[Category] = mapped_column(String(24), primary_key=True)
+    category: Mapped[str] = mapped_column(String(24), primary_key=True)
     target_cents: Mapped[int] = cents()
 
 
@@ -109,7 +110,7 @@ class Transaction(Base):
     description: Mapped[str] = mapped_column(String(200))
     merchant_key: Mapped[str] = mapped_column(String(80))
     amount_cents: Mapped[int] = cents()
-    category: Mapped[Category] = mapped_column(String(24))
+    category: Mapped[str] = mapped_column(String(24))
     category_source: Mapped[CategorySource] = mapped_column(String(8))
     fingerprint: Mapped[str] = mapped_column(String(64))
 
@@ -119,8 +120,30 @@ class MerchantRule(Base):
 
     user_id: Mapped[uuid.UUID] = owner(primary_key=True)
     merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
-    category: Mapped[Category] = mapped_column(String(24))
+    category: Mapped[str] = mapped_column(String(24))
     source: Mapped[CategorySource] = mapped_column(String(8))
+
+
+class CustomCategory(Base):
+    __tablename__ = "custom_category"
+    __table_args__ = (UniqueConstraint("user_id", "name"),)
+
+    key: Mapped[str] = mapped_column(String(24), primary_key=True)
+    user_id: Mapped[uuid.UUID] = owner()
+    name: Mapped[str] = mapped_column(String(60))
+    is_need: Mapped[bool]
+
+
+class MerchantOpinion(Base):
+    """Whether a person thinks a shop is worth it, and what it cost a month when they decided."""
+
+    __tablename__ = "merchant_opinion"
+
+    user_id: Mapped[uuid.UUID] = owner(primary_key=True)
+    merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    opinion: Mapped[Opinion] = mapped_column(String(8))
+    decided_on: Mapped[date]
+    before_cents: Mapped[int] = cents()
 
 
 class SavingsGoal(Base):

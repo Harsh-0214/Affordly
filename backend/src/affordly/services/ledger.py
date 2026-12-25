@@ -47,7 +47,7 @@ async def load_entries(session: AsyncSession, user_id: uuid.UUID) -> list[Entry]
         ).where(Transaction.user_id == user_id)
     )
     return [
-        Entry(str(account), day, merchant, amount, Category(category))
+        Entry(str(account), day, merchant, amount, category)
         for account, day, merchant, amount, category in rows
     ]
 
@@ -112,9 +112,9 @@ async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: 
 
 async def remembered_categories(
     session: AsyncSession, user_id: uuid.UUID
-) -> dict[str, tuple[Category, CategorySource]]:
+) -> dict[str, tuple[str, CategorySource]]:
     rules = await session.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id))
-    return {r.merchant_key: (Category(r.category), CategorySource(r.source)) for r in rules}
+    return {r.merchant_key: (r.category, CategorySource(r.source)) for r in rules}
 
 
 async def add_rows(
@@ -146,7 +146,7 @@ async def add_rows(
             }
         )
 
-    added: list[Category] = []
+    added: list[str] = []
     for start in range(0, len(values), INSERT_BATCH):
         inserted = await session.scalars(
             insert(Transaction)
@@ -167,7 +167,7 @@ async def list_transactions(
     user_id: uuid.UUID,
     *,
     month: Month | None = None,
-    category: Category | None = None,
+    category: str | None = None,
     account_id: uuid.UUID | None = None,
     search: str | None = None,
     limit: int = 50,
@@ -194,7 +194,7 @@ async def list_transactions(
 
 
 async def set_category(
-    session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID, category: Category
+    session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID, category: str
 ) -> int:
     """Change the category for a merchant everywhere, and remember it for later imports."""
     merchant = await session.scalar(
@@ -211,7 +211,7 @@ async def apply_rule(
     session: AsyncSession,
     user_id: uuid.UUID,
     merchant: str,
-    category: Category,
+    category: str,
     source: CategorySource,
 ) -> int:
     rule = insert(MerchantRule).values(

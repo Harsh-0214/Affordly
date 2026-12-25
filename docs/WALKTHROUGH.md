@@ -57,6 +57,7 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 |---|---|
 | Recognise another shop | `RULES` in `domain/categorize.py` |
 | Update a mortgage rule | `domain/mortgage_rules.json`, then `tests/unit/test_house.py` |
+| Change what counts as a waste | `domain/worth.py`, and the advice in `components/worth-it.tsx` |
 | Add a tip | `domain/tips.py` and `tests/unit/test_tips.py` |
 | Change the API | `api/`, then run `uv run python -m affordly.openapi` and `npm run types` |
 | Change a table | `models.py`, then `uv run alembic revision --autogenerate -m "what changed"` |

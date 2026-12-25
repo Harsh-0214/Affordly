@@ -4,9 +4,8 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
 from affordly.api.explanations import ExplanationRead, explanation_read
-from affordly.api.fields import MonthText
+from affordly.api.fields import AnyCategory, MonthText
 from affordly.auth import CurrentUser, Session
-from affordly.domain.categories import Category
 from affordly.domain.periods import Month
 from affordly.domain.recurring import Rhythm
 from affordly.domain.tips import TipKind
@@ -19,7 +18,7 @@ router = APIRouter(prefix="/insights", tags=["insights"])
 class CategoryChangeRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    category: Category
+    category: AnyCategory
     current_cents: int
     previous_cents: int
     change_cents: int
@@ -41,7 +40,7 @@ class RecurringRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     merchant: str
-    category: Category
+    category: AnyCategory
     rhythm: Rhythm
     latest_cents: int
     monthly_cents: int
@@ -57,6 +56,14 @@ class TipRead(BaseModel):
     explanation: ExplanationRead
 
 
+class MonthTotalsRead(BaseModel):
+    month: str
+    in_cents: int
+    out_cents: int
+    kept_cents: int
+    is_partial: bool
+
+
 class Insights(BaseModel):
     months: list[str]
     comparison: ComparisonRead
@@ -67,6 +74,7 @@ class Insights(BaseModel):
     unsorted_count: int
     data_through: date
     tips: list[TipRead]
+    history: list[MonthTotalsRead]
 
 
 class OverviewResponse(BaseModel):
@@ -97,6 +105,16 @@ def _to_insights(overview: Overview) -> Insights:
         tips=[
             TipRead(kind=tip.kind, explanation=explanation_read(tip.segments, tip.facts))
             for tip in overview.tips
+        ],
+        history=[
+            MonthTotalsRead(
+                month=str(totals.month),
+                in_cents=totals.in_cents,
+                out_cents=totals.out_cents,
+                kept_cents=totals.kept_cents,
+                is_partial=totals.is_partial,
+            )
+            for totals in overview.history
         ],
     )
 

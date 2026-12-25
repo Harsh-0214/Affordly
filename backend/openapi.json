@@ -999,7 +999,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/Category"
+                  "$ref": "#/components/schemas/AnyCategory"
                 },
                 {
                   "type": "null"
@@ -1177,6 +1177,173 @@
         }
       }
     },
+    "/api/categories": {
+      "get": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Read Categories",
+        "operationId": "read_categories_api_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnCategoryList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Create Category",
+        "operationId": "create_category_api_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnCategoryInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnCategoryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/categories/{key}": {
+      "put": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Update Category",
+        "operationId": "update_category_api_categories__key__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^own_[0-9a-f]{16}$",
+              "title": "Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnCategoryInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnCategoryRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "categories"
+        ],
+        "summary": "Delete Category",
+        "operationId": "delete_category_api_categories__key__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^own_[0-9a-f]{16}$",
+              "title": "Key"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/insights/overview": {
       "get": {
         "tags": [
@@ -1231,6 +1398,97 @@
         }
       }
     },
+    "/api/upcoming": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Upcoming",
+        "operationId": "read_upcoming_api_upcoming_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upcoming"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/worth-it": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Review",
+        "operationId": "read_review_api_worth_it_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/worth-it/opinions": {
+      "put": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Update Opinion",
+        "operationId": "update_opinion_api_worth_it_opinions_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpinionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/budget": {
       "get": {
         "tags": [
@@ -1275,7 +1533,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/Category"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Category"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^own_[0-9a-f]{16}$"
+                }
+              ],
+              "title": "Category"
             }
           }
         ],
@@ -1322,7 +1589,16 @@
             "in": "path",
             "required": true,
             "schema": {
-              "$ref": "#/components/schemas/Category"
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Category"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^own_[0-9a-f]{16}$"
+                }
+              ],
+              "title": "Category"
             }
           }
         ],
@@ -2041,6 +2317,46 @@
         ],
         "title": "AnswerRead"
       },
+      "AnyCategory": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/Category"
+          },
+          {
+            "type": "string",
+            "pattern": "^own_[0-9a-f]{16}$"
+          }
+        ]
+      },
+      "BillRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "due": {
+            "type": "string",
+            "format": "date",
+            "title": "Due"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "is_estimate": {
+            "type": "boolean",
+            "title": "Is Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "due",
+          "amount_cents",
+          "is_estimate"
+        ],
+        "title": "BillRead"
+      },
       "Body_auth_session_login_api_auth_login_post": {
         "properties": {
           "username": {
@@ -2117,10 +2433,28 @@
         "type": "object",
         "title": "Body_auth_session_logout_api_auth_logout_post"
       },
+      "BoostRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "months_sooner": {
+            "type": "integer",
+            "title": "Months Sooner"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "months_sooner"
+        ],
+        "title": "BoostRead"
+      },
       "BudgetLineRead": {
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "$ref": "#/components/schemas/AnyCategory"
           },
           "typical_cents": {
             "type": "integer",
@@ -2285,7 +2619,7 @@
       "CategoryChangeRead": {
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "$ref": "#/components/schemas/AnyCategory"
           },
           "current_cents": {
             "type": "integer",
@@ -2322,7 +2656,7 @@
       "CategoryUpdate": {
         "properties": {
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "$ref": "#/components/schemas/AnyCategory"
           }
         },
         "type": "object",
@@ -2483,6 +2817,52 @@
           "total_cents"
         ],
         "title": "CostsRead"
+      },
+      "CuttingRead": {
+        "properties": {
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "decided_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Decided On"
+          },
+          "before_cents": {
+            "type": "integer",
+            "title": "Before Cents"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since_cents": {
+            "type": "integer",
+            "title": "Since Cents"
+          },
+          "saved_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant",
+          "decided_on",
+          "before_cents",
+          "days",
+          "since_cents",
+          "saved_cents"
+        ],
+        "title": "CuttingRead"
       },
       "DateFormatOption": {
         "properties": {
@@ -3227,6 +3607,13 @@
             },
             "type": "array",
             "title": "Tips"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MonthTotalsRead"
+            },
+            "type": "array",
+            "title": "History"
           }
         },
         "type": "object",
@@ -3239,9 +3626,61 @@
           "recurring_monthly_cents",
           "unsorted_count",
           "data_through",
-          "tips"
+          "tips",
+          "history"
         ],
         "title": "Insights"
+      },
+      "LeakKind": {
+        "type": "string",
+        "enum": [
+          "fees",
+          "borrowing",
+          "gambling",
+          "delivery",
+          "price_rise",
+          "subscription",
+          "convenience",
+          "small_habit",
+          "often"
+        ],
+        "title": "LeakKind"
+      },
+      "LeakRead": {
+        "properties": {
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "times_a_month": {
+            "type": "integer",
+            "title": "Times A Month"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "each_cents": {
+            "type": "integer",
+            "title": "Each Cents"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LeakKind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant",
+          "category",
+          "times_a_month",
+          "monthly_cents",
+          "each_cents",
+          "kind"
+        ],
+        "title": "LeakRead"
       },
       "LeverKind": {
         "type": "string",
@@ -3434,6 +3873,39 @@
       "MonthText": {
         "type": "string"
       },
+      "MonthTotalsRead": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "kept_cents": {
+            "type": "integer",
+            "title": "Kept Cents"
+          },
+          "is_partial": {
+            "type": "boolean",
+            "title": "Is Partial"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "in_cents",
+          "out_cents",
+          "kept_cents",
+          "is_partial"
+        ],
+        "title": "MonthTotalsRead"
+      },
       "MortgageRead": {
         "properties": {
           "down_payment_cents": {
@@ -3482,6 +3954,23 @@
         ],
         "title": "MortgageRead"
       },
+      "NeedRead": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "monthly_cents"
+        ],
+        "title": "NeedRead"
+      },
       "NeedsDetails": {
         "properties": {
           "status": {
@@ -3516,6 +4005,41 @@
         "type": "object",
         "title": "NeedsPrice"
       },
+      "Opinion": {
+        "type": "string",
+        "enum": [
+          "keep",
+          "cut"
+        ],
+        "title": "Opinion"
+      },
+      "OpinionUpdate": {
+        "properties": {
+          "merchant": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Merchant"
+          },
+          "opinion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Opinion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant",
+          "opinion"
+        ],
+        "title": "OpinionUpdate"
+      },
       "OverviewResponse": {
         "properties": {
           "insights": {
@@ -3534,6 +4058,63 @@
           "insights"
         ],
         "title": "OverviewResponse"
+      },
+      "OwnCategoryInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "is_need": {
+            "type": "boolean",
+            "title": "Is Need"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "is_need"
+        ],
+        "title": "OwnCategoryInput"
+      },
+      "OwnCategoryList": {
+        "properties": {
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/OwnCategoryRead"
+            },
+            "type": "array",
+            "title": "Own"
+          }
+        },
+        "type": "object",
+        "required": [
+          "own"
+        ],
+        "title": "OwnCategoryList",
+        "description": "Only the ones this person made. Everybody has the built-in ones."
+      },
+      "OwnCategoryRead": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "is_need": {
+            "type": "boolean",
+            "title": "Is Need"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "is_need"
+        ],
+        "title": "OwnCategoryRead"
       },
       "Password": {
         "type": "string",
@@ -4038,7 +4619,7 @@
             "title": "Merchant"
           },
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "$ref": "#/components/schemas/AnyCategory"
           },
           "rhythm": {
             "$ref": "#/components/schemas/Rhythm"
@@ -4088,6 +4669,117 @@
           "increase_cents"
         ],
         "title": "RecurringRead"
+      },
+      "ReviewRead": {
+        "properties": {
+          "waste": {
+            "items": {
+              "$ref": "#/components/schemas/LeakRead"
+            },
+            "type": "array",
+            "title": "Waste"
+          },
+          "waste_cents": {
+            "type": "integer",
+            "title": "Waste Cents"
+          },
+          "maybe": {
+            "items": {
+              "$ref": "#/components/schemas/LeakRead"
+            },
+            "type": "array",
+            "title": "Maybe"
+          },
+          "maybe_cents": {
+            "type": "integer",
+            "title": "Maybe Cents"
+          },
+          "cutting": {
+            "items": {
+              "$ref": "#/components/schemas/CuttingRead"
+            },
+            "type": "array",
+            "title": "Cutting"
+          },
+          "kept": {
+            "items": {
+              "$ref": "#/components/schemas/ShopRead"
+            },
+            "type": "array",
+            "title": "Kept"
+          },
+          "needs": {
+            "items": {
+              "$ref": "#/components/schemas/NeedRead"
+            },
+            "type": "array",
+            "title": "Needs"
+          },
+          "needs_cents": {
+            "type": "integer",
+            "title": "Needs Cents"
+          },
+          "wants_cents": {
+            "type": "integer",
+            "title": "Wants Cents"
+          },
+          "income_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Income Cents"
+          },
+          "boost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoostRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "waste",
+          "waste_cents",
+          "maybe",
+          "maybe_cents",
+          "cutting",
+          "kept",
+          "needs",
+          "needs_cents",
+          "wants_cents",
+          "income_cents",
+          "boost"
+        ],
+        "title": "ReviewRead",
+        "description": "Every amount is for a usual month."
+      },
+      "ReviewResponse": {
+        "properties": {
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "review"
+        ],
+        "title": "ReviewResponse"
       },
       "Rhythm": {
         "type": "string",
@@ -4175,6 +4867,26 @@
         ],
         "title": "RulesRead"
       },
+      "SafeToSpend": {
+        "properties": {
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          },
+          "next_payday": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Payday"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cents",
+          "next_payday"
+        ],
+        "title": "SafeToSpend",
+        "description": "What is left after bills, usual spending until payday, card debt and the cushion."
+      },
       "SegmentRead": {
         "properties": {
           "text": {
@@ -4206,6 +4918,38 @@
           "fact"
         ],
         "title": "SegmentRead"
+      },
+      "ShopRead": {
+        "properties": {
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "times_a_month": {
+            "type": "integer",
+            "title": "Times A Month"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "each_cents": {
+            "type": "integer",
+            "title": "Each Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant",
+          "category",
+          "times_a_month",
+          "monthly_cents",
+          "each_cents"
+        ],
+        "title": "ShopRead"
       },
       "ShortName": {
         "type": "string",
@@ -4264,6 +5008,7 @@
         "type": "string",
         "enum": [
           "overspending",
+          "waste",
           "fees",
           "price_rise",
           "goal_behind",
@@ -4336,7 +5081,7 @@
             "title": "Amount Cents"
           },
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "$ref": "#/components/schemas/AnyCategory"
           },
           "category_source": {
             "$ref": "#/components/schemas/CategorySource"
@@ -4353,6 +5098,52 @@
           "category_source"
         ],
         "title": "TransactionRead"
+      },
+      "Upcoming": {
+        "properties": {
+          "through": {
+            "type": "string",
+            "format": "date",
+            "title": "Through"
+          },
+          "bills": {
+            "items": {
+              "$ref": "#/components/schemas/BillRead"
+            },
+            "type": "array",
+            "title": "Bills"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "safe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SafeToSpend"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/Missing"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "through",
+          "bills",
+          "total_cents",
+          "safe",
+          "missing"
+        ],
+        "title": "Upcoming"
       },
       "UpcomingRead": {
         "properties": {

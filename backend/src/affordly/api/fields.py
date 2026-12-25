@@ -6,6 +6,7 @@ from zoneinfo import available_timezones
 
 from pydantic import AfterValidator, Field, StringConstraints
 
+from affordly.domain.categories import OWN_KEY_PATTERN, Category
 from affordly.domain.periods import Month
 
 MAX_AMOUNT_CENTS = 10_000_000_000
@@ -24,6 +25,7 @@ def _month(text: str) -> str:
         raise ValueError("Use a month such as 2026-03.") from exc
 
 
+type AnyCategory = Category | Annotated[str, StringConstraints(pattern=OWN_KEY_PATTERN)]
 type TimeZone = Annotated[str, AfterValidator(_known_time_zone)]
 type MonthText = Annotated[str, AfterValidator(_month)]
 type Cents = Annotated[int, Field(ge=0, le=MAX_AMOUNT_CENTS)]

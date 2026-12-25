@@ -6,7 +6,12 @@ from hypothesis import strategies as st
 from affordly.domain.categories import Category
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
-from affordly.domain.spending import compare_with_previous, running_totals, typical_month
+from affordly.domain.spending import (
+    compare_with_previous,
+    monthly_totals,
+    running_totals,
+    typical_month,
+)
 
 
 def entry(
@@ -114,3 +119,19 @@ def test_an_account_that_stopped_long_ago_is_left_out() -> None:
 
 def test_no_data() -> None:
     assert typical_month([]).total_cents == 0
+
+
+def test_monthly_totals_need_every_account_from_the_start_of_the_month() -> None:
+    def entry(account: str, day: date, cents: int, category: str) -> Entry:
+        return Entry(account, day, "X", cents, category)
+
+    pay = [entry("bank", date(2026, m, 1), 200_000, Category.INCOME) for m in (1, 2, 3)]
+    moved = entry("bank", date(2026, 2, 5), -50_000, Category.TRANSFERS)
+    card = [entry("card", date(2026, m, 2), -30_000, Category.DINING) for m in (2, 3)]
+    found = monthly_totals([*pay, moved, *card])
+    assert [(str(m.month), m.in_cents, m.out_cents, m.kept_cents) for m in found] == [
+        ("2026-02", 200_000, 30_000, 170_000),
+        ("2026-03", 200_000, 30_000, 170_000),
+    ]
+    assert [m.is_partial for m in found] == [False, True]
+    assert monthly_totals([]) == []

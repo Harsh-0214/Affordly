@@ -5,6 +5,7 @@ const PUBLIC_PAGES = ["/", "/login", "/signup"];
 const PRIVATE_PAGES = [
   "/overview",
   "/spending",
+  "/worth-it",
   "/afford",
   "/budget",
   "/accounts",
@@ -23,18 +24,16 @@ for (const path of PUBLIC_PAGES) {
   });
 }
 
-test("every signed-in page meets WCAG checks and fits the screen", async ({ page }) => {
-  await startDemo(page);
-  for (const path of PRIVATE_PAGES) {
-    await test.step(path, async () => {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await page.waitForLoadState("networkidle");
-      await expectAccessible(page);
-      await expectNoSidewaysScroll(page);
-    });
-  }
-});
+for (const path of PRIVATE_PAGES) {
+  test(`${path} meets WCAG checks and fits the screen when signed in`, async ({ page }) => {
+    await startDemo(page);
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expectAccessible(page);
+    await expectNoSidewaysScroll(page);
+  });
+}
 
 test("keyboard users can skip straight to the content", async ({ page }) => {
   await page.goto("/");

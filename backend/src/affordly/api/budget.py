@@ -1,11 +1,12 @@
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
-from affordly.api.fields import Cents
+from affordly.api.fields import AnyCategory, Cents
 from affordly.auth import CurrentUser, Session
-from affordly.domain.categories import NOT_SPENDING, Category
+from affordly.domain.categories import NOT_SPENDING
 from affordly.errors import AppError
 from affordly.services.budget import load_budget, reset_target, set_target
+from affordly.services.categories import check_category
 from affordly.services.snapshot import today_for
 
 router = APIRouter(prefix="/budget", tags=["budget"])
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/budget", tags=["budget"])
 class BudgetLineRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    category: Category
+    category: AnyCategory
     typical_cents: int
     suggested_cents: int
     target_cents: int
@@ -70,15 +71,16 @@ async def read_budget(user: CurrentUser, session: Session) -> BudgetResponse:
 
 @router.put("/targets/{category}", status_code=204)
 async def update_target(
-    category: Category, body: TargetUpdate, user: CurrentUser, session: Session
+    category: AnyCategory, body: TargetUpdate, user: CurrentUser, session: Session
 ) -> None:
     if category in NOT_SPENDING:
         raise AppError(422, "not_spending", "Budgets only cover money you spend.")
+    await check_category(session, user.id, category)
     await set_target(session, user.id, category, body.target_cents)
     await session.commit()
 
 
 @router.delete("/targets/{category}", status_code=204)
-async def remove_target(category: Category, user: CurrentUser, session: Session) -> None:
+async def remove_target(category: AnyCategory, user: CurrentUser, session: Session) -> None:
     await reset_target(session, user.id, category)
     await session.commit()

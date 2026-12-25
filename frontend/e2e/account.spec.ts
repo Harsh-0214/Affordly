@@ -3,8 +3,14 @@ import { signUp, startDemo } from "./helpers";
 
 test("the demo shows a useful insight straight away", async ({ page }) => {
   await startDemo(page);
-  await expect(page.getByText("Went up by $2.00")).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: "Groceries" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Safe to spend" })).toContainText(
+    "Until payday on",
+  );
+  await expect(page.getByRole("region", { name: /^Where it went/ })).toContainText("Groceries");
+  await expect(page.getByRole("region", { name: "Bills in the next 30 days" })).toContainText(
+    "Netflix",
+  );
+  await expect(page.getByRole("region", { name: "What you kept lately" })).toContainText("kept");
 });
 
 test("signed-out visitors are sent to log in", async ({ page }) => {
@@ -40,6 +46,6 @@ test("the server sends a strict security policy and no browser errors appear", a
 test("the demo gets three tips from its own numbers", async ({ page }) => {
   await startDemo(page);
   const tips = page.getByRole("region", { name: "Worth a look" });
-  await expect(tips.getByText("Bank fees and interest cost you about")).toBeVisible();
+  await expect(tips.getByText("goes to things that give you little back")).toBeVisible();
   await expect(tips.getByRole("listitem")).toHaveCount(3);
 });

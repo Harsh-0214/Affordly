@@ -13,6 +13,8 @@ from affordly.models import (
     Account,
     Base,
     BudgetTarget,
+    CustomCategory,
+    MerchantOpinion,
     MerchantRule,
     Profile,
     SavedHousePlan,
@@ -21,12 +23,15 @@ from affordly.models import (
     Transaction,
     User,
 )
+from affordly.services.categories import list_own
 
 EXPORTED: dict[str, type[Base]] = {
     "profile": Profile,
     "accounts": Account,
     "transactions": Transaction,
     "merchant_choices": MerchantRule,
+    "own_categories": CustomCategory,
+    "worth_it_choices": MerchantOpinion,
     "budget_targets": BudgetTarget,
     "goals": SavingsGoal,
     "scheduled_payments": ScheduledPayment,
@@ -62,6 +67,7 @@ async def export_everything(session: AsyncSession, user: User) -> dict[str, Any]
 
 
 async def export_transactions(session: AsyncSession, user_id: uuid.UUID) -> str:
+    own_names = {own.key: safe_cell(own.name) for own in await list_own(session, user_id)}
     rows = await session.execute(
         select(
             Transaction.posted_on,
@@ -82,7 +88,7 @@ async def export_transactions(session: AsyncSession, user_id: uuid.UUID) -> str:
                 safe_cell(account),
                 safe_cell(description),
                 plain_amount(cents),
-                category,
+                own_names.get(category, category),
             ]
             for day, account, description, cents, category in rows
         ],

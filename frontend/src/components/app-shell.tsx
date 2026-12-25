@@ -29,6 +29,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
     title: "See where it goes",
     links: [
       { href: "/spending", label: "Spending", icon: "spending" },
+      { href: "/worth-it", label: "Worth it or waste?", icon: "scale" },
       { href: "/budget", label: "Budget", icon: "budget" },
     ],
   },

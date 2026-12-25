@@ -376,6 +376,42 @@ export interface paths {
         patch: operations["set_category_api_transactions__transaction_id__category_patch"];
         trace?: never;
     };
+    "/api/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Categories */
+        get: operations["read_categories_api_categories_get"];
+        put?: never;
+        /** Create Category */
+        post: operations["create_category_api_categories_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categories/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Category */
+        put: operations["update_category_api_categories__key__put"];
+        post?: never;
+        /** Delete Category */
+        delete: operations["delete_category_api_categories__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/insights/overview": {
         parameters: {
             query?: never;
@@ -386,6 +422,57 @@ export interface paths {
         /** Read Overview */
         get: operations["read_overview_api_insights_overview_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Upcoming */
+        get: operations["read_upcoming_api_upcoming_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worth-it": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Review */
+        get: operations["read_review_api_worth_it_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worth-it/opinions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Opinion */
+        put: operations["update_opinion_api_worth_it_opinions_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -661,6 +748,21 @@ export interface components {
             explanation: components["schemas"]["ExplanationRead"];
             working: components["schemas"]["Working"];
         };
+        AnyCategory: components["schemas"]["Category"] | string;
+        /** BillRead */
+        BillRead: {
+            /** Name */
+            name: string;
+            /**
+             * Due
+             * Format: date
+             */
+            due: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Is Estimate */
+            is_estimate: boolean;
+        };
         /** Body_auth_session_login_api_auth_login_post */
         Body_auth_session_login_api_auth_login_post: {
             /** Username */
@@ -690,9 +792,16 @@ export interface components {
             /** Username */
             username?: string | null;
         };
+        /** BoostRead */
+        BoostRead: {
+            /** Name */
+            name: string;
+            /** Months Sooner */
+            months_sooner: number;
+        };
         /** BudgetLineRead */
         BudgetLineRead: {
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["AnyCategory"];
             /** Typical Cents */
             typical_cents: number;
             /** Suggested Cents */
@@ -742,7 +851,7 @@ export interface components {
         Category: "housing" | "groceries" | "dining" | "transport" | "utilities" | "insurance" | "health" | "subscriptions" | "shopping" | "entertainment" | "personal" | "education" | "travel" | "giving" | "fees" | "uncategorized" | "income" | "transfers";
         /** CategoryChangeRead */
         CategoryChangeRead: {
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["AnyCategory"];
             /** Current Cents */
             current_cents: number;
             /** Previous Cents */
@@ -757,7 +866,7 @@ export interface components {
         CategorySource: "user" | "rule" | "ai" | "none";
         /** CategoryUpdate */
         CategoryUpdate: {
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["AnyCategory"];
         };
         /** CategoryUpdated */
         CategoryUpdated: {
@@ -814,6 +923,24 @@ export interface components {
             condo_fee_cents: number;
             /** Total Cents */
             total_cents: number;
+        };
+        /** CuttingRead */
+        CuttingRead: {
+            /** Merchant */
+            merchant: string;
+            /**
+             * Decided On
+             * Format: date
+             */
+            decided_on: string;
+            /** Before Cents */
+            before_cents: number;
+            /** Days */
+            days: number;
+            /** Since Cents */
+            since_cents: number;
+            /** Saved Cents */
+            saved_cents: number | null;
         };
         /** DateFormatOption */
         DateFormatOption: {
@@ -1079,6 +1206,26 @@ export interface components {
             data_through: string;
             /** Tips */
             tips: components["schemas"]["TipRead"][];
+            /** History */
+            history: components["schemas"]["MonthTotalsRead"][];
+        };
+        /**
+         * LeakKind
+         * @enum {string}
+         */
+        LeakKind: "fees" | "borrowing" | "gambling" | "delivery" | "price_rise" | "subscription" | "convenience" | "small_habit" | "often";
+        /** LeakRead */
+        LeakRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /** Times A Month */
+            times_a_month: number;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Each Cents */
+            each_cents: number;
+            kind: components["schemas"]["LeakKind"];
         };
         /**
          * LeverKind
@@ -1135,6 +1282,19 @@ export interface components {
          */
         Missing: "spending" | "pay" | "payday" | "cash";
         MonthText: string;
+        /** MonthTotalsRead */
+        MonthTotalsRead: {
+            /** Month */
+            month: string;
+            /** In Cents */
+            in_cents: number;
+            /** Out Cents */
+            out_cents: number;
+            /** Kept Cents */
+            kept_cents: number;
+            /** Is Partial */
+            is_partial: boolean;
+        };
         /** MortgageRead */
         MortgageRead: {
             /** Down Payment Cents */
@@ -1154,6 +1314,12 @@ export interface components {
             /** Payment Cents */
             payment_cents: number;
         };
+        /** NeedRead */
+        NeedRead: {
+            category: components["schemas"]["AnyCategory"];
+            /** Monthly Cents */
+            monthly_cents: number;
+        };
         /** NeedsDetails */
         NeedsDetails: {
             /**
@@ -1172,9 +1338,43 @@ export interface components {
              */
             status: "needs_price";
         };
+        /**
+         * Opinion
+         * @enum {string}
+         */
+        Opinion: "keep" | "cut";
+        /** OpinionUpdate */
+        OpinionUpdate: {
+            /** Merchant */
+            merchant: string;
+            opinion: components["schemas"]["Opinion"] | null;
+        };
         /** OverviewResponse */
         OverviewResponse: {
             insights: components["schemas"]["Insights"] | null;
+        };
+        /** OwnCategoryInput */
+        OwnCategoryInput: {
+            name: components["schemas"]["ShortName"];
+            /** Is Need */
+            is_need: boolean;
+        };
+        /**
+         * OwnCategoryList
+         * @description Only the ones this person made. Everybody has the built-in ones.
+         */
+        OwnCategoryList: {
+            /** Own */
+            own: components["schemas"]["OwnCategoryRead"][];
+        };
+        /** OwnCategoryRead */
+        OwnCategoryRead: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Is Need */
+            is_need: boolean;
         };
         Password: string;
         /** PasswordChange */
@@ -1314,7 +1514,7 @@ export interface components {
         RecurringRead: {
             /** Merchant */
             merchant: string;
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["AnyCategory"];
             rhythm: components["schemas"]["Rhythm"];
             /** Latest Cents */
             latest_cents: number;
@@ -1336,6 +1536,37 @@ export interface components {
             is_active: boolean;
             /** Increase Cents */
             increase_cents: number;
+        };
+        /**
+         * ReviewRead
+         * @description Every amount is for a usual month.
+         */
+        ReviewRead: {
+            /** Waste */
+            waste: components["schemas"]["LeakRead"][];
+            /** Waste Cents */
+            waste_cents: number;
+            /** Maybe */
+            maybe: components["schemas"]["LeakRead"][];
+            /** Maybe Cents */
+            maybe_cents: number;
+            /** Cutting */
+            cutting: components["schemas"]["CuttingRead"][];
+            /** Kept */
+            kept: components["schemas"]["ShopRead"][];
+            /** Needs */
+            needs: components["schemas"]["NeedRead"][];
+            /** Needs Cents */
+            needs_cents: number;
+            /** Wants Cents */
+            wants_cents: number;
+            /** Income Cents */
+            income_cents: number | null;
+            boost: components["schemas"]["BoostRead"] | null;
+        };
+        /** ReviewResponse */
+        ReviewResponse: {
+            review: components["schemas"]["ReviewRead"] | null;
         };
         /**
          * Rhythm
@@ -1372,12 +1603,37 @@ export interface components {
             /** Upcoming */
             upcoming: components["schemas"]["UpcomingRead"][];
         };
+        /**
+         * SafeToSpend
+         * @description What is left after bills, usual spending until payday, card debt and the cushion.
+         */
+        SafeToSpend: {
+            /** Cents */
+            cents: number;
+            /**
+             * Next Payday
+             * Format: date
+             */
+            next_payday: string;
+        };
         /** SegmentRead */
         SegmentRead: {
             /** Text */
             text: string | null;
             /** Fact */
             fact: string | null;
+        };
+        /** ShopRead */
+        ShopRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /** Times A Month */
+            times_a_month: number;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Each Cents */
+            each_cents: number;
         };
         ShortName: string;
         /** SoonerRead */
@@ -1402,7 +1658,7 @@ export interface components {
          * TipKind
          * @enum {string}
          */
-        TipKind: "overspending" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal";
+        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal";
         /** TipRead */
         TipRead: {
             kind: components["schemas"]["TipKind"];
@@ -1436,8 +1692,23 @@ export interface components {
             description: string;
             /** Amount Cents */
             amount_cents: number;
-            category: components["schemas"]["Category"];
+            category: components["schemas"]["AnyCategory"];
             category_source: components["schemas"]["CategorySource"];
+        };
+        /** Upcoming */
+        Upcoming: {
+            /**
+             * Through
+             * Format: date
+             */
+            through: string;
+            /** Bills */
+            bills: components["schemas"]["BillRead"][];
+            /** Total Cents */
+            total_cents: number;
+            safe: components["schemas"]["SafeToSpend"] | null;
+            /** Missing */
+            missing: components["schemas"]["Missing"][];
         };
         /** UpcomingRead */
         UpcomingRead: {
@@ -2302,7 +2573,7 @@ export interface operations {
         parameters: {
             query?: {
                 month?: components["schemas"]["MonthText"] | null;
-                category?: components["schemas"]["Category"] | null;
+                category?: components["schemas"]["AnyCategory"] | null;
                 account_id?: string | null;
                 search?: string | null;
                 limit?: number;
@@ -2389,6 +2660,123 @@ export interface operations {
             };
         };
     };
+    read_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCategoryList"];
+                };
+            };
+        };
+    };
+    create_category_api_categories_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_category_api_categories__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnCategoryInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnCategoryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_category_api_categories__key__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_overview_api_insights_overview_get: {
         parameters: {
             query?: {
@@ -2408,6 +2796,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OverviewResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_upcoming_api_upcoming_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Upcoming"];
+                };
+            };
+        };
+    };
+    read_review_api_worth_it_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+        };
+    };
+    update_opinion_api_worth_it_opinions_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpinionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2445,7 +2904,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                category: components["schemas"]["Category"];
+                category: components["schemas"]["Category"] | string;
             };
             cookie?: never;
         };
@@ -2478,7 +2937,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                category: components["schemas"]["Category"];
+                category: components["schemas"]["Category"] | string;
             };
             cookie?: never;
         };

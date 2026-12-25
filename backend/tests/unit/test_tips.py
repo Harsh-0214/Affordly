@@ -119,3 +119,9 @@ def test_at_most_a_few_tips() -> None:
     kinds = [tip.kind for tip in find_tips(data)]
     assert len(kinds) == MAX_TIPS
     assert kinds == [TipKind.OVERSPENDING, TipKind.FEES, TipKind.PRICE_RISE]
+
+
+def test_waste_covers_fees_too() -> None:
+    data = replace(CALM, typical={Category.FEES: 1_695}, wasted_monthly_cents=9_000)
+    assert only(data) == (TipKind.WASTE, {"wasted": 9_000, "yearly": 108_000})
+    assert only(replace(data, wasted_monthly_cents=1_999))[0] is TipKind.FEES

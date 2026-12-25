@@ -1,9 +1,9 @@
 """A starting budget from real spending, trimmed only as far as the person's pay requires."""
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
-from affordly.domain.categories import ESSENTIAL, SPENDING, Category
+from affordly.domain.categories import ESSENTIAL
 from affordly.domain.money import ceil_div
 
 STEP_CENTS = 500
@@ -11,7 +11,7 @@ STEP_CENTS = 500
 
 @dataclass(frozen=True)
 class BudgetLine:
-    category: Category
+    category: str
     typical_cents: int
     suggested_cents: int
     target_cents: int
@@ -55,7 +55,9 @@ def _round_up(cents: int) -> int:
     return ceil_div(cents, STEP_CENTS) * STEP_CENTS
 
 
-def suggest_targets(typical: Mapping[Category, int], available: int | None) -> dict[Category, int]:
+def suggest_targets(
+    typical: Mapping[str, int], available: int | None, needs: Collection[str] = ESSENTIAL
+) -> dict[str, int]:
     """Start from typical spending. If that costs too much, trim the flexible categories.
 
     Essentials are never trimmed, and nothing is cut by more than half, because a target
@@ -65,7 +67,7 @@ def suggest_targets(typical: Mapping[Category, int], available: int | None) -> d
     if available is None:
         return targets
     over = sum(targets.values()) - available
-    flexible = {c: cents for c, cents in targets.items() if c not in ESSENTIAL}
+    flexible = {c: cents for c, cents in targets.items() if c not in needs}
     room = sum(flexible.values())
     if over <= 0 or not room:
         return targets
@@ -77,15 +79,16 @@ def suggest_targets(typical: Mapping[Category, int], available: int | None) -> d
 
 def build_budget(
     *,
-    typical: Mapping[Category, int],
-    spent: Mapping[Category, int],
-    custom: Mapping[Category, int],
+    typical: Mapping[str, int],
+    spent: Mapping[str, int],
+    custom: Mapping[str, int],
     income_cents: int | None,
     saving_cents: int,
     scheduled_cents: int = 0,
+    needs: Collection[str] = ESSENTIAL,
 ) -> Budget:
     available = None if income_cents is None else income_cents - saving_cents - scheduled_cents
-    suggested = suggest_targets(typical, available)
+    suggested = suggest_targets(typical, available, needs)
     lines = [
         BudgetLine(
             category=category,
@@ -95,8 +98,9 @@ def build_budget(
             is_custom=category in custom,
             spent_cents=spent.get(category, 0),
         )
-        for category in SPENDING
-        if category in suggested or category in custom or spent.get(category, 0) > 0
+        for category in suggested.keys()
+        | custom.keys()
+        | {c for c, cents in spent.items() if cents > 0}
     ]
     lines.sort(key=lambda line: (-line.target_cents, line.category))
     return Budget(

@@ -7,7 +7,7 @@ from datetime import UTC, date, datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import SpendingMoney, spending_money
-from affordly.domain.categories import ESSENTIAL
+from affordly.domain.categories import ESSENTIAL, OwnCategory
 from affordly.domain.goals import Goal
 from affordly.domain.ledger import Entry
 from affordly.domain.payments import PaymentPlan, plan_payments
@@ -16,6 +16,7 @@ from affordly.domain.recurring import RecurringCharge, find_recurring
 from affordly.domain.spending import TypicalMonth, typical_month
 from affordly.models import Profile, User
 from affordly.services.accounts import balances
+from affordly.services.categories import list_own
 from affordly.services.goals import load_goals
 from affordly.services.house import as_goal, load_house_plan
 from affordly.services.ledger import list_accounts, load_entries
@@ -36,11 +37,16 @@ class Snapshot:
     house_goal: Goal | None
     payment_plan: PaymentPlan
     accounts_money: SpendingMoney | None
+    own_categories: list[OwnCategory]
+
+    @property
+    def needs(self) -> frozenset[str]:
+        return ESSENTIAL | {own.key for own in self.own_categories if own.is_need}
 
     @property
     def essentials_cents(self) -> int:
         by_category = self.typical.by_category
-        return sum(cents for category, cents in by_category.items() if category in ESSENTIAL)
+        return sum(cents for category, cents in by_category.items() if category in self.needs)
 
     @property
     def all_goals(self) -> list[Goal]:
@@ -89,4 +95,5 @@ async def load_snapshot(session: AsyncSession, user_id: uuid.UUID, today: date) 
         house_goal=as_goal(house_plan) if house_plan else None,
         payment_plan=plan_payments(await load_payments(session, user_id), recurring, today),
         accounts_money=spending_money(balances(await list_accounts(session, user_id))),
+        own_categories=await list_own(session, user_id),
     )

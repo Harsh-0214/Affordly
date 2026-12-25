@@ -4,28 +4,30 @@ Plain answers about your money, for everyday people in Canada.
 
 Most money apps show charts and leave you to work out what they mean. Affordly answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV or PDF statement from your bank. There is no bank login, and a demo with made-up data needs no signup.
 
-![Overview: spending this month, tips and repeating charges](docs/screenshots/overview-desktop.png)
+![Overview: spending this month, what is safe to spend, tips and coming bills](docs/screenshots/overview-desktop.png)
 
 | Can I afford this? | House planner | On a phone |
 |---|---|---|
 | ![Answer: not yet, with the date it becomes affordable](docs/screenshots/afford-desktop.png) | ![House planner: cash and income gaps](docs/screenshots/house-desktop.png) | ![Affordability answer on a phone](docs/screenshots/afford-phone.png) |
 
-| Accounts and coming bills | Dark mode |
-|---|---|
-| ![Accounts: what you have, what you owe and scheduled payments](docs/screenshots/accounts-desktop.png) | ![The overview in dark mode](docs/screenshots/overview-dark-desktop.png) |
+| Worth it or waste? | Accounts and scheduled payments | Dark mode |
+|---|---|---|
+| ![Worth it or waste: what is easy to cut, with a tip for each](docs/screenshots/worth-it-desktop.png) | ![Accounts: what you have, what you owe and scheduled payments](docs/screenshots/accounts-desktop.png) | ![The overview in dark mode](docs/screenshots/overview-dark-desktop.png) |
 
 > Affordly gives general information, not financial advice.
 
 ## What it does
 
 1. **Import** several bank, savings and card statements at once, as CSV or PDF, each under its own account. Check what was read, and skip rows you already have.
-2. **Spending** by category, repeating charges, and changes from last month. Correct a category once and it is remembered.
-3. **Budget** built from your real spending and your pay, with targets you can change.
-4. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
-5. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
-6. **Goals** with progress, the monthly amount needed, and a projected date.
-7. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
-8. **Tips** from your own numbers.
+2. **Overview**: what is safe to spend until payday, where the month went, bills in the next 30 days, and what you kept.
+3. **Spending** by category, including categories you make yourself. Correct one once and it is remembered.
+4. **Worth it or waste?** Points out fees, delivery apps, forgotten subscriptions and small habits, with a tip for each. You say what is worth it, and it tracks what you cut.
+5. **Budget** built from your real spending and your pay, with targets you can change.
+6. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
+7. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
+8. **Goals** with progress, the monthly amount needed, and a projected date.
+9. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
+10. **Tips** from your own numbers.
 
 It has light and dark themes, and follows your device until you pick one.
 

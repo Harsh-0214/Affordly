@@ -6,6 +6,7 @@ import { useSWRConfig } from "swr";
 import { api, ApiError, messageFrom, type Schemas } from "@/lib/api";
 import { useAction, useApi, useForget } from "@/lib/hooks";
 import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
+import { OwnCategories } from "./own-categories";
 import { Button, buttonClass } from "./ui/button";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
 import { CheckField, SelectField, TextField } from "./ui/field";
@@ -250,6 +251,7 @@ export function Settings() {
         <p>{me.email ? `Signed in as ${me.email}` : "You are looking around in the demo."}</p>
       </PageHeader>
       <div className="space-y-6">
+        <OwnCategories />
         <Appearance />
         <TimeZone me={me} />
         <AiHelper me={me} />

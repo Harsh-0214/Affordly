@@ -5,15 +5,16 @@ import { useState } from "react";
 import { type Schemas } from "@/lib/api";
 import { money, monthAndYear, monthName, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
-import { CategoryTable } from "./category-table";
-import { MoneyNow } from "./money-now";
-import { RecurringList } from "./recurring-list";
+import { ComingUp, SafeToSpend, useUpcoming } from "./coming-up";
+import { Kept } from "./kept";
+import { MoneyNow, useAccounts } from "./money-now";
 import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
 import { buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
 import { Rolling } from "./ui/rolling";
+import { WhereItWent } from "./where-it-went";
 
 function previousMonth(month: string): string {
   const [year = 0, number = 1] = month.split("-").map(Number);
@@ -59,8 +60,11 @@ export function Overview() {
   const { data, error, mutate } = useApi<Schemas["OverviewResponse"]>(
     `/insights/overview${month ? `?month=${month}` : ""}`,
   );
+  const extras = [useUpcoming(), useAccounts()];
   if (error) return <LoadFailed error={error} retry={() => mutate()} />;
-  if (!data) return <Loading what="your overview" />;
+  // Shown all at once, so nothing jumps down the page while someone is reading.
+  if (!data || extras.some((call) => !call.data && !call.error))
+    return <Loading what="your overview" />;
   if (!data.insights) {
     return (
       <>
@@ -106,9 +110,8 @@ export function Overview() {
         </label>
       </div>
 
+      <SafeToSpend />
       <MoneyNow />
-
-      <SpendingChart key={comparison.month} comparison={comparison} before={before} />
 
       {insights.unsorted_count > 0 && (
         <p className="mb-6 rounded-sm bg-surface px-5 py-4">
@@ -124,32 +127,34 @@ export function Overview() {
 
       <Tips tips={insights.tips} />
 
-      <div className="stagger grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="stagger grid items-start gap-6 lg:grid-cols-2">
         <Panel
-          title="Where it went"
+          title={`Where it went in ${monthName(comparison.month)}`}
           aside={
-            comparison.has_previous && (
-              <p className="flex items-center gap-2 text-sm text-ink-soft">
-                <span aria-hidden className="inline-block h-4 w-0.5 rounded-full bg-ink" />
-                {before}
-                {comparison.is_partial && `, first ${comparison.through_day} days`}
-              </p>
-            )
+            <Link href="/worth-it" className="font-semibold underline underline-offset-4">
+              Was it worth it?
+            </Link>
           }
         >
-          <CategoryTable comparison={comparison} before={before} />
+          <WhereItWent
+            key={comparison.month}
+            comparison={comparison}
+            before={
+              comparison.is_partial
+                ? `the first ${plural(comparison.through_day, "day")} of ${before}`
+                : before
+            }
+          />
         </Panel>
-        <Panel
-          title="Charges that repeat"
-          aside={
-            <p className="text-sm">
-              <span className="figure font-bold">{money(insights.recurring_monthly_cents)}</span> a
-              month
-            </p>
-          }
-        >
-          <RecurringList charges={insights.recurring} />
+        <ComingUp />
+        <Panel title="How the month is adding up">
+          <SpendingChart key={comparison.month} comparison={comparison} before={before} />
         </Panel>
+        {insights.history.length > 1 && (
+          <Panel title="What you kept lately">
+            <Kept history={insights.history.slice(-3)} />
+          </Panel>
+        )}
       </div>
       <Disclaimer />
     </>

@@ -12,6 +12,7 @@ from affordly.api import (
     accounts,
     affordability,
     budget,
+    categories,
     goals,
     health,
     house,
@@ -21,6 +22,8 @@ from affordly.api import (
     profile,
     session,
     transactions,
+    upcoming,
+    worth,
 )
 from affordly.config import get_settings
 from affordly.db import get_engine
@@ -71,7 +74,10 @@ def create_app() -> FastAPI:
         accounts,
         payments,
         transactions,
+        categories,
         insights,
+        upcoming,
+        worth,
         budget,
         goals,
         affordability,

@@ -9,12 +9,15 @@ from affordly.domain.periods import Month
 from affordly.domain.recurring import RecurringCharge
 from affordly.domain.spending import (
     MonthComparison,
+    MonthTotals,
     TypicalMonth,
     available_months,
     compare_with_previous,
+    monthly_totals,
 )
 from affordly.domain.tips import Tip, TipInput, find_tips
 from affordly.services.snapshot import load_snapshot
+from affordly.services.worth import load_review
 
 
 @dataclass(frozen=True)
@@ -26,6 +29,7 @@ class Overview:
     unsorted_count: int
     data_through: date
     tips: list[Tip]
+    history: list[MonthTotals]
 
 
 async def build_overview(
@@ -36,13 +40,14 @@ async def build_overview(
     if money.data_through is None:
         return None
     months = available_months(money.entries)
+    review = await load_review(session, user_id, money)
     comparison = compare_with_previous(money.entries, month or months[0])
     return Overview(
         months=months,
         comparison=comparison,
         typical=money.typical,
         recurring=money.recurring,
-        unsorted_count=sum(entry.category is Category.UNCATEGORIZED for entry in money.entries),
+        unsorted_count=sum(entry.category == Category.UNCATEGORIZED for entry in money.entries),
         data_through=money.data_through,
         tips=find_tips(
             TipInput(
@@ -52,6 +57,8 @@ async def build_overview(
                 income_cents=money.income_cents,
                 goals=money.goals,
                 as_of=today,
+                wasted_monthly_cents=review.waste_cents,
             )
         ),
+        history=monthly_totals(money.entries),
     )

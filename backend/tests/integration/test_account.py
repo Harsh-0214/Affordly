@@ -29,6 +29,9 @@ async def fill(client: AsyncClient) -> None:
     await client.put("/api/house", json=PLAN)
     bill = {"name": "Dues", "amount_cents": 1, "frequency": "once", "first_date": "2026-03-01"}
     await client.post("/api/payments", json=bill)
+    await client.post("/api/categories", json={"name": "Coffee", "is_need": False})
+    opinion = {"merchant": "TIM HORTONS", "opinion": "keep"}
+    await client.put("/api/worth-it/opinions", json=opinion)
 
 
 async def test_export_holds_everything_and_only_your_own(

@@ -389,8 +389,8 @@ def merchant_key(description: str) -> str:
 
 
 def categorize(
-    description: str, amount_cents: int, remembered: Mapping[str, tuple[Category, CategorySource]]
-) -> tuple[Category, CategorySource]:
+    description: str, amount_cents: int, remembered: Mapping[str, tuple[str, CategorySource]]
+) -> tuple[str, CategorySource]:
     known = remembered.get(merchant_key(description))
     if known is not None:
         return known

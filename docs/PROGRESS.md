@@ -14,6 +14,7 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | M8 Polish, security, docs | Done |
 | PDF statements | Done, tested on made-up layouts only |
 | Accounts, scheduled payments, light and dark themes | Done, added after the review rounds |
+| Own categories, Worth it or waste?, safe to spend and coming bills | Done, added after the review rounds |
 | Review rounds | See [REVIEW.md](REVIEW.md) |
 
 ## Checks

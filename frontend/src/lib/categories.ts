@@ -1,8 +1,10 @@
 import type { Schemas } from "./api";
+import { useApi } from "./hooks";
 
-export type Category = Schemas["Category"];
+type BuiltIn = Schemas["Category"];
+export type OwnCategory = Schemas["OwnCategoryRead"];
 
-export const CATEGORY_LABELS: Record<Category, string> = {
+const BUILT_IN_LABELS: Record<BuiltIn, string> = {
   housing: "Housing",
   groceries: "Groceries",
   dining: "Eating out",
@@ -23,4 +25,18 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   transfers: "Transfers and card payments",
 };
 
-export const CATEGORIES = Object.keys(CATEGORY_LABELS) as Category[];
+export const BUILT_IN = Object.entries(BUILT_IN_LABELS);
+
+/** The name of any category, built in or made by this person. */
+export function categoryLabel(key: string, own: OwnCategory[] = []): string {
+  return (
+    BUILT_IN_LABELS[key as BuiltIn] ??
+    own.find((category) => category.key === key)?.name ??
+    "Your category"
+  );
+}
+
+export function useCategories() {
+  const own = useApi<Schemas["OwnCategoryList"]>("/categories").data?.own ?? [];
+  return { own, label: (key: string) => categoryLabel(key, own) };
+}

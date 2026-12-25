@@ -1,8 +1,12 @@
 import type { Schemas } from "@/lib/api";
-import { CATEGORY_LABELS, type Category } from "@/lib/categories";
+import { categoryLabel } from "@/lib/categories";
 import { longDate, money, plural, readable } from "@/lib/format";
 
-function factText({ kind, value }: Schemas["FactRead"], round: boolean): string {
+function factText(
+  { kind, value }: Schemas["FactRead"],
+  round: boolean,
+  categoryName: (key: string) => string,
+): string {
   switch (kind) {
     case "money":
       return money(Number(value), { round });
@@ -13,7 +17,7 @@ function factText({ kind, value }: Schemas["FactRead"], round: boolean): string 
     case "merchant":
       return readable(String(value));
     case "category":
-      return CATEGORY_LABELS[value as Category];
+      return categoryName(String(value));
     case "text":
       return String(value);
   }
@@ -24,10 +28,12 @@ export function Explanation({
   explanation,
   round = false,
   className = "max-w-prose text-lg",
+  categoryName = categoryLabel,
 }: {
   explanation: Schemas["ExplanationRead"];
   round?: boolean;
   className?: string;
+  categoryName?: (key: string) => string;
 }) {
   const facts = new Map(explanation.facts.map((fact) => [fact.id, fact]));
   return (
@@ -36,7 +42,7 @@ export function Explanation({
         const fact = segment.fact ? facts.get(segment.fact) : undefined;
         return fact ? (
           <strong key={index} className="figure">
-            {factText(fact, round)}
+            {factText(fact, round, categoryName)}
           </strong>
         ) : (
           segment.text

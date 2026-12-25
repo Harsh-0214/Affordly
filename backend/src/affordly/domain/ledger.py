@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import date
 
-from affordly.domain.categories import NOT_SPENDING, Category
+from affordly.domain.categories import NOT_SPENDING
 
 
 @dataclass(frozen=True)
@@ -12,7 +12,7 @@ class Entry:
     posted_on: date
     merchant: str
     amount_cents: int
-    category: Category
+    category: str
 
     @property
     def is_spending(self) -> bool:

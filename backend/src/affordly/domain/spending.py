@@ -15,12 +15,13 @@ from affordly.domain.periods import DAYS_PER_MONTH, Month
 # Statements rarely start on the 1st, so a month still counts as full if a few days are missing.
 EDGE_DAYS = 4
 MONTHS_TO_AVERAGE = 3
+MONTHS_TO_SHOW = 6
 STALE_ACCOUNT_DAYS = 62
 
 
 @dataclass(frozen=True)
 class CategoryChange:
-    category: Category
+    category: str
     current_cents: int
     previous_cents: int
 
@@ -43,10 +44,22 @@ class MonthComparison:
 
 
 @dataclass(frozen=True)
+class MonthTotals:
+    month: Month
+    in_cents: int
+    out_cents: int
+    is_partial: bool
+
+    @property
+    def kept_cents(self) -> int:
+        return self.in_cents - self.out_cents
+
+
+@dataclass(frozen=True)
 class TypicalMonth:
     """Average monthly spending. `months` is 0 when it had to be scaled up from a few weeks."""
 
-    by_category: dict[Category, int]
+    by_category: dict[str, int]
     months: int
 
     @property
@@ -54,8 +67,8 @@ class TypicalMonth:
         return sum(self.by_category.values())
 
 
-def spent_by_category(entries: Iterable[Entry], start: date, end: date) -> dict[Category, int]:
-    totals: dict[Category, int] = defaultdict(int)
+def spent_by_category(entries: Iterable[Entry], start: date, end: date) -> dict[str, int]:
+    totals: dict[str, int] = defaultdict(int)
     for entry in entries:
         if entry.is_spending and start <= entry.posted_on <= end:
             totals[entry.category] += entry.spent_cents
@@ -112,6 +125,38 @@ def compare_with_previous(entries: Sequence[Entry], month: Month) -> MonthCompar
     )
 
 
+def monthly_totals(entries: Sequence[Entry]) -> list[MonthTotals]:
+    """Money in and out for recent months, oldest first.
+
+    A month is left out unless every current account has statements from its start. With the pay
+    but not the card, for example, it would look as if hardly anything was spent.
+    """
+    if not entries:
+        return []
+    first_days: dict[str, date] = {}
+    last_days: dict[str, date] = {}
+    for entry in entries:
+        account, day = entry.account_id, entry.posted_on
+        first_days[account] = min(first_days.get(account, day), day)
+        last_days[account] = max(last_days.get(account, day), day)
+    newest = max(last_days.values())
+    current = [a for a, last in last_days.items() if (newest - last).days <= STALE_ACCOUNT_DAYS]
+    covered_from = max(first_days[account] for account in current)
+    covered_to = min(last_days[account] for account in current)
+    totals: dict[Month, list[int]] = defaultdict(lambda: [0, 0])
+    for entry in entries:
+        month = totals[Month.of(entry.posted_on)]
+        if entry.is_spending:
+            month[1] += entry.spent_cents
+        elif entry.category == Category.INCOME:
+            month[0] += entry.amount_cents
+    return [
+        MonthTotals(month, came_in, went_out, is_partial=(month.last - covered_to).days > EDGE_DAYS)
+        for month, (came_in, went_out) in sorted(totals.items())
+        if (covered_from - month.first).days <= EDGE_DAYS
+    ][-MONTHS_TO_SHOW:]
+
+
 def typical_month(entries: Sequence[Entry]) -> TypicalMonth:
     """Average up to three recent full months, account by account.
 
@@ -123,7 +168,7 @@ def typical_month(entries: Sequence[Entry]) -> TypicalMonth:
     for entry in entries:
         by_account[entry.account_id].append(entry)
 
-    totals: dict[Category, int] = defaultdict(int)
+    totals: dict[str, int] = defaultdict(int)
     months_used: list[int] = []
     for account_entries in by_account.values():
         if (newest - max(e.posted_on for e in account_entries)).days > STALE_ACCOUNT_DAYS:
@@ -136,7 +181,7 @@ def typical_month(entries: Sequence[Entry]) -> TypicalMonth:
     return TypicalMonth(positive, min(months_used, default=0))
 
 
-def _typical_for_account(entries: Sequence[Entry]) -> tuple[dict[Category, int], int]:
+def _typical_for_account(entries: Sequence[Entry]) -> tuple[dict[str, int], int]:
     first = min(entry.posted_on for entry in entries)
     last = max(entry.posted_on for entry in entries)
     full = [

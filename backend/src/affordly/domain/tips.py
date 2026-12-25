@@ -14,10 +14,12 @@ from affordly.domain.spending import CategoryChange, MonthComparison
 MAX_TIPS = 3
 NOTICEABLE_RISE_CENTS = 4_000
 NOTICEABLE_FEES_CENTS = 500
+NOTICEABLE_WASTE_CENTS = 2_000
 
 
 class TipKind(StrEnum):
     OVERSPENDING = "overspending"
+    WASTE = "waste"
     FEES = "fees"
     PRICE_RISE = "price_rise"
     GOAL_BEHIND = "goal_behind"
@@ -36,18 +38,19 @@ class Tip:
 @dataclass(frozen=True)
 class TipInput:
     comparison: MonthComparison
-    typical: Mapping[Category, int]
+    typical: Mapping[str, int]
     recurring: Sequence[RecurringCharge]
     income_cents: int | None
     goals: Sequence[Goal]
     as_of: date
+    wasted_monthly_cents: int = 0
 
 
 def find_tips(data: TipInput) -> list[Tip]:
     """The most useful tips first, and only a few, so they get read."""
     found = (
         _overspending(data),
-        _fees(data),
+        _waste(data) or _fees(data),
         _price_rise(data),
         _goal_behind(data),
         _category_rise(data),
@@ -80,6 +83,19 @@ def _overspending(data: TipInput) -> Tip | None:
         "You usually spend {short} a month more than you bring in. Lowering a target or two in"
         " your budget is the place to start.",
         _money("short", -left, "monthly spending above pay"),
+    )
+
+
+def _waste(data: TipInput) -> Tip | None:
+    wasted = data.wasted_monthly_cents
+    if wasted < NOTICEABLE_WASTE_CENTS:
+        return None
+    return _tip(
+        TipKind.WASTE,
+        "About {wasted} a month, or {yearly} a year, goes to things that give you little back,"
+        " such as fees and delivery apps.",
+        _money("wasted", wasted, "monthly spending that gives little back"),
+        _money("yearly", wasted * 12, "yearly spending that gives little back"),
     )
 
 
@@ -132,7 +148,7 @@ def _category_rise(data: TipInput) -> Tip | None:
 
     def is_noticeable(change: CategoryChange) -> bool:
         return (
-            change.category is not Category.UNCATEGORIZED
+            change.category != Category.UNCATEGORIZED
             and change.change_cents >= NOTICEABLE_RISE_CENTS
             and change.change_cents * 4 >= change.previous_cents
         )
@@ -157,7 +173,7 @@ def _subscriptions(data: TipInput) -> Tip | None:
     active = [
         charge
         for charge in data.recurring
-        if charge.is_active and charge.category is Category.SUBSCRIPTIONS
+        if charge.is_active and charge.category == Category.SUBSCRIPTIONS
     ]
     if len(active) < 2:
         return None

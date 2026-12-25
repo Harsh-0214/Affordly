@@ -8,10 +8,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from affordly.ai.assistant import AssistantFailed
 from affordly.api.assistant import AllowedAssistant
-from affordly.api.fields import MonthText, ShortName
+from affordly.api.fields import AnyCategory, MonthText, ShortName
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categories import CategorySource
 from affordly.domain.periods import Month
 from affordly.domain.statements import (
     DATE_FORMATS,
@@ -28,6 +28,7 @@ from affordly.errors import AppError
 from affordly.rate_limit import limit_by_person
 from affordly.services import ledger
 from affordly.services.assistant import sort_merchants, unsorted_merchants
+from affordly.services.categories import check_category
 from affordly.services.snapshot import today_for
 
 router = APIRouter()
@@ -123,7 +124,7 @@ class TransactionRead(BaseModel):
     posted_on: date
     description: str
     amount_cents: int
-    category: Category
+    category: AnyCategory
     category_source: CategorySource
 
 
@@ -133,7 +134,7 @@ class TransactionList(BaseModel):
 
 
 class CategoryUpdate(BaseModel):
-    category: Category
+    category: AnyCategory
 
 
 class CategoryUpdated(BaseModel):
@@ -231,7 +232,7 @@ async def list_transactions(
     user: CurrentUser,
     session: Session,
     month: MonthText | None = None,
-    category: Category | None = None,
+    category: AnyCategory | None = None,
     account_id: uuid.UUID | None = None,
     search: Annotated[str | None, Query(max_length=80, pattern=r"^[^\x00]*$")] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
@@ -275,6 +276,7 @@ async def sort_with_ai(
 async def set_category(
     transaction_id: uuid.UUID, body: CategoryUpdate, user: CurrentUser, session: Session
 ) -> CategoryUpdated:
+    await check_category(session, user.id, body.category)
     updated = await ledger.set_category(session, user.id, transaction_id, body.category)
     await session.commit()
     return CategoryUpdated(updated=updated)
