@@ -1,0 +1,215 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api, messageFrom, type Schemas } from "@/lib/api";
+import { CATEGORIES, CATEGORY_LABELS, type Category } from "@/lib/categories";
+import { money, plural, readable, shortDate } from "@/lib/format";
+import { useApi, useRefresh } from "@/lib/hooks";
+import { Button, buttonClass } from "./ui/button";
+import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
+import { SelectField, TextField } from "./ui/field";
+import { PageHeader } from "./ui/page";
+
+const PAGE_SIZE = 50;
+
+function TransactionRow({
+  item,
+  onChange,
+}: {
+  item: Schemas["TransactionRead"];
+  onChange: (category: Category) => void;
+}) {
+  const name = readable(item.description);
+  return (
+    <li className="py-3 sm:grid sm:grid-cols-[4.5rem_1fr_15rem_7.5rem] sm:items-center sm:gap-x-4">
+      <div className="flex justify-between gap-4 sm:contents">
+        <span className="min-w-0 break-words sm:order-2">{name}</span>
+        <span
+          className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
+        >
+          {item.amount_cents > 0 && "+"}
+          {money(item.amount_cents)}
+        </span>
+      </div>
+      <div className="mt-2 flex items-center justify-between gap-4 sm:contents">
+        <span className="shrink-0 text-sm text-ink-soft sm:order-1">
+          {shortDate(item.posted_on)}
+        </span>
+        <select
+          aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
+          value={item.category}
+          onChange={(event) => onChange(event.target.value as Category)}
+          className={`min-h-11 w-full max-w-60 rounded-sm border px-2 text-sm sm:order-3 sm:max-w-none ${
+            item.category === "uncategorized"
+              ? "border-tarmac bg-sign font-bold"
+              : "border-line-strong bg-paper"
+          }`}
+        >
+          {CATEGORIES.map((category) => (
+            <option key={category} value={category}>
+              {CATEGORY_LABELS[category]}
+            </option>
+          ))}
+        </select>
+      </div>
+    </li>
+  );
+}
+
+export function Transactions() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const refresh = useRefresh();
+  const category = params.get("category") ?? "";
+  const search = params.get("search") ?? "";
+  const page = Math.max(0, Number(params.get("page")) || 0);
+  const [draft, setDraft] = useState(search);
+  const [notice, setNotice] = useState<string>();
+  const [problem, setProblem] = useState<string>();
+
+  function show(next: { category?: string; search?: string; page?: number }) {
+    const query = new URLSearchParams();
+    const wanted = { category, search, page: 0, ...next };
+    if (wanted.category) query.set("category", wanted.category);
+    if (wanted.search) query.set("search", wanted.search);
+    if (wanted.page) query.set("page", String(wanted.page));
+    router.replace(`/spending${query.size ? `?${query}` : ""}`, { scroll: Boolean(next.page) });
+  }
+
+  useEffect(() => {
+    if (draft === search) return;
+    const timer = setTimeout(() => show({ search: draft }), 300);
+    return () => clearTimeout(timer);
+  });
+
+  const query = new URLSearchParams({
+    limit: String(PAGE_SIZE),
+    offset: String(page * PAGE_SIZE),
+  });
+  if (category) query.set("category", category);
+  if (search) query.set("search", search);
+  const { data, error, mutate } = useApi<Schemas["TransactionList"]>(`/transactions?${query}`);
+
+  async function setCategory(item: Schemas["TransactionRead"], chosen: Category) {
+    setProblem(undefined);
+    try {
+      const { updated } = await api<Schemas["CategoryUpdated"]>(
+        `/transactions/${item.id}/category`,
+        "PATCH",
+        { category: chosen },
+      );
+      const others = updated > 1 ? `${plural(updated, "purchase")} from this merchant` : "It";
+      setNotice(
+        `${others} now ${updated > 1 ? "count" : "counts"} as ${CATEGORY_LABELS[chosen]}. We will remember this next time.`,
+      );
+      await refresh();
+    } catch (caught) {
+      setNotice(undefined);
+      setProblem(messageFrom(caught));
+    }
+  }
+
+  const filtered = Boolean(category || search);
+  const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
+
+  return (
+    <>
+      <PageHeader title="Spending">
+        Every purchase and deposit. Change a category once and we remember it for that merchant.
+      </PageHeader>
+      <div className="mb-6 grid max-w-2xl gap-4 sm:grid-cols-2">
+        <TextField
+          label="Search"
+          type="search"
+          value={draft}
+          maxLength={80}
+          onChange={(event) => setDraft(event.target.value)}
+        />
+        <SelectField
+          label="Category"
+          value={category}
+          onChange={(event) => show({ category: event.target.value })}
+        >
+          <option value="">All categories</option>
+          {CATEGORIES.map((value) => (
+            <option key={value} value={value}>
+              {CATEGORY_LABELS[value]}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div className="mb-4 empty:hidden">
+        {notice && <SuccessNote>{notice}</SuccessNote>}
+        {problem && <ErrorNote>{problem}</ErrorNote>}
+      </div>
+
+      {error ? (
+        <LoadFailed error={error} retry={() => mutate()} />
+      ) : !data ? (
+        <Loading what="your transactions" />
+      ) : data.total === 0 && filtered ? (
+        <p className="rounded-md bg-paper p-6">
+          {category === "uncategorized" && !search
+            ? "All sorted. Every purchase has a category."
+            : "Nothing matches those filters."}{" "}
+          <Button
+            look="quiet"
+            onClick={() => {
+              setDraft("");
+              show({ category: "", search: "" });
+            }}
+          >
+            Show everything
+          </Button>
+        </p>
+      ) : data.total === 0 ? (
+        <EmptyState
+          title="No transactions yet"
+          action={
+            <Link href="/import" className={buttonClass()}>
+              Import a statement
+            </Link>
+          }
+        >
+          <p>Import a statement and your purchases will be listed here.</p>
+        </EmptyState>
+      ) : (
+        <>
+          <p className="mb-2 text-sm text-ink-soft">{plural(data.total, "transaction")}</p>
+          <ul className="divide-y divide-line rounded-md bg-paper px-4 sm:px-6">
+            {data.items.map((item) => (
+              <TransactionRow
+                key={item.id}
+                item={item}
+                onChange={(chosen) => setCategory(item, chosen)}
+              />
+            ))}
+          </ul>
+          {pages > 1 && (
+            <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-4">
+              <Button
+                look="secondary"
+                disabled={page === 0}
+                onClick={() => show({ page: page - 1 })}
+              >
+                Newer
+              </Button>
+              <span className="text-sm">
+                Page {page + 1} of {pages}
+              </span>
+              <Button
+                look="secondary"
+                disabled={page + 1 >= pages}
+                onClick={() => show({ page: page + 1 })}
+              >
+                Older
+              </Button>
+            </nav>
+          )}
+        </>
+      )}
+    </>
+  );
+}

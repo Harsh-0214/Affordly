@@ -1,0 +1,6 @@
+.next
+package-lock.json
+src/lib/api-types.ts
+next-env.d.ts
+playwright-report
+test-results

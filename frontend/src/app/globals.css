@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* Colours follow airfield signs: tarmac, a pale apron, and signal yellow for "go this way". */
+@theme {
+  --font-sans: "B612", system-ui, sans-serif;
+
+  --color-apron: #edf1f0;
+  --color-paper: #ffffff;
+  --color-tarmac: #17262b;
+  --color-tarmac-soft: #2b3d43;
+  --color-ink: #17262b;
+  --color-ink-soft: #4b5d62;
+  --color-line: #c8d2d1;
+  --color-line-strong: #75878b;
+  --color-sign: #f7c815;
+  --color-sign-deep: #e3b400;
+  --color-sky: #2a6188;
+  --color-sky-pale: #d6e4ec;
+  --color-go: #17694a;
+  --color-stop: #a3341a;
+  --color-stop-pale: #f8e4dd;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+}
+
+@layer base {
+  html {
+    background: var(--color-apron);
+    color: var(--color-ink);
+    scroll-padding: 6rem 0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sky);
+    outline-offset: 2px;
+  }
+
+  .on-tarmac :focus-visible {
+    outline-color: var(--color-sign);
+  }
+
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility figure {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The dashed centre line of a runway. */
+@utility centreline {
+  background-image: linear-gradient(90deg, currentColor 60%, transparent 0);
+  background-size: 22px 2px;
+  background-repeat: repeat-x;
+  background-position: 0 50%;
+}
