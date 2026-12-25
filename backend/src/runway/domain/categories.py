@@ -42,24 +42,3 @@ ESSENTIAL = frozenset(
         Category.EDUCATION,
     }
 )
-
-LABELS = {
-    Category.HOUSING: "Housing",
-    Category.GROCERIES: "Groceries",
-    Category.DINING: "Eating out",
-    Category.TRANSPORT: "Getting around",
-    Category.UTILITIES: "Phone, internet and utilities",
-    Category.INSURANCE: "Insurance",
-    Category.HEALTH: "Health",
-    Category.SUBSCRIPTIONS: "Subscriptions",
-    Category.SHOPPING: "Shopping",
-    Category.ENTERTAINMENT: "Fun",
-    Category.PERSONAL: "Personal care",
-    Category.EDUCATION: "Education",
-    Category.TRAVEL: "Travel",
-    Category.GIVING: "Gifts and donations",
-    Category.FEES: "Bank fees and interest",
-    Category.UNCATEGORIZED: "Not sorted yet",
-    Category.INCOME: "Money in",
-    Category.TRANSFERS: "Transfers and card payments",
-}

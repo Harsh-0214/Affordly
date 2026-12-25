@@ -67,14 +67,14 @@ def build_demo(today: date) -> DemoStatements:
 
     day = start
     while day <= today:
-        dining_more = (today - day).days < 45
+        dining_more = (today - day).days < 25
         if day.weekday() == 5:
             spend(card, day, "NO FRILLS #3921 TORONTO ON", rng.randint(6_200, 9_800))
         if day.weekday() == 2 and rng.random() < 0.6:
             spend(card, day, "FARM BOY #48 TORONTO ON", rng.randint(1_800, 4_200))
         if day.weekday() < 5 and rng.random() < 0.45:
             spend(card, day, "TIM HORTONS #0217 TORONTO ON", rng.randint(289, 1_145))
-        if rng.random() < (0.30 if dining_more else 0.15):
+        if rng.random() < (0.45 if dining_more else 0.15):
             place = rng.choice(["UBER EATS", "KINTON RAMEN TORONTO ON", "PIZZA NOVA #112"])
             spend(card, day, place, rng.randint(1_750, 4_600))
         if day.weekday() in {0, 3} and rng.random() < 0.75:

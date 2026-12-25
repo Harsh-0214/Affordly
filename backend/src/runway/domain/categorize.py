@@ -10,7 +10,7 @@ _PREFIXES = re.compile(
     r"^(POS |VISA DEBIT |DEBIT |CONTACTLESS |INTERAC |PURCHASE |RETAIL |"
     r"PRE-AUTHORIZED |PREAUTHORIZED |PAD |BILL PAYMENT |SQ ?\*|TST ?\*|PAYPAL ?\*|SP )+"
 )
-_NOISE = re.compile(r"(#\S*|\b\d+\b|\[NUMBER\]|[^A-Z&.+'\- ])")
+_NOISE = re.compile(r"(#\S*|\[NUMBER\]|[^A-Z0-9&.+'\- ])")
 _PLACES = re.compile(
     r"\s(TORONTO|MONTREAL|VANCOUVER|CALGARY|EDMONTON|OTTAWA|MISSISSAUGA|WINNIPEG|HALIFAX|"
     r"BRAMPTON|HAMILTON|LONDON|MARKHAM|SURREY|BURNABY|LAVAL|REGINA|SASKATOON|VICTORIA|QUEBEC|"
@@ -372,10 +372,16 @@ def is_person_to_person(description: str) -> bool:
     return bool(_PERSON_TO_PERSON.search(_fold(description)))
 
 
+def _is_code(word: str) -> bool:
+    """Store and order numbers, such as "0217" or "2X4Y7", but not names such as "FIT4LESS"."""
+    digits = sum(ch.isdigit() for ch in word)
+    return digits > 1 or (digits == 1 and len(word) == 1)
+
+
 def merchant_key(description: str) -> str:
     """A stable name for a merchant: "TIM HORTONS #1234 TORONTO ON" becomes "TIM HORTONS"."""
     text = _PREFIXES.sub("", _fold(description))
-    text = " ".join(_NOISE.sub(" ", text).split())
+    text = " ".join(word for word in _NOISE.sub(" ", text).split() if not _is_code(word))
     while (shorter := _PLACES.sub("", text).strip()) and shorter != text:
         text = shorter
     return (text or _fold(description))[:80]

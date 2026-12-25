@@ -53,6 +53,9 @@ def test_a_remembered_choice_beats_the_built_in_rule() -> None:
         ("Tim Hortons 0217 OTTAWA ON CA", "TIM HORTONS"),
         ("SQ *KESTREL & CO", "KESTREL & CO"),
         ("AMAZON.CA", "AMAZON.CA"),
+        ("FIT4LESS TORONTO ON", "FIT4LESS"),
+        ("AMZN MKTP CA*2X4Y7", "AMZN MKTP"),
+        ("7-ELEVEN 3321", "7-ELEVEN"),
         ("12345", "12345"),
     ],
 )
