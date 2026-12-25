@@ -1,7 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const DATABASE_URL =
-  process.env.E2E_DATABASE_URL ?? "postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_e2e";
+  process.env.E2E_DATABASE_URL ??
+  "postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_e2e";
 const WEB_PORT = 3100;
 const API_PORT = 8100;
 
