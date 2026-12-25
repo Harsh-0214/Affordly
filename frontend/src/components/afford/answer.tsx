@@ -10,7 +10,7 @@ type Answer = Schemas["AnswerRead"];
 function Row({ label, cents, strong }: { label: string; cents: number; strong?: boolean }) {
   return (
     <div
-      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-night font-bold" : ""}`}
+      className={`flex justify-between gap-4 py-1.5 ${strong ? "border-t-2 border-ink font-bold" : ""}`}
     >
       <dt>{label}</dt>
       <dd className="figure shrink-0">{money(cents)}</dd>

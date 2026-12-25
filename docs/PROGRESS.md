@@ -28,4 +28,4 @@ Frontend, from `frontend/`:
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
 ```
 
-After changing the API, run `uv run python -m runway.openapi` in `backend/` and `npm run types` in `frontend/`.
+After changing the API, run `uv run python -m affordly.openapi` in `backend/` and `npm run types` in `frontend/`.

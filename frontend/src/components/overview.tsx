@@ -63,7 +63,7 @@ export function Overview() {
   if (!data.insights) {
     return (
       <>
-        <PageHeader title="Welcome to Runway" />
+        <PageHeader title="Welcome to Affordly" />
         <EmptyState
           title="Start with one bank statement"
           action={
@@ -126,7 +126,7 @@ export function Overview() {
           aside={
             comparison.has_previous && (
               <p className="flex items-center gap-2 text-sm text-ink-soft">
-                <span aria-hidden className="inline-block h-4 w-0.5 rounded-full bg-night" />
+                <span aria-hidden className="inline-block h-4 w-0.5 rounded-full bg-ink" />
                 {before}
                 {comparison.is_partial && `, first ${comparison.through_day} days`}
               </p>

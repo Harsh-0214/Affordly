@@ -43,7 +43,7 @@ function TransactionRow({
           onChange={(event) => onChange(event.target.value as Category)}
           className={`chevron min-h-11 w-full max-w-60 rounded-full border px-4 text-sm sm:order-3 sm:max-w-none ${
             item.category === "uncategorized"
-              ? "border-accent bg-ice font-semibold"
+              ? "border-accent bg-mint font-semibold"
               : "border-line-strong bg-surface"
           }`}
         >

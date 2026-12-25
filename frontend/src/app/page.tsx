@@ -2,7 +2,11 @@ import Link from "next/link";
 import { DemoButton } from "@/components/demo-button";
 import { ExampleAnswers } from "@/components/example-answers";
 import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { buttonClass } from "@/components/ui/button";
+
+const ROUND =
+  "flex size-11 items-center justify-center rounded-full transition-colors hover:bg-surface";
 
 const STEPS = [
   {
@@ -22,7 +26,7 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <>
-      <div className="relative overflow-hidden bg-linear-to-b from-[#c5e0fa] via-ice to-canvas">
+      <div className="relative overflow-hidden bg-linear-to-b from-mint-deep via-mint to-canvas">
         <svg
           aria-hidden
           viewBox="0 0 1440 600"
@@ -44,26 +48,29 @@ export default function LandingPage() {
         </svg>
         <header className="relative mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
           <Logo />
-          <Link
-            href="/login"
-            className="flex min-h-11 items-center rounded-full px-5 font-semibold transition-colors hover:bg-surface"
-          >
-            Log in
-          </Link>
+          <div className="flex items-center gap-1">
+            <ThemeToggle className={ROUND} />
+            <Link
+              href="/login"
+              className="flex min-h-11 items-center rounded-full px-5 font-semibold transition-colors hover:bg-surface"
+            >
+              Log in
+            </Link>
+          </div>
         </header>
         <main id="main" className="relative">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 sm:px-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-20 lg:pb-36">
             <div className="stagger">
               <h1 className="text-5xl sm:text-6xl lg:text-7xl">Can you afford it? Now you know.</h1>
               <p className="mt-6 max-w-lg text-lg text-ink sm:text-xl">
-                Runway reads your bank statement and gives you a straight answer in plain words.
+                Affordly reads your bank statement and gives you a straight answer in plain words.
                 Made for Canada. No finance knowledge needed.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <DemoButton />
                 <Link
                   href="/signup"
-                  className={buttonClass("secondary", "bg-surface! hover:bg-ice!")}
+                  className={buttonClass("secondary", "bg-surface! hover:bg-mint!")}
                 >
                   Create an account
                 </Link>
@@ -93,7 +100,7 @@ export default function LandingPage() {
       <footer className="mx-auto max-w-6xl px-5 pb-12 text-sm text-ink-soft sm:px-8">
         <p className="max-w-prose">
           Your file is read once and then discarded. You can download or delete everything at any
-          time. Runway gives general information, not financial advice.
+          time. Affordly gives general information, not financial advice.
         </p>
       </footer>
     </>

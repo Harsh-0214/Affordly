@@ -1,24 +1,33 @@
 @import "tailwindcss";
 
-/* Cool and quiet: ice, open sky and deep navy. Colour is kept for things that mean something. */
+/* Money green on calm neutrals. Each colour names its light value, then its dark one. */
 @theme {
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
 
-  --color-canvas: #f1f5f9;
-  --color-surface: #ffffff;
-  --color-night: #0a1c30;
-  --color-night-soft: #17304b;
-  --color-ink: #0a1c30;
-  --color-ink-soft: #4a5f76;
-  --color-line: #dbe4ed;
-  --color-line-strong: #71869c;
-  --color-accent: #0b63ce;
-  --color-ice: #d9eafb;
-  --color-sky: #9fd0ff;
-  --color-go: #0b7259;
-  --color-go-pale: #d8f3ea;
-  --color-stop: #b3263e;
-  --color-stop-pale: #fce5e9;
+  --color-canvas: light-dark(#f2f7f1, #08120d);
+  --color-surface: light-dark(#ffffff, #111f18);
+  --color-ink: light-dark(#0d2419, #e9f4ed);
+  --color-ink-soft: light-dark(#4a6054, #a4b9ad);
+  --color-line: light-dark(#dbe7dd, #24382e);
+  --color-line-strong: light-dark(#6a8375, #6d8a7b);
+  --color-accent: light-dark(#0b7a47, #43d98a);
+  --color-mint: light-dark(#d6f3df, #17382a);
+  --color-mint-deep: light-dark(#b1e6c4, #22513c);
+  --color-action: light-dark(#0b3d28, #43d98a);
+  --color-action-deep: light-dark(#0b7a47, #7cebb0);
+  --color-on-action: light-dark(#ffffff, #06170e);
+  --color-go: light-dark(#0b7a47, #43d98a);
+  --color-go-pale: light-dark(#d6f3df, #17382a);
+  --color-wait: light-dark(#8a5200, #f6c25b);
+  --color-wait-pale: light-dark(#fdeecd, #3a2c0d);
+  --color-stop: light-dark(#b3263e, #ff94a3);
+  --color-stop-pale: light-dark(#fce5e9, #40171f);
+  --color-on-stop: light-dark(#ffffff, #2c070e);
+
+  /* Deep green panels look the same in both themes. */
+  --color-night: #0b2e20;
+  --color-night-soft: #14573b;
+  --color-fresh: #8fe8b4;
   --color-stop-soft: #ffb3bf;
 
   --radius-sm: 12px;
@@ -94,6 +103,18 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
   html {
     background: var(--color-canvas);
     color: var(--color-ink);
@@ -128,7 +149,7 @@
   }
 
   .on-night :focus-visible {
-    outline-color: var(--color-sky);
+    outline-color: var(--color-fresh);
   }
 
   button:not(:disabled),
@@ -138,8 +159,8 @@
   }
 
   ::selection {
-    background: var(--color-sky);
-    color: var(--color-ink);
+    background: var(--color-fresh);
+    color: var(--color-night);
   }
 
   summary {
@@ -182,6 +203,13 @@
     height: auto;
   }
 
+  /* The theme spreads as a circle, so the browser's own cross-fade is off. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,
@@ -209,7 +237,7 @@
 
 @utility chevron {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%234a5f76' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236d8a7b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1rem;

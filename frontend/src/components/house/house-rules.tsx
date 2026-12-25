@@ -34,7 +34,7 @@ export function HouseRules() {
                 <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base">
                   {rule.title}
                   {rule.status === "unverified" && (
-                    <span className="rounded-full bg-ice px-3 py-0.5 text-sm font-normal">
+                    <span className="rounded-full bg-mint px-3 py-0.5 text-sm font-normal">
                       Not confirmed
                     </span>
                   )}

@@ -50,7 +50,7 @@ export function ChooseFile({
         onDragLeave={() => setOver(false)}
         onDrop={drop}
         className={`rounded-md border-2 border-dashed p-10 text-center transition duration-300 ease-glide sm:p-16 ${
-          over ? "scale-[1.02] border-accent bg-ice" : "border-line-strong bg-surface"
+          over ? "scale-[1.02] border-accent bg-mint" : "border-line-strong bg-surface"
         }`}
       >
         <input
@@ -66,7 +66,7 @@ export function ChooseFile({
         />
         <label
           htmlFor={inputId}
-          className="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-night px-6 font-semibold text-white transition duration-200 ease-glide hover:bg-night-soft active:scale-[0.97] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky hover:bg-ice-deep"
+          className="inline-flex min-h-12 cursor-pointer items-center rounded-full bg-action px-6 font-semibold text-on-action transition duration-200 ease-glide hover:bg-action-deep active:scale-[0.97] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fresh hover:bg-mint-deep"
         >
           {busy ? "Reading your file" : "Choose a CSV file"}
         </label>

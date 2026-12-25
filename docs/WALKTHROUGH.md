@@ -10,10 +10,10 @@ frontend/src/components   what the pages show
 frontend/src/lib          API client, formatting, data hooks
 frontend/src/proxy.ts     security policy, and forwarding /api/* to the backend
 
-backend/src/runway/api       HTTP: read the request, call a service, shape the reply
-backend/src/runway/services  load and save data for one person
-backend/src/runway/domain    calculations: no database, web, clock or AI
-backend/src/runway/ai        a small interface, the Anthropic client and a fake
+backend/src/affordly/api       HTTP: read the request, call a service, shape the reply
+backend/src/affordly/services  load and save data for one person
+backend/src/affordly/domain    calculations: no database, web, clock or AI
+backend/src/affordly/ai        a small interface, the Anthropic client and a fake
 backend/migrations           database changes, in order
 ```
 
@@ -23,7 +23,7 @@ One rule explains most of it: **dependencies point toward `domain`**. `domain` i
 
 1. **The form.** `frontend/src/components/afford/afford.tsx` reads the two fields. `parseMoney` in `lib/format.ts` turns "2,600" into `260000` cents using text, not floats. The `api` function in `lib/api.ts` sends `POST /api/affordability`.
 2. **The proxy.** The browser only ever talks to the Next.js server. `frontend/src/proxy.ts` forwards `/api/*` to FastAPI. One origin means no CORS and a strict cookie.
-3. **The guard.** `RequestGuardMiddleware` in `backend/src/runway/middleware.py` refuses writes from other sites and bodies over 5 MB, adds security headers, and logs the path without the query string.
+3. **The guard.** `RequestGuardMiddleware` in `backend/src/affordly/middleware.py` refuses writes from other sites and bodies over 5 MB, adds security headers, and logs the path without the query string.
 4. **Who is asking?** `CurrentUser` in `auth.py` turns the cookie into a user, or replies 401.
 5. **The endpoint.** `ask` in `api/affordability.py` uses the price from the form, or finds one written in the text with `find_price`. With neither, it replies `needs_price`. It never guesses.
 6. **Load.** `load_snapshot` in `services/snapshot.py` gathers this person's transactions, pay, goals and house plan. Every feature uses this one snapshot, so the budget and the affordability answer cannot disagree.
@@ -57,7 +57,7 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 | Recognise another shop | `RULES` in `domain/categorize.py` |
 | Update a mortgage rule | `domain/mortgage_rules.json`, then `tests/unit/test_house.py` |
 | Add a tip | `domain/tips.py` and `tests/unit/test_tips.py` |
-| Change the API | `api/`, then run `uv run python -m runway.openapi` and `npm run types` |
+| Change the API | `api/`, then run `uv run python -m affordly.openapi` and `npm run types` |
 | Change a table | `models.py`, then `uv run alembic revision --autogenerate -m "what changed"` |
 
 ## 15 likely interview questions

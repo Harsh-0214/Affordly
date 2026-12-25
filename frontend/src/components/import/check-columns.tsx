@@ -107,7 +107,7 @@ export function CheckColumns({ content, preview, onBack, onImported }: Props) {
                   <th
                     key={index}
                     scope="col"
-                    className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-ice" : "font-normal text-ink-soft"}`}
+                    className={`px-4 py-3 align-bottom ${roles.has(index) ? "bg-mint" : "font-normal text-ink-soft"}`}
                   >
                     {roles.has(index) && <span className="block">{roles.get(index)}</span>}
                     <span className="block font-normal">{column}</span>

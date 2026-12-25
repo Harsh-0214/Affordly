@@ -4,7 +4,7 @@ export type Verdict = "yes" | "not_yet" | "no";
 
 const SIGNS: Record<Verdict, { word: string; icon: IconName; text: string; disc: string }> = {
   yes: { word: "Yes", icon: "check", text: "text-go", disc: "bg-go-pale" },
-  not_yet: { word: "Not yet", icon: "clock", text: "text-accent", disc: "bg-ice" },
+  not_yet: { word: "Not yet", icon: "clock", text: "text-wait", disc: "bg-wait-pale" },
   no: { word: "No", icon: "cross", text: "text-stop", disc: "bg-stop-pale" },
 };
 

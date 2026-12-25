@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { useApi, useForget } from "@/lib/hooks";
 import { Logo } from "./logo";
+import { ThemeToggle } from "./theme-toggle";
 import { LoadFailed, Loading } from "./ui/feedback";
 import { Icon, type IconName } from "./ui/icon";
 
@@ -82,6 +83,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {me?.is_demo ? "Leave the demo" : "Log out"}
     </button>
   );
+  const themeToggle = (
+    <ThemeToggle showLabel className={`${ROW} text-ink-soft transition-colors hover:text-ink`} />
+  );
   const place = ALL_LINKS.findIndex(({ href }) => href === pathname);
   const tab = Math.min(place, MAIN_LINKS.length);
 
@@ -102,7 +106,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             )}
             <ul>{ALL_LINKS.map((link) => row(link))}</ul>
           </nav>
-          {logOutButton}
+          <div>
+            {themeToggle}
+            {logOutButton}
+          </div>
         </div>
       </div>
 
@@ -112,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <strong>Demo.</strong> Everything here is made up and disappears after a day.{" "}
             <Link
               href="/signup"
-              className="font-semibold text-sky underline underline-offset-4 focus-visible:outline-sky"
+              className="font-semibold text-fresh underline underline-offset-4 focus-visible:outline-fresh"
             >
               Use your own numbers
             </Link>
@@ -137,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {tab >= 0 && (
             <span
               aria-hidden
-              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-ice transition-transform duration-500 ease-glide"
+              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-mint transition-transform duration-500 ease-glide"
               style={{ transform: `translateX(${tab * 100}%)` }}
             />
           )}
@@ -159,7 +166,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </Tab>
                 </Dialog.Trigger>
                 <Dialog.Portal>
-                  <Dialog.Overlay className="fixed inset-0 z-30 bg-night/50 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade" />
+                  <Dialog.Overlay className="fixed inset-0 z-30 bg-black/60 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade" />
                   <Dialog.Content
                     aria-describedby={undefined}
                     className="fixed inset-x-0 bottom-0 z-40 rounded-t-[2rem] bg-surface p-5 pb-8 data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
@@ -175,6 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </div>
                     <ul>
                       {MORE_LINKS.map((link) => row(link, () => setMenuOpen(false)))}
+                      <li>{themeToggle}</li>
                       <li>{logOutButton}</li>
                     </ul>
                   </Dialog.Content>

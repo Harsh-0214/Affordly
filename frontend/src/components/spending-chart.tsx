@@ -102,7 +102,7 @@ export function SpendingChart({
         )}
         <span
           aria-hidden
-          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-accent shadow-[0_2px_8px_rgb(10_28_48/0.3)] [animation-delay:900ms]"
+          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-accent shadow-[0_2px_8px_rgb(6_50_30/0.3)] [animation-delay:900ms]"
           style={{ left, top: y }}
         />
         <input

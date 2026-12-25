@@ -136,7 +136,7 @@ function Sum({ budget }: { budget: BudgetData }) {
             <dd className="figure">{money(cents)}</dd>
           </div>
         ))}
-      <div className="flex justify-between gap-4 border-t-2 border-night pt-2 font-bold">
+      <div className="flex justify-between gap-4 border-t-2 border-ink pt-2 font-bold">
         <dt>{budget.left_over_cents < 0 ? "Short by" : "Left over"}</dt>
         <dd className="figure">{money(Math.abs(budget.left_over_cents))}</dd>
       </div>

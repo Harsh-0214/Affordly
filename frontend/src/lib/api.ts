@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-const OFFLINE = "We could not reach Runway. Check your connection and try again.";
+const OFFLINE = "We could not reach Affordly. Check your connection and try again.";
 
 async function toError(response: Response): Promise<ApiError> {
   try {

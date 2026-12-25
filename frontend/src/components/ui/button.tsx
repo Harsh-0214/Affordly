@@ -2,10 +2,10 @@ import type { ComponentProps } from "react";
 
 const LOOKS = {
   primary:
-    "bg-night text-white hover:bg-night-soft in-[.on-night]:bg-white in-[.on-night]:text-night in-[.on-night]:hover:bg-ice",
-  secondary: "bg-ice text-night hover:bg-sky",
+    "bg-action text-on-action hover:bg-action-deep in-[.on-night]:bg-fresh in-[.on-night]:text-night in-[.on-night]:hover:bg-white",
+  secondary: "bg-mint text-ink hover:bg-mint-deep",
   quiet: "text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink",
-  danger: "bg-stop text-white hover:bg-[#921c31]",
+  danger: "bg-stop text-on-stop hover:brightness-90",
 };
 
 export type ButtonLook = keyof typeof LOOKS;

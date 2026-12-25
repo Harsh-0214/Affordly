@@ -30,7 +30,7 @@ export function RecurringList({ charges }: { charges: Charge[] }) {
               <p className="break-words">{readable(charge.merchant)}</p>
               <p className="text-sm text-ink-soft">Next around {shortDate(charge.next_expected)}</p>
               {charge.increase_cents > 0 && (
-                <p className="mt-1 inline-block rounded-full bg-ice px-3 py-0.5 text-sm">
+                <p className="mt-1 inline-block rounded-full bg-mint px-3 py-0.5 text-sm">
                   Went up by {money(charge.increase_cents)}
                 </p>
               )}

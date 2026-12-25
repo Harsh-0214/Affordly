@@ -24,7 +24,7 @@ test("a new user sees where to start", async ({ page }) => {
   await signUp(page);
   await page.goto("/overview");
   await expect(page.getByRole("link", { name: "Import a statement" }).last()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Welcome to Runway" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome to Affordly" })).toBeVisible();
 });
 
 test("the server sends a strict security policy and no browser errors appear", async ({ page }) => {

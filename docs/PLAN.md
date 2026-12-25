@@ -1,6 +1,6 @@
-# Runway: plan
+# Affordly: plan
 
-Runway is a personal finance web app for everyday people in Canada. It turns bank CSV files into plain answers: where the money goes, what a budget could look like, whether a purchase is affordable, and how far away a house is.
+Affordly is a personal finance web app for everyday people in Canada. It turns bank CSV files into plain answers: where the money goes, what a budget could look like, whether a purchase is affordable, and how far away a house is.
 
 ## Scope
 
@@ -32,10 +32,10 @@ Backend layers, with dependencies pointing inward only:
 
 | Layer | Folder | May import |
 |---|---|---|
-| HTTP | `runway/api` | services, domain types |
-| Services | `runway/services` | models, domain, ai interface |
-| AI | `runway/ai` | domain types |
-| Domain | `runway/domain` | standard library only |
+| HTTP | `affordly/api` | services, domain types |
+| Services | `affordly/services` | models, domain, ai interface |
+| AI | `affordly/ai` | domain types |
+| Domain | `affordly/domain` | standard library only |
 
 `tests/unit/test_architecture.py` enforces the domain rule.
 

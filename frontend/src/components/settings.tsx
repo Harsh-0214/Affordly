@@ -6,6 +6,7 @@ import { useSWRConfig } from "swr";
 import { api, ApiError, messageFrom, type Schemas } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { useAction, useApi, useForget } from "@/lib/hooks";
+import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { Button, buttonClass } from "./ui/button";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
 import { CheckField, SelectField, TextField } from "./ui/field";
@@ -31,6 +32,24 @@ function useSetting(me: Me) {
     }
   }
   return { save, error };
+}
+
+function Appearance() {
+  const choice = useThemeChoice();
+  return (
+    <Panel title="Appearance">
+      <SelectField
+        label="Colours"
+        hint="Saved on this device."
+        value={choice}
+        onChange={(event) => setTheme(event.target.value as ThemeChoice)}
+      >
+        <option value="system">Match my device</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </SelectField>
+    </Panel>
+  );
 }
 
 function TimeZone({ me }: { me: Me }) {
@@ -291,6 +310,7 @@ export function Settings() {
         <p>{me.email ? `Signed in as ${me.email}` : "You are looking around in the demo."}</p>
       </PageHeader>
       <div className="space-y-6">
+        <Appearance />
         <TimeZone me={me} />
         <AiHelper me={me} />
         <BankAccounts />

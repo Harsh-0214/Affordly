@@ -57,7 +57,7 @@ export function CategoryTable({ comparison, before }: { comparison: Comparison; 
                 />
                 {comparison.has_previous && row.previous_cents > 0 && (
                   <div
-                    className="absolute -inset-y-1 w-0.5 rounded-full bg-night"
+                    className="absolute -inset-y-1 w-0.5 rounded-full bg-ink"
                     style={{ left: `calc(${width(row.previous_cents)} - 1px)` }}
                   />
                 )}

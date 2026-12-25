@@ -1,8 +1,8 @@
-# Runway
+# Affordly
 
 Plain answers about your money, for everyday people in Canada.
 
-Most money apps show charts and leave you to work out what they mean. Runway answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV file from your bank. There is no bank login, and a demo with made-up data needs no signup.
+Most money apps show charts and leave you to work out what they mean. Affordly answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV file from your bank. There is no bank login, and a demo with made-up data needs no signup.
 
 ![Overview: spending this month, tips and repeating charges](docs/screenshots/overview-desktop.png)
 
@@ -10,7 +10,7 @@ Most money apps show charts and leave you to work out what they mean. Runway ans
 |---|---|---|
 | ![Answer: not yet, with the date it becomes affordable](docs/screenshots/afford-desktop.png) | ![House planner: cash and income gaps](docs/screenshots/house-desktop.png) | ![Affordability answer on a phone](docs/screenshots/afford-phone.png) |
 
-> Runway gives general information, not financial advice.
+> Affordly gives general information, not financial advice.
 
 ## What it does
 
@@ -75,14 +75,15 @@ flowchart LR
 | Reads load all of a person's transactions and compute in Python | One tested implementation, no duplicate SQL logic | Slower with very large histories. The limit is 100,000 rows each |
 | Sessions in the database, not JWTs | They can be revoked at once | One query per request |
 | Motion is plain CSS, and the spending chart is a small hand-written SVG | No animation or chart library to ship, and people who ask for less motion get none | Fewer ready-made chart types |
-| Mortgage rules in [one JSON file](backend/src/runway/domain/mortgage_rules.json) with sources and a last-checked date | Rules change, and people can see where each came from | Someone must keep it current |
+| Light and dark are one set of colour names with two values each, and the choice is a cookie | The server sends the right theme at once, so nothing flashes | Needs a browser from 2024 or later |
+| Mortgage rules in [one JSON file](backend/src/affordly/domain/mortgage_rules.json) with sources and a last-checked date | Rules change, and people can see where each came from | Someone must keep it current |
 
 ## Tests
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), Node 22 and a PostgreSQL server for these. This one is separate from the app's own database:
 
 ```bash
-docker run --name runway-test-db --detach --publish 5432:5432 --env POSTGRES_USER=runway --env POSTGRES_PASSWORD=runway --env POSTGRES_DB=runway_test postgres:17-alpine
+docker run --name affordly-test-db --detach --publish 5432:5432 --env POSTGRES_USER=affordly --env POSTGRES_PASSWORD=affordly --env POSTGRES_DB=affordly_test postgres:17-alpine
 ```
 
 Backend: unit, property-based and integration tests against real PostgreSQL.
@@ -100,7 +101,7 @@ cd frontend && npm ci && npm run lint && npm run typecheck && npm test && npm ru
 Browser tests, on phone and desktop sizes, including automated accessibility checks:
 
 ```bash
-cd frontend && npx playwright install chromium && E2E_DATABASE_URL=postgresql+asyncpg://runway:runway@localhost:5432/runway_test npm run e2e
+cd frontend && npx playwright install chromium && E2E_DATABASE_URL=postgresql+asyncpg://affordly:affordly@localhost:5432/affordly_test npm run e2e
 ```
 
 GitHub Actions runs all of this, plus formatting, migration and API schema drift checks, on every push.
@@ -115,7 +116,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 
 ## Before you put it online
 
-Runway has not been deployed. At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it (at 0, all visitors share one set of sign-up and login limits), and set up backups.
+Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it (at 0, all visitors share one set of sign-up and login limits), and set up backups.
 
 ## Known limitations
 

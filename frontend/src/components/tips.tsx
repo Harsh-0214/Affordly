@@ -12,11 +12,11 @@ const NEXT_STEPS: Partial<Record<Schemas["TipKind"], { href: string; label: stri
 export function Tips({ tips }: { tips: Schemas["TipRead"][] }) {
   if (tips.length === 0) return null;
   return (
-    <section aria-labelledby="tips" className="mb-6 animate-rise rounded-md bg-ice p-5 sm:p-7">
+    <section aria-labelledby="tips" className="mb-6 animate-rise rounded-md bg-mint p-5 sm:p-7">
       <h2 id="tips" className="text-xl">
         Worth a look
       </h2>
-      <ul className="mt-3 divide-y divide-sky lg:grid lg:grid-cols-3 lg:gap-x-10 lg:divide-y-0">
+      <ul className="mt-3 divide-y divide-mint-deep lg:grid lg:grid-cols-3 lg:gap-x-10 lg:divide-y-0">
         {tips.map(({ kind, explanation }) => {
           const step = NEXT_STEPS[kind];
           const category = explanation.facts.find((fact) => fact.kind === "category");

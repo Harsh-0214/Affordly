@@ -79,7 +79,7 @@ export function Afford() {
       <form
         ref={form}
         onSubmit={submit}
-        className="on-night animate-rise rounded-md bg-linear-to-br from-night to-[#12406f] p-6 text-white sm:p-8"
+        className="on-night animate-rise rounded-md bg-linear-to-br from-night to-night-soft p-6 text-white sm:p-8"
       >
         <div className="grid items-start gap-4 sm:grid-cols-[1.6fr_1fr]">
           <TextField

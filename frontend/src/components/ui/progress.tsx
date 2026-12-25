@@ -9,7 +9,7 @@ export function ProgressBar({
   tone?: string;
 }) {
   return (
-    <div aria-hidden className={`overflow-hidden rounded-full bg-ice ${thick ? "h-3.5" : "h-2"}`}>
+    <div aria-hidden className={`overflow-hidden rounded-full bg-mint ${thick ? "h-3.5" : "h-2"}`}>
       <div
         className={`h-full animate-grow rounded-full transition-[width] duration-700 ease-glide ${tone}`}
         style={{ width: `${percent}%` }}
