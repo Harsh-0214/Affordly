@@ -1,0 +1,30 @@
+# Progress
+
+Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md).
+
+| Milestone | State |
+|---|---|
+| M1 Setup, auth, demo, CI | Done |
+| M2 Import and categories | Done |
+| M3 Dashboard and recurring charges | Done |
+| M4 Budget | Next |
+| M5 Can I afford this? | |
+| M6 Goals and house planner | |
+| M7 AI explanations | |
+| M8 Polish, security, docs | |
+
+## Checks
+
+Backend, from `backend/`:
+
+```bash
+uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest
+```
+
+Frontend, from `frontend/`:
+
+```bash
+npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run e2e
+```
+
+After changing the API, run `uv run python -m runway.openapi` in `backend/` and `npm run types` in `frontend/`.
