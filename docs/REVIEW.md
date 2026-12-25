@@ -26,3 +26,15 @@ The API was fuzzed with about 4,000 generated requests, an account was loaded wi
 | Severity | Finding | Result |
 |---|---|---|
 | Medium | A login email containing a null character caused a server error. | Fixed. It is refused like any wrong login, and a second fuzz run found no server errors. |
+
+## Round 3
+
+Done after the visual redesign, covering the new look, the spending chart and the animations at 320, 375, 768 and 1440 px, with a pointer, with only a keyboard and with reduced motion.
+
+| Severity | Finding | Result |
+|---|---|---|
+| Low | The spending chart ended at day 30 in a 31-day month. | Fixed, with a test. |
+| Low | The chart's focus ring touched the labels below it. | Fixed. |
+| Low | Firefox shows lists arriving together instead of one after another, because it may lack a newer CSS feature. Not tested there. | Accepted. Nothing is lost but the effect. |
+
+Nothing above low was found, so the reviews stop here.

@@ -74,6 +74,7 @@ flowchart LR
 | One backend process, no queue or cache | Far less to run and understand | Rate limits live in memory, so a second process would need shared storage |
 | Reads load all of a person's transactions and compute in Python | One tested implementation, no duplicate SQL logic | Slower with very large histories. The limit is 100,000 rows each |
 | Sessions in the database, not JWTs | They can be revoked at once | One query per request |
+| Motion is plain CSS, and the spending chart is a small hand-written SVG | No animation or chart library to ship, and people who ask for less motion get none | Fewer ready-made chart types |
 | Mortgage rules in [one JSON file](backend/src/runway/domain/mortgage_rules.json) with sources and a last-checked date | Rules change, and people can see where each came from | Someone must keep it current |
 
 ## Tests
