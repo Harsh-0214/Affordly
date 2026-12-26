@@ -45,7 +45,7 @@ ignore = ["B008", "RUF001"]
 
 [tool.mypy]
 strict = true
-packages = ["affordly"]
+packages = ["affordly", "evals"]
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
