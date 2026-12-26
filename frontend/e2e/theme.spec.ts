@@ -28,12 +28,14 @@ test("the app follows the device until a person picks, then remembers", async ({
 });
 
 test("every page is readable in dark mode", async ({ page }) => {
+  test.slow(); // It checks ten pages, one after another.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/signup");
   await expectAccessible(page);
   await startDemo(page);
   await expectAccessible(page);
-  for (const path of ["spending", "budget", "accounts", "goals", "house", "import", "settings"]) {
+  const paths = ["spending", "budget", "accounts", "ask", "goals", "house", "import", "settings"];
+  for (const path of paths) {
     await page.goto(`/${path}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.waitForLoadState("networkidle");
