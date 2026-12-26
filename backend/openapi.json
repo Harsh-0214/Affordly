@@ -1917,6 +1917,64 @@
         ]
       }
     },
+    "/api/ask": {
+      "post": {
+        "tags": [
+          "ask"
+        ],
+        "summary": "Ask",
+        "description": "One JSON object a line: a line for each step, then the reply.",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/jsonl": {
+                "itemSchema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AskProgress"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AskNeedsDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AskReply"
+                    }
+                  ],
+                  "title": "Streamitem Ask Api Ask Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/house": {
       "get": {
         "tags": [
@@ -2335,6 +2393,126 @@
             "pattern": "^own_[0-9a-f]{16}$"
           }
         ]
+      },
+      "AskNeedsDetails": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "needs_details",
+            "title": "Type",
+            "default": "needs_details"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/Missing"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing"
+        ],
+        "title": "AskNeedsDetails"
+      },
+      "AskProgress": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "progress",
+            "title": "Type",
+            "default": "progress"
+          },
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool"
+        ],
+        "title": "AskProgress"
+      },
+      "AskQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f]*$",
+            "title": "Question"
+          },
+          "price_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PositiveCents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "AskQuestion"
+      },
+      "AskReply": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "reply",
+            "title": "Type",
+            "default": "reply"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReplyStatus"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepRead"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "why_built_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyBuiltIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "text",
+          "verdict",
+          "steps",
+          "why_built_in"
+        ],
+        "title": "AskReply"
       },
       "BillRead": {
         "properties": {
@@ -2982,6 +3160,8 @@
           "money",
           "date",
           "months",
+          "days",
+          "count",
           "text",
           "merchant",
           "category"
@@ -3016,6 +3196,40 @@
           "value"
         ],
         "title": "FactRead"
+      },
+      "FactShown": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FactKind"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Value"
+          },
+          "used": {
+            "type": "boolean",
+            "title": "Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "kind",
+          "value",
+          "used"
+        ],
+        "title": "FactShown"
       },
       "GapRead": {
         "properties": {
@@ -4714,6 +4928,15 @@
         ],
         "title": "RecurringRead"
       },
+      "ReplyStatus": {
+        "type": "string",
+        "enum": [
+          "answered",
+          "needs_price",
+          "off_topic"
+        ],
+        "title": "ReplyStatus"
+      },
       "ReviewRead": {
         "properties": {
           "waste": {
@@ -4931,6 +5154,34 @@
         "title": "SafeToSpend",
         "description": "What is left after bills, usual spending until payday, card debt and the cushion."
       },
+      "SectionRead": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/FactShown"
+            },
+            "type": "array",
+            "title": "Facts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "facts"
+        ],
+        "title": "SectionRead"
+      },
       "SegmentRead": {
         "properties": {
           "text": {
@@ -5049,6 +5300,32 @@
         "type": "string",
         "maxLength": 2000000,
         "minLength": 1
+      },
+      "StepRead": {
+        "properties": {
+          "tool": {
+            "type": "string",
+            "title": "Tool"
+          },
+          "failed": {
+            "type": "boolean",
+            "title": "Failed"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/SectionRead"
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool",
+          "failed",
+          "sections"
+        ],
+        "title": "StepRead"
       },
       "TargetUpdate": {
         "properties": {
@@ -5378,6 +5655,15 @@
           "no"
         ],
         "title": "Verdict"
+      },
+      "WhyBuiltIn": {
+        "type": "string",
+        "enum": [
+          "ai_not_set_up",
+          "ai_off",
+          "ai_failed"
+        ],
+        "title": "WhyBuiltIn"
       },
       "Working": {
         "properties": {

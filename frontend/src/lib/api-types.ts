@@ -608,6 +608,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description One JSON object a line: a line for each step, then the reply.
+         */
+        post: operations["ask_api_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/house": {
         parameters: {
             query?: never;
@@ -751,6 +771,50 @@ export interface components {
             working: components["schemas"]["Working"];
         };
         AnyCategory: components["schemas"]["Category"] | string;
+        /** AskNeedsDetails */
+        AskNeedsDetails: {
+            /**
+             * Type
+             * @default needs_details
+             * @constant
+             */
+            type: "needs_details";
+            /** Missing */
+            missing: components["schemas"]["Missing"][];
+        };
+        /** AskProgress */
+        AskProgress: {
+            /**
+             * Type
+             * @default progress
+             * @constant
+             */
+            type: "progress";
+            /** Tool */
+            tool: string;
+        };
+        /** AskQuestion */
+        AskQuestion: {
+            /** Question */
+            question: string;
+            price_cents?: components["schemas"]["PositiveCents"] | null;
+        };
+        /** AskReply */
+        AskReply: {
+            /**
+             * Type
+             * @default reply
+             * @constant
+             */
+            type: "reply";
+            status: components["schemas"]["ReplyStatus"];
+            /** Text */
+            text: string;
+            verdict: components["schemas"]["Verdict"] | null;
+            /** Steps */
+            steps: components["schemas"]["StepRead"][];
+            why_built_in: components["schemas"]["WhyBuiltIn"] | null;
+        };
         /** BillRead */
         BillRead: {
             /** Name */
@@ -985,7 +1049,7 @@ export interface components {
          * FactKind
          * @enum {string}
          */
-        FactKind: "money" | "date" | "months" | "text" | "merchant" | "category";
+        FactKind: "money" | "date" | "months" | "days" | "count" | "text" | "merchant" | "category";
         /** FactRead */
         FactRead: {
             /** Id */
@@ -993,6 +1057,16 @@ export interface components {
             kind: components["schemas"]["FactKind"];
             /** Value */
             value: number | string;
+        };
+        /** FactShown */
+        FactShown: {
+            /** Label */
+            label: string;
+            kind: components["schemas"]["FactKind"];
+            /** Value */
+            value: number | string;
+            /** Used */
+            used: boolean;
         };
         /**
          * GapRead
@@ -1559,6 +1633,11 @@ export interface components {
             increase_cents: number;
         };
         /**
+         * ReplyStatus
+         * @enum {string}
+         */
+        ReplyStatus: "answered" | "needs_price" | "off_topic";
+        /**
          * ReviewRead
          * @description Every amount is for a usual month.
          */
@@ -1637,6 +1716,13 @@ export interface components {
              */
             next_payday: string;
         };
+        /** SectionRead */
+        SectionRead: {
+            /** Name */
+            name: string | null;
+            /** Facts */
+            facts: components["schemas"]["FactShown"][];
+        };
         /** SegmentRead */
         SegmentRead: {
             /** Text */
@@ -1678,6 +1764,15 @@ export interface components {
             as_of: components["schemas"]["RecentDate"];
         };
         StatementText: string;
+        /** StepRead */
+        StepRead: {
+            /** Tool */
+            tool: string;
+            /** Failed */
+            failed: boolean;
+            /** Sections */
+            sections: components["schemas"]["SectionRead"][];
+        };
         /** TargetUpdate */
         TargetUpdate: {
             target_cents: components["schemas"]["Cents"];
@@ -1826,6 +1921,11 @@ export interface components {
          * @enum {string}
          */
         Verdict: "yes" | "not_yet" | "no";
+        /**
+         * WhyBuiltIn
+         * @enum {string}
+         */
+        WhyBuiltIn: "ai_not_set_up" | "ai_off" | "ai_failed";
         /**
          * Working
          * @description Every number behind the answer, so the person can check it.
@@ -3193,6 +3293,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AffordabilityResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/jsonl": unknown;
                 };
             };
             /** @description Validation Error */

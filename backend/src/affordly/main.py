@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from affordly.api import (
     accounts,
     affordability,
+    ask,
     budget,
     categories,
     goals,
@@ -81,6 +82,7 @@ def create_app() -> FastAPI:
         budget,
         goals,
         affordability,
+        ask,
         house,
     ):
         api.include_router(module.router)

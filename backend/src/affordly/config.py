@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str | None = None
     ai_daily_limit: int = 500
+    agent_daily_limit: int = 200
+    """Questions to Ask Affordly for the whole server. Each one is several AI requests."""
 
     @model_validator(mode="after")
     def production_must_be_locked_down(self) -> "Settings":
