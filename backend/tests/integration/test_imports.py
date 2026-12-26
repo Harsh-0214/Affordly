@@ -172,3 +172,31 @@ async def test_transactions_can_be_listed_for_one_account(
     assert [item["description"] for item in page["items"]] == ["BOOK CITY"]
     theirs = await bob.get("/api/transactions", params={"account_id": visa})
     assert theirs.json()["total"] == 0
+
+
+async def test_a_statement_balance_is_used_only_when_it_is_newer(alice: AsyncClient) -> None:
+    async def send(cents: int, as_of: str) -> tuple[bool, int, str]:
+        body = {**request(), "balance": {"cents": cents, "as_of": as_of}}
+        summary = (await alice.post("/api/imports", json=body)).json()
+        account = (await alice.get("/api/accounts")).json()["accounts"][0]
+        return summary["balance_updated"], account["balance_cents"], account["balance_updated_on"]
+
+    assert await send(50_000, "2026-03-15") == (True, 50_000, "2026-03-15")
+    assert await send(10_000, "2026-02-15") == (False, 50_000, "2026-03-15")
+    assert await send(99_999, "2099-01-01") == (False, 50_000, "2026-03-15")
+    assert await send(60_000, "2026-04-15") == (True, 60_000, "2026-04-15")
+
+
+async def test_the_list_adds_up_what_matches_the_filters(alice: AsyncClient) -> None:
+    await alice.post("/api/imports", json=request())
+    everything = (await alice.get("/api/transactions", params={"limit": 1})).json()
+    assert (everything["out_cents"], everything["in_cents"]) == (6_000, 200_000)
+    coffee = (await alice.get("/api/transactions", params={"search": "tim"})).json()
+    assert (coffee["out_cents"], coffee["in_cents"]) == (1_350, 0)
+
+
+async def test_an_account_shows_where_a_statement_is_missing(alice: AsyncClient) -> None:
+    rows = [f"2026-{m:02}-{d:02},SHOP,-1.00" for m in (1, 3) for d in range(1, 29)]
+    await alice.post("/api/imports", json=request("Date,Description,Amount\n" + "\n".join(rows)))
+    account = (await alice.get("/api/accounts")).json()["accounts"][0]
+    assert account["gaps"] == [{"first_day": "2026-01-29", "last_day": "2026-02-28"}]

@@ -88,7 +88,14 @@ export function ImportFlow() {
       const pdf = isPdf(file) ? await readPdf(bytes, today()) : undefined;
       const content = pdf ? toCsv(pdf) : decodeStatement(bytes);
       const preview = await api<Schemas["Preview"]>("/imports/preview", "POST", { content });
-      patch(id, { content, preview, isPdf: Boolean(pdf), balanceCheck: pdf?.balanceCheck });
+      patch(id, {
+        content,
+        preview,
+        isPdf: Boolean(pdf),
+        balanceCheck: pdf?.balanceCheck,
+        missed: pdf?.missed,
+        closing: pdf?.closing,
+      });
       await check(id, content, firstMapping(preview, group));
     } catch (caught) {
       patch(id, { error: explain(caught) });
@@ -163,6 +170,7 @@ export function ImportFlow() {
           mapping: file.mapping,
           account_name: slot.name,
           account_kind: slot.kind,
+          balance: file.closing && { cents: file.closing.cents, as_of: file.closing.date },
         });
         patch(file.id, { summary });
       } catch (caught) {
@@ -207,6 +215,7 @@ export function ImportFlow() {
                     slot={slot}
                     group={group}
                     files={files.filter((file) => file.slot === slot.key)}
+                    gaps={accounts.find(({ id }) => id === slot.key)?.gaps ?? []}
                     onFiles={(chosen) => addFiles(slot, chosen)}
                     onChange={keep}
                     onMapping={changeMapping}

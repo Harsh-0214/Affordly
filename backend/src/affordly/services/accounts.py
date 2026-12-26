@@ -30,6 +30,15 @@ def balances(accounts: Sequence[Account]) -> list[Balance]:
     ]
 
 
+def use_statement_balance(account: Account, cents: int, as_of: date) -> bool:
+    """Take the balance printed on a statement, unless we already have one at least as recent."""
+    if account.balance_updated_on is not None and account.balance_updated_on >= as_of:
+        return False
+    account.balance_cents = cents
+    account.balance_updated_on = as_of
+    return True
+
+
 async def save_account(
     session: AsyncSession,
     user_id: uuid.UUID,

@@ -1,6 +1,7 @@
 """Database access for accounts and transactions. Every query is limited to one user."""
 
 import uuid
+from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -34,6 +35,8 @@ class ImportResult:
 class TransactionPage:
     items: Sequence[Transaction]
     total: int
+    out_cents: int
+    in_cents: int
 
 
 async def load_entries(session: AsyncSession, user_id: uuid.UUID) -> list[Entry]:
@@ -90,13 +93,14 @@ async def find_or_create_account(
     return created.one()
 
 
-async def count_by_account(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, int]:
+async def days_by_account(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, list[date]]:
     rows = await session.execute(
-        select(Transaction.account_id, func.count())
-        .where(Transaction.user_id == user_id)
-        .group_by(Transaction.account_id)
+        select(Transaction.account_id, Transaction.posted_on).where(Transaction.user_id == user_id)
     )
-    return {account_id: count for account_id, count in rows}
+    days: dict[uuid.UUID, list[date]] = defaultdict(list)
+    for account_id, day in rows:
+        days[account_id].append(day)
+    return days
 
 
 async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID) -> None:
@@ -128,9 +132,12 @@ async def add_rows(
         raise AppError(422, "too_many_transactions", "That would go over the storage limit.")
 
     remembered = await remembered_categories(session, user_id)
+    is_card = account.kind == AccountKind.CREDIT_CARD
     values = []
     for row, fingerprint in zip(rows, fingerprints(str(account.id), rows), strict=True):
-        category, source = categorize(row.description, row.amount_cents, remembered)
+        category, source = categorize(
+            row.description, row.amount_cents, remembered, is_card=is_card
+        )
         values.append(
             {
                 "id": uuid.uuid4(),
@@ -182,7 +189,15 @@ async def list_transactions(
         conditions.append(Transaction.account_id == account_id)
     if search:
         conditions.append(Transaction.description.icontains(search, autoescape=True))
-    total = await session.scalar(select(func.count()).select_from(Transaction).where(*conditions))
+    amount = Transaction.amount_cents
+    summed = await session.execute(
+        select(
+            func.count(),
+            func.coalesce(func.sum(amount).filter(amount < 0), 0),
+            func.coalesce(func.sum(amount).filter(amount > 0), 0),
+        ).where(*conditions)
+    )
+    total, out, into = summed.one()
     items = await session.scalars(
         select(Transaction)
         .where(*conditions)
@@ -190,7 +205,7 @@ async def list_transactions(
         .limit(limit)
         .offset(offset)
     )
-    return TransactionPage(items.all(), total or 0)
+    return TransactionPage(items.all(), total, -int(out), int(into))
 
 
 async def set_category(

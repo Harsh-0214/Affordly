@@ -19,6 +19,13 @@ _PLACES = re.compile(
 
 # The first match wins, so specific names come before general ones.
 RULES: tuple[tuple[Category, tuple[str, ...]], ...] = (
+    # Names that hold a phone company's, or another shop's, name.
+    (Category.DINING, ("TACO BELL", "UBER *EATS", "UBER* EATS", "UBER * EATS")),
+    (
+        Category.ENTERTAINMENT,
+        ("ROGERS CENT", "ROGERS ARENA", "ROGERS PLACE", "BELL CENTRE", "STEAMGAMES"),
+    ),
+    (Category.TRAVEL, ("CAR RENT",)),
     (
         Category.INCOME,
         (
@@ -79,6 +86,8 @@ RULES: tuple[tuple[Category, tuple[str, ...]], ...] = (
             "ICLOUD",
             "GOOGLE ONE",
             "GOOGLE STORAGE",
+            "GOOGLE *CLOUD",
+            "GOOGLE CLOUD",
             "YOUTUBE",
             "AMAZON PRIME",
             "PRIME VIDEO",
@@ -348,18 +357,47 @@ RULES: tuple[tuple[Category, tuple[str, ...]], ...] = (
             "ETSY",
             "EBAY",
             "SIMONS",
+            "GYMSHARK",
         ),
     ),
 )
 
+# Short names that also begin longer words: SHAW and SHAWARMA, RONA and RONALD.
+_WHOLE_WORDS = frozenset(
+    {
+        "CRAVE",
+        "FIDO",
+        "GYM",
+        "IGA",
+        "INTACT",
+        "MAXI",
+        "NSF",
+        "RONA",
+        "SAQ",
+        "SHAW",
+        "SHELL",
+        "STEAM",
+    }
+)
+
+
+def _pattern(word: str) -> str:
+    # A zero counts as a letter too, since some shops are printed as "0SHAWA".
+    end = "(?![A-Z])" if word in _WHOLE_WORDS else ""
+    return rf"(?<![A-Z0]){re.escape(word)}{end}"
+
+
 _PATTERNS = tuple(
-    (category, re.compile("|".join(rf"(?<![A-Z]){re.escape(word)}" for word in words)))
-    for category, words in RULES
+    (category, re.compile("|".join(_pattern(word) for word in words))) for category, words in RULES
 )
 
 
 # Money sent to a person could be rent, a gift or anything else, so we never guess.
 _PERSON_TO_PERSON = re.compile(r"\bE-?(TRANSFER|TFR)|VIREMENT INTERAC")
+
+
+# A payment that bounced comes back. It undoes money sent, so it is neither pay nor a refund.
+_BOUNCED = re.compile(r"\bITEM RETURNED\b|\bRETURNED (ITEM|PAYMENT|CHEQUE)\b|\bNSF RETURN")
 
 
 def _fold(text: str) -> str:
@@ -389,7 +427,11 @@ def merchant_key(description: str) -> str:
 
 
 def categorize(
-    description: str, amount_cents: int, remembered: Mapping[str, tuple[str, CategorySource]]
+    description: str,
+    amount_cents: int,
+    remembered: Mapping[str, tuple[str, CategorySource]],
+    *,
+    is_card: bool = False,
 ) -> tuple[str, CategorySource]:
     known = remembered.get(merchant_key(description))
     if known is not None:
@@ -397,11 +439,14 @@ def categorize(
     if amount_cents < 0 and is_person_to_person(description):
         return Category.UNCATEGORIZED, CategorySource.NONE
     text = f"{_fold(description)} "
+    if amount_cents > 0 and _BOUNCED.search(text):
+        return Category.TRANSFERS, CategorySource.RULE
     for category, pattern in _PATTERNS:
-        if category is Category.INCOME and amount_cents < 0:
+        # Nobody is paid onto a credit card. Money in there is a refund or a payment.
+        if category is Category.INCOME and (amount_cents < 0 or is_card):
             continue
         if pattern.search(text):
             return category, CategorySource.RULE
-    if amount_cents > 0:
+    if amount_cents > 0 and not is_card:
         return Category.INCOME, CategorySource.RULE
     return Category.UNCATEGORIZED, CategorySource.NONE

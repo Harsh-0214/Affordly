@@ -40,6 +40,7 @@ test("import a bank statement in PDF", async ({ page }) => {
 
   await page.getByRole("button", { name: "Import 1 statement" }).click();
   await expect(page.getByRole("heading", { name: "3 transactions added" })).toBeVisible();
+  await expect(page.getByText("Balance set to $2,449.00, as of January 2, 2026.")).toBeVisible();
   expect(sent.join()).toContain("KESTREL");
   expect(sent.join()).not.toMatch(/4567890|Sample Street|%PDF/);
 
@@ -63,6 +64,46 @@ test("a card statement in PDF counts purchases as spending", async ({ page }) =>
   await expect(cards.locator("dl")).toHaveText(
     "Purchases and fees$101.20Payments and refunds$60.00",
   );
+});
+
+test("rows that cannot be read are named, and shops called New Balance are kept", async ({
+  page,
+}) => {
+  await signUp(page);
+  const pdf = await printPdf(page, "Statement date: March 14, 2026", [
+    ["Transaction date", "Description", "Amount ($)"],
+    ["Mar 2", "NEW BALANCE TORONTO", "149.99"],
+    ["Mar 3", "PRESTO FARE", "20.00"],
+    ["Feb 30", "MYSTERY SHOP", "9.00"],
+  ]);
+  await chooseFiles(page, "Credit card", { name: "card.pdf", content: pdf });
+  await expect(page.getByText("We could not read 1 row")).toContainText("MYSTERY SHOP");
+  await page.getByText("See the rows").click();
+  await expect(page.getByRole("row", { name: "NEW BALANCE TORONTO" })).toBeVisible();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+});
+
+test("a missing month is pointed out, and a search adds up", async ({ page }) => {
+  await signUp(page);
+  const rows = ["01", "03"].flatMap((month) =>
+    Array.from(
+      { length: 28 },
+      (_, i) => `2026-${month}-${String(i + 1).padStart(2, "0")},SHOP,-1.50`,
+    ),
+  );
+  await chooseFiles(page, "Chequing", {
+    name: "a.csv",
+    content: Buffer.from(["Date,Description,Amount", ...rows].join("\n")),
+  });
+  await page.getByRole("button", { name: "Import 1 statement" }).click();
+  await page.getByRole("button", { name: "Import more" }).click();
+  await expect(page.getByText("You may have missed a statement")).toContainText(
+    "January 29, 2026 to February 28, 2026",
+  );
+  await expectAccessible(page);
+  await page.goto("/spending?search=shop");
+  await expect(page.getByText("56 transactions: $84.00 out")).toBeVisible();
 });
 
 test("a PDF without transactions is refused in plain words", async ({ page }) => {

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from affordly.ai.assistant import AssistantFailed
 from affordly.api.assistant import AllowedAssistant
-from affordly.api.fields import AnyCategory, MonthText, ShortName
+from affordly.api.fields import AnyCategory, Cents, MonthText, RecentDate, ShortName
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import CategorySource
@@ -27,6 +27,7 @@ from affordly.domain.statements import (
 from affordly.errors import AppError
 from affordly.rate_limit import limit_by_person
 from affordly.services import ledger
+from affordly.services.accounts import use_statement_balance
 from affordly.services.assistant import sort_merchants, unsorted_merchants
 from affordly.services.categories import check_category
 from affordly.services.snapshot import today_for
@@ -102,9 +103,17 @@ class ImportCheck(BaseModel):
     rows: list[CheckedRow]
 
 
+class StatementBalance(BaseModel):
+    """The balance a statement ends on. For a card, this is what is owed."""
+
+    cents: Cents
+    as_of: RecentDate
+
+
 class ImportRequest(CheckRequest):
     account_name: ShortName
     account_kind: AccountKind
+    balance: StatementBalance | None = None
 
 
 class ImportSummary(BaseModel):
@@ -114,6 +123,7 @@ class ImportSummary(BaseModel):
     skipped_lines: list[int]
     first_date: date
     last_date: date
+    balance_updated: bool
 
 
 class TransactionRead(BaseModel):
@@ -131,6 +141,8 @@ class TransactionRead(BaseModel):
 class TransactionList(BaseModel):
     items: list[TransactionRead]
     total: int
+    out_cents: int
+    in_cents: int
 
 
 class CategoryUpdate(BaseModel):
@@ -210,11 +222,18 @@ async def check_import(body: CheckRequest, user: CurrentUser) -> ImportCheck:
 async def import_statement(
     body: ImportRequest, user: CurrentUser, session: Session
 ) -> ImportSummary:
-    parsed = await _read_rows(body, today_for(user))
+    today = today_for(user)
+    parsed = await _read_rows(body, today)
     account = await ledger.find_or_create_account(
         session, user.id, body.account_name, body.account_kind
     )
     result = await ledger.add_rows(session, user.id, account, parsed.rows)
+    balance = body.balance
+    balance_updated = (
+        balance is not None
+        and balance.as_of <= today
+        and use_statement_balance(account, balance.cents, balance.as_of)
+    )
     await session.commit()
     days = [row.posted_on for row in parsed.rows]
     return ImportSummary(
@@ -224,6 +243,7 @@ async def import_statement(
         skipped_lines=parsed.skipped_lines[:20],
         first_date=min(days),
         last_date=max(days),
+        balance_updated=balance_updated,
     )
 
 
@@ -249,7 +269,10 @@ async def list_transactions(
         offset=offset,
     )
     return TransactionList(
-        items=[TransactionRead.model_validate(item) for item in page.items], total=page.total
+        items=[TransactionRead.model_validate(item) for item in page.items],
+        total=page.total,
+        out_cents=page.out_cents,
+        in_cents=page.in_cents,
     )
 
 

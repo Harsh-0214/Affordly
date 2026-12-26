@@ -2,9 +2,12 @@
 
 import { type DragEvent, useId, useState } from "react";
 import { type AccountKind, KIND_LABELS, type MoneyGroup } from "@/lib/accounts";
+import type { Schemas } from "@/lib/api";
+import { longDate } from "@/lib/format";
 import type { Mapping, Slot, StatementFile } from "@/lib/import";
 import { buttonClass } from "../ui/button";
 import { SelectField, TextField } from "../ui/field";
+import { Icon } from "../ui/icon";
 import { FileCard } from "./file-card";
 
 /** One account, and the statements waiting to go into it. */
@@ -12,6 +15,7 @@ export function AccountSlot({
   slot,
   group,
   files,
+  gaps,
   onFiles,
   onChange,
   onMapping,
@@ -20,6 +24,7 @@ export function AccountSlot({
   slot: Slot;
   group: MoneyGroup;
   files: StatementFile[];
+  gaps: Schemas["GapRead"][];
   onFiles: (files: File[]) => void;
   onChange: (slot: Slot) => void;
   onMapping: (file: StatementFile, mapping: Mapping) => void;
@@ -84,6 +89,18 @@ export function AccountSlot({
           </label>
         </div>
       </div>
+      {gaps.length > 0 && (
+        <p className="mt-3 flex items-start gap-2 text-sm text-wait">
+          <Icon name="clock" className="mt-0.5 size-4" />
+          <span>
+            Nothing here from{" "}
+            {gaps
+              .map(({ first_day, last_day }) => `${longDate(first_day)} to ${longDate(last_day)}`)
+              .join(", or from ")}
+            . You may have missed a statement.
+          </span>
+        </p>
+      )}
       {showFields && (
         <div className="mt-4 grid max-w-2xl items-end gap-5 sm:grid-cols-2">
           {group.kinds.length > 1 && (

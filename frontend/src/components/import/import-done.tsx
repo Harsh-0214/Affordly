@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Schemas } from "@/lib/api";
-import { plural } from "@/lib/format";
+import { longDate, money, plural } from "@/lib/format";
 import type { StatementFile } from "@/lib/import";
 import { Button, buttonClass } from "../ui/button";
 import { Icon } from "../ui/icon";
 
-function result({ summary, error }: StatementFile): string {
+function result({ summary, error, closing }: StatementFile): string {
   if (!summary) return error ?? "Not imported.";
   const { added, duplicates, skipped_lines: skipped } = summary;
   const parts = [`${added} added`];
@@ -13,7 +13,11 @@ function result({ summary, error }: StatementFile): string {
   if (skipped.length > 0) {
     parts.push(`could not read ${skipped.length === 1 ? "line" : "lines"} ${skipped.join(", ")}`);
   }
-  return `${parts.join(", ")}.`;
+  const balance =
+    summary.balance_updated && closing
+      ? ` Balance set to ${money(closing.cents)}, as of ${longDate(closing.date)}.`
+      : "";
+  return `${parts.join(", ")}.${balance}`;
 }
 
 export function ImportDone({

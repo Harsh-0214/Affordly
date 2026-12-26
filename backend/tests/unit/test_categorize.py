@@ -19,6 +19,17 @@ from affordly.domain.categorize import categorize, merchant_key
         ("VISA PAYMENT", Category.TRANSFERS),
         ("KESTREL & CO", Category.UNCATEGORIZED),
         ("APARTMENT RENT", Category.HOUSING),
+        ("OSMOW'S SHAWARMA", Category.DINING),
+        ("MCDONALD'S 0SHAWA", Category.DINING),
+        ("KFC TACO BELL", Category.DINING),
+        ("UBER *EATS", Category.DINING),
+        ("SHAW CABLE", Category.UTILITIES),
+        ("BELL CANADA", Category.UTILITIES),
+        ("JAYS SHOP ROGERS CENT", Category.ENTERTAINMENT),
+        ("RONALD'S BARBER", Category.PERSONAL),
+        ("GOOGLE *CLOUD NSFABC", Category.SUBSCRIPTIONS),
+        ("KESTREL NSFABC", Category.UNCATEGORIZED),
+        ("NSF ITEM FEE", Category.FEES),
     ],
 )
 def test_built_in_rules(description: str, category: Category) -> None:
@@ -33,9 +44,19 @@ def test_money_sent_to_a_person_is_never_guessed() -> None:
     assert categorize("INTERAC E-TRANSFER SAM", 90000, {})[0] is Category.INCOME
 
 
+def test_a_bounced_payment_coming_back_is_not_a_refund_or_pay() -> None:
+    assert categorize("Item returned NSF", 65000, {})[0] is Category.TRANSFERS
+    assert categorize("RETURNED ITEM FEE NSF", -4800, {})[0] is Category.FEES
+
+
 def test_refunds_stay_with_their_merchant_and_unknown_deposits_are_money_in() -> None:
     assert categorize("WINNERS #221", 3499, {})[0] is Category.SHOPPING
     assert categorize("MYSTERY LTD", 5000, {})[0] is Category.INCOME
+
+
+def test_money_onto_a_card_is_never_pay() -> None:
+    assert categorize("MYSTERY LTD", 5000, {}, is_card=True)[0] is Category.UNCATEGORIZED
+    assert categorize("PAYMENT RECEIVED", 5000, {}, is_card=True)[0] is Category.TRANSFERS
 
 
 def test_a_remembered_choice_beats_the_built_in_rule() -> None:

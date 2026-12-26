@@ -134,9 +134,11 @@ Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it t
 - **The live Anthropic API was never called while building this.** The client is tested against a local stand-in, so try it with your own key before relying on it.
 - **Mortgage rules were checked through search excerpts of official pages**, because the build environment could not open those sites. Two rules are marked "not confirmed" in the app: the premium for loans over 25 years, and provincial tax on mortgage insurance.
 - The house planner uses a flat 4% for closing costs. It does not work out land transfer tax, GST/HST on new homes or first-time buyer credits.
-- Account balances are typed in by hand, and imports do not change them. Savings are shown as they are, with no interest or TFSA room worked out.
+- A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. Savings are shown as they are, with no interest or TFSA room worked out.
 - A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
-- **PDF import was tested on made-up statements** laid out like those of the big Canadian banks, not on real ones. When a statement prints running balances, the app checks every row against them. Card statements have none, so compare the totals yourself.
+- **PDF import tests use made-up statements** laid out like those of the big Canadian banks. When a statement prints running balances, or a card prints its previous and new balance, the app checks the rows against them. Otherwise, compare the totals yourself.
+- A warning about a missing statement is a guess from three quiet weeks or more in a busy account.
+- A payment that bounced is counted as money moved. If the first try was filed as spending, that spending stays counted.
 - PDFs must be in English and hold real text. Scans, photos and locked files are refused.
 - The same dates imported once as CSV and once as PDF count twice, because banks word the two differently.
 - There are no bank connections.

@@ -69,7 +69,7 @@ function datesWithYear(line: string): string[] {
 
 /**
  * The latest date the statement gives for itself. Rows often leave the year out, and none of them
- * can be later than this.
+ * can be much later than this.
  */
 export function statementEnd(lines: string[], today: string): string | null {
   const latest = (candidates: string[]) =>
@@ -81,12 +81,21 @@ export function statementEnd(lines: string[], today: string): string | null {
   return latest(lines.filter((line) => /statement|period|\bto\b/i.test(line))) ?? latest(lines);
 }
 
+/** Banks sometimes list a purchase dated a few days after the statement ends. */
+const DAYS_LATE = 7;
+
 /** A row's date as year-month-day, or as printed when only the person can tell what it means. */
 export function resolveDate(date: PrintedDate, end: string | null): string | null {
   if ("asPrinted" in date) return date.asPrinted;
   if (date.year !== null) return isoDate(date.year, date.month, date.day);
   if (end === null) return null;
+  const last = new Date(`${end}T00:00:00Z`);
+  last.setUTCDate(last.getUTCDate() + DAYS_LATE);
+  const latest = last.toISOString().slice(0, 10);
   const endYear = Number(end.slice(0, 4));
-  const sameYear = isoDate(endYear, date.month, date.day);
-  return sameYear && sameYear <= end ? sameYear : isoDate(endYear - 1, date.month, date.day);
+  for (const year of [endYear + 1, endYear, endYear - 1]) {
+    const day = isoDate(year, date.month, date.day);
+    if (day && day <= latest) return day;
+  }
+  return null;
 }

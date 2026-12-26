@@ -16,6 +16,8 @@ test("change a target, reset it, and change pay", async ({ page }) => {
   await target.fill("100");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("of $100, your target")).toBeVisible();
+  // The form closes once every number has been refreshed.
+  await expect(target).toBeHidden();
   await expect(heading).not.toHaveText(before ?? "");
 
   await page.getByRole("button", { name: "Change target for Eating out" }).click();

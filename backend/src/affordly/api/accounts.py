@@ -2,11 +2,12 @@ import uuid
 from datetime import date
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from affordly.api.fields import Cents, ShortName
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import OWED, AccountKind, total_owed, total_owned, total_spendable
+from affordly.domain.gaps import find_gaps
 from affordly.services import ledger
 from affordly.services.accounts import AccountDetails, balances, save_account
 from affordly.services.snapshot import today_for
@@ -23,6 +24,15 @@ class AccountInput(BaseModel):
     is_spendable: bool = False
 
 
+class GapRead(BaseModel):
+    """Days with no transactions, where a statement is probably missing."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    first_day: date
+    last_day: date
+
+
 class AccountRead(BaseModel):
     id: uuid.UUID
     name: str
@@ -32,6 +42,7 @@ class AccountRead(BaseModel):
     balance_cents: int | None
     balance_updated_on: date | None
     transaction_count: int
+    gaps: list[GapRead]
 
 
 class AccountList(BaseModel):
@@ -46,7 +57,7 @@ class AccountList(BaseModel):
 @router.get("")
 async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
     accounts = await ledger.list_accounts(session, user.id)
-    counts = await ledger.count_by_account(session, user.id)
+    days = await ledger.days_by_account(session, user.id)
     known = balances(accounts)
     owned, owed, spendable = total_owned(known), total_owed(known), total_spendable(known)
     return AccountList(
@@ -59,7 +70,8 @@ async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
                 is_spendable=account.is_spendable,
                 balance_cents=account.balance_cents,
                 balance_updated_on=account.balance_updated_on,
-                transaction_count=counts.get(account.id, 0),
+                transaction_count=len(days.get(account.id, [])),
+                gaps=[GapRead.model_validate(gap) for gap in find_gaps(days.get(account.id, []))],
             )
             for account in accounts
         ],

@@ -20,6 +20,8 @@ export type StatementFile = {
   content?: string;
   preview?: Schemas["Preview"];
   balanceCheck?: PdfStatement["balanceCheck"];
+  missed?: string[];
+  closing?: PdfStatement["closing"];
   isPdf?: boolean;
   mapping?: Mapping;
   /** How the server reads the file with this mapping. Missing while it is being read. */

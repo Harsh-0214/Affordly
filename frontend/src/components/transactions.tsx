@@ -285,8 +285,15 @@ export function Transactions() {
         <>
           {category === "uncategorized" && <SortWithAi onDone={setNotice} />}
           <p className="mb-2 text-sm text-ink-soft">
-            {plural(data.total, "transaction")}. Change a category once and we remember it for that
-            shop.
+            {plural(data.total, "transaction")}
+            {filtered && (
+              <>
+                {": "}
+                <strong className="text-ink">{money(data.out_cents)} out</strong>
+                {data.in_cents > 0 && ` and ${money(data.in_cents)} in`}
+              </>
+            )}
+            . Change a category once and we remember it for that shop.
           </p>
           <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
             {data.items.map((item) => (

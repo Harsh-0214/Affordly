@@ -2188,6 +2188,13 @@
           "transaction_count": {
             "type": "integer",
             "title": "Transaction Count"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/GapRead"
+            },
+            "type": "array",
+            "title": "Gaps"
           }
         },
         "type": "object",
@@ -2199,7 +2206,8 @@
           "is_spendable",
           "balance_cents",
           "balance_updated_on",
-          "transaction_count"
+          "transaction_count",
+          "gaps"
         ],
         "title": "AccountRead"
       },
@@ -3009,6 +3017,27 @@
         ],
         "title": "FactRead"
       },
+      "GapRead": {
+        "properties": {
+          "first_day": {
+            "type": "string",
+            "format": "date",
+            "title": "First Day"
+          },
+          "last_day": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Day"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_day",
+          "last_day"
+        ],
+        "title": "GapRead",
+        "description": "Days with no transactions, where a statement is probably missing."
+      },
       "GoalEffectRead": {
         "properties": {
           "goal_id": {
@@ -3507,6 +3536,16 @@
           },
           "account_kind": {
             "$ref": "#/components/schemas/AccountKind"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatementBalance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3548,6 +3587,10 @@
             "type": "string",
             "format": "date",
             "title": "Last Date"
+          },
+          "balance_updated": {
+            "type": "boolean",
+            "title": "Balance Updated"
           }
         },
         "type": "object",
@@ -3557,7 +3600,8 @@
           "unsorted",
           "skipped_lines",
           "first_date",
-          "last_date"
+          "last_date",
+          "balance_updated"
         ],
         "title": "ImportSummary"
       },
@@ -4984,6 +5028,23 @@
         ],
         "title": "SoonerRead"
       },
+      "StatementBalance": {
+        "properties": {
+          "cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "as_of": {
+            "$ref": "#/components/schemas/RecentDate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cents",
+          "as_of"
+        ],
+        "title": "StatementBalance",
+        "description": "The balance a statement ends on. For a card, this is what is owed."
+      },
       "StatementText": {
         "type": "string",
         "maxLength": 2000000,
@@ -5046,12 +5107,22 @@
           "total": {
             "type": "integer",
             "title": "Total"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
           }
         },
         "type": "object",
         "required": [
           "items",
-          "total"
+          "total",
+          "out_cents",
+          "in_cents"
         ],
         "title": "TransactionList"
       },

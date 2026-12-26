@@ -719,6 +719,8 @@ export interface components {
             balance_updated_on: string | null;
             /** Transaction Count */
             transaction_count: number;
+            /** Gaps */
+            gaps: components["schemas"]["GapRead"][];
         };
         AffordabilityResponse: components["schemas"]["NeedsPrice"] | components["schemas"]["NeedsDetails"] | components["schemas"]["AnswerRead"];
         /** AiExplanationRead */
@@ -992,6 +994,22 @@ export interface components {
             /** Value */
             value: number | string;
         };
+        /**
+         * GapRead
+         * @description Days with no transactions, where a statement is probably missing.
+         */
+        GapRead: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+        };
         /** GoalEffectRead */
         GoalEffectRead: {
             /** Goal Id */
@@ -1162,6 +1180,7 @@ export interface components {
             mapping: components["schemas"]["Mapping"];
             account_name: components["schemas"]["ShortName"];
             account_kind: components["schemas"]["AccountKind"];
+            balance?: components["schemas"]["StatementBalance"] | null;
         };
         /** ImportSummary */
         ImportSummary: {
@@ -1183,6 +1202,8 @@ export interface components {
              * Format: date
              */
             last_date: string;
+            /** Balance Updated */
+            balance_updated: boolean;
         };
         /** Insights */
         Insights: {
@@ -1648,6 +1669,14 @@ export interface components {
             /** Effects */
             effects: components["schemas"]["GoalEffectRead"][];
         };
+        /**
+         * StatementBalance
+         * @description The balance a statement ends on. For a card, this is what is owed.
+         */
+        StatementBalance: {
+            cents: components["schemas"]["Cents"];
+            as_of: components["schemas"]["RecentDate"];
+        };
         StatementText: string;
         /** TargetUpdate */
         TargetUpdate: {
@@ -1670,6 +1699,10 @@ export interface components {
             items: components["schemas"]["TransactionRead"][];
             /** Total */
             total: number;
+            /** Out Cents */
+            out_cents: number;
+            /** In Cents */
+            in_cents: number;
         };
         /** TransactionRead */
         TransactionRead: {

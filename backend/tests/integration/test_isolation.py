@@ -9,7 +9,12 @@ async def test_transactions_and_accounts_are_private(alice: AsyncClient, bob: As
     await alice.post("/api/imports", json=request())
     transaction = (await alice.get("/api/transactions")).json()["items"][0]
 
-    assert (await bob.get("/api/transactions")).json() == {"items": [], "total": 0}
+    assert (await bob.get("/api/transactions")).json() == {
+        "items": [],
+        "total": 0,
+        "out_cents": 0,
+        "in_cents": 0,
+    }
     assert (await bob.get("/api/accounts")).json()["accounts"] == []
     assert (await bob.get("/api/insights/overview")).json() == {"insights": None}
 

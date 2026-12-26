@@ -163,10 +163,109 @@ Mar 5  Mar 6   PRESTO               20.00`;
   });
 });
 
+describe("the balance a statement ends on", () => {
+  const closing = (text: string) => readStatement([page(text)], TODAY).closing;
+  const card = (total: string) => `Statement period Feb 5, 2026 to Mar 4, 2026
+Previous balance            $100.00
+Date      Description                         Amount ($)
+Feb 10    METRO 221                                20.00
+Feb 11    PAYMENT THANK YOU                       -60.00
+New balance                 ${total}`;
+
+  it("is used when a card's rows explain it", () => {
+    expect(closing(card("$60.00"))).toEqual({ cents: 6000, date: "2026-02-11" });
+    expect(readStatement([page(card("$60.00"))], TODAY).balanceCheck).toBe("matches");
+  });
+
+  it("is left alone when they do not", () => {
+    expect(closing(card("$75.00"))).toBeNull();
+    expect(readStatement([page(card("$75.00"))], TODAY).balanceCheck).toBe("none");
+  });
+
+  it("comes after the newest row of a bank account", () => {
+    const newestFirst = `
+Date          Description          Amount (CAD)     Balance (CAD)
+2026-03-09    Pay                     $1,000.00         $1,195.50
+2026-03-04    Coffee                    –$4.50           $195.50`;
+    expect(closing(newestFirst)).toEqual({ cents: 119550, date: "2026-03-09" });
+    const bank = (last: string) => `Statement period to March 31, 2026
+Date      Description         Withdrawals     Deposits     Balance
+Mar 01    Opening balance                                   200.00
+Mar 04    METRO 221                 20.00                   180.00
+Mar 05    PRESTO                     5.00                   ${last}`;
+    expect(closing(bank("175.00"))).toEqual({ cents: 17500, date: "2026-03-05" });
+    expect(closing(bank("170.00"))).toBeNull();
+  });
+});
+
+describe("lines that are easy to get wrong", () => {
+  const card = (rows: string) =>
+    `Statement period Feb 5, 2026 to Mar 4, 2026
+Date      Description                         Amount ($)
+${rows}`;
+
+  it("keeps shops named New Balance and Total, but not balance and total lines", () => {
+    const text = card(`Feb 10    NEW BALANCE TORONTO                     149.99
+Feb 11    TOTAL PET 44                             35.00
+Feb 12    TOTAL WINE                               20.00
+Mar 4     New balance                             204.99
+Mar 4     Total purchases                         204.99
+Mar 4     Total                                   204.99`);
+    expect(csv(text).slice(1)).toEqual([
+      '"2026-02-10","NEW BALANCE TORONTO",149.99',
+      '"2026-02-11","TOTAL PET 44",35.00',
+      '"2026-02-12","TOTAL WINE",20.00',
+    ]);
+  });
+
+  it("names the rows it could not read", () => {
+    const text = card(`Feb 10    PARKING                                     20
+Feb 30    METRO                                    20.00
+Feb 12    PRESTO                                   10.00`);
+    const statement = readStatement([page(text)], TODAY);
+    expect(statement.rows).toHaveLength(1);
+    expect(statement.missed).toEqual(["PARKING 20", "METRO"]);
+  });
+
+  it("leaves page numbers and page titles out of the descriptions", () => {
+    const heading = "Date      Description             Withdrawals     Deposits     Balance";
+    const first = `Statement period to March 31, 2026
+${heading}
+Mar 03    Card purchase
+          LOBLAWS                      5.00
+Mar 04    Card purchase
+          METRO                       20.00                     180.00
+          1 of 2`;
+    const second = `Your personal banking account statement
+From March 1, 2026 to March 31, 2026
+Details of your account activity - continued
+${heading}
+          e-Transfer sent
+          SAM                         30.00                     150.00
+          2 of 2`;
+    expect(csv(first, second).slice(1)).toEqual([
+      '"2026-03-03","Card purchase LOBLAWS",5.00,',
+      '"2026-03-04","Card purchase METRO",20.00,',
+      '"2026-03-04","e-Transfer sent SAM",30.00,',
+    ]);
+    const below = `Statement period to March 31, 2026
+${heading}
+Mar 04    METRO                       20.00                     180.00
+          Page 1 of 3
+          Something else about your account`;
+    expect(csv(below)[1]).toBe('"2026-03-04","METRO",20.00,');
+  });
+});
+
 describe("statements we cannot read", () => {
   it.each([
     ["a scan", "", /picture of a statement/],
     ["no year", "Date  Description  Amount\nMar 4  Coffee please  4.50", /which year/],
+    [
+      "French",
+      "Du 5 mars 2026\nDate  Description  Retraits  Dépôts  Solde\n10 mars METRO 20,00",
+      /French/,
+    ],
     ["a letter", "Dear customer, on March 4, 2026 we changed our terms.", /could not find a list/],
   ])("explains %s", (_, text, message) => {
     expect(() => readStatement([page(text)], TODAY)).toThrow(message);
@@ -184,12 +283,19 @@ it("reads the ways banks print dates", () => {
   expect(read("Market 12")).toBeUndefined();
 });
 
-it("never dates a row after the statement ends", () => {
+it("never dates a row long after the statement ends", () => {
   expect(statementEnd(["Statement date Jan 5, 2026", "Offer ends Jan 9, 2099"], TODAY)).toBe(
     "2026-01-05",
   );
   const on = (month: number, day: number) => resolveDate({ month, day, year: null }, "2026-01-05");
-  expect([on(1, 5), on(1, 6), on(12, 31)]).toEqual(["2026-01-05", "2025-01-06", "2025-12-31"]);
+  // A few days late is still this statement. Any later must be the year before.
+  expect([on(1, 5), on(1, 8), on(1, 20), on(12, 31)]).toEqual([
+    "2026-01-05",
+    "2026-01-08",
+    "2025-01-20",
+    "2025-12-31",
+  ]);
+  expect(resolveDate({ month: 1, day: 2, year: null }, "2025-12-31")).toBe("2026-01-02");
   expect(on(2, 30)).toBeNull();
 });
 

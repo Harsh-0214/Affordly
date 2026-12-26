@@ -116,7 +116,7 @@ export function FileCard({
   onMapping: (mapping: Mapping) => void;
   onRemove: () => void;
 }) {
-  const { mapping, preview, check, error, balanceCheck } = file;
+  const { mapping, preview, check, error, balanceCheck, missed = [] } = file;
   const datesUnclear = preview && preview.date_formats.length > 1;
   const isReading = !check && !error && !(mapping && !mapping.date_format);
   return (
@@ -176,6 +176,15 @@ export function FileCard({
                 className="mt-0.5 size-4"
               />
               {BALANCE_NOTES[balanceCheck]}
+            </p>
+          )}
+          {missed.length > 0 && (
+            <p className="flex items-start gap-2 text-sm text-wait">
+              <Icon name="clock" className="mt-0.5 size-4" />
+              <span>
+                We could not read {plural(missed.length, "row")}, so{" "}
+                {missed.length === 1 ? "it" : "they"} will not be imported: {missed.join(", ")}.
+              </span>
             </p>
           )}
           <Rows check={check} group={group} />
