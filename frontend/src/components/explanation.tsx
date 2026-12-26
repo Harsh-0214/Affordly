@@ -2,10 +2,10 @@ import type { Schemas } from "@/lib/api";
 import { categoryLabel } from "@/lib/categories";
 import { longDate, money, plural, readable } from "@/lib/format";
 
-function factText(
-  { kind, value }: Schemas["FactRead"],
-  round: boolean,
-  categoryName: (key: string) => string,
+export function factText(
+  { kind, value }: Pick<Schemas["FactRead"], "kind" | "value">,
+  round = false,
+  categoryName: (key: string) => string = categoryLabel,
 ): string {
   switch (kind) {
     case "money":
@@ -14,10 +14,13 @@ function factText(
       return longDate(String(value));
     case "months":
       return plural(Number(value), "month");
+    case "days":
+      return plural(Number(value), "day");
     case "merchant":
       return readable(String(value));
     case "category":
       return categoryName(String(value));
+    case "count":
     case "text":
       return String(value);
   }

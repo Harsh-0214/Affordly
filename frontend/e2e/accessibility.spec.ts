@@ -6,6 +6,7 @@ const PRIVATE_PAGES = [
   "/overview",
   "/spending",
   "/worth-it",
+  "/ask",
   "/afford",
   "/budget",
   "/accounts",

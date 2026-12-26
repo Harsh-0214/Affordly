@@ -1,6 +1,7 @@
 const PATHS = {
   overview: "M4 17l5-6 4 3 7-9M4 21h16",
   spending: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5",
+  ask: "M4 5h16v11h-9l-5 4v-4H4zM8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01",
   afford: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7zM9 12l2.2 2.2L15.5 10",
   budget: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4",
   scale: "M12 4v16M8 20h8M5 7h14M5 7l-2.5 6a2.7 2.7 0 0 0 5 0zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0z",

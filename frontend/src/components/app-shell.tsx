@@ -36,6 +36,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
   {
     title: "Plan ahead",
     links: [
+      { href: "/ask", label: "Ask Affordly", icon: "ask" },
       { href: "/afford", label: "Can I afford this?", short: "Afford it?", icon: "afford" },
       { href: "/goals", label: "Goals", icon: "goals" },
       { href: "/house", label: "House planner", icon: "house" },

@@ -96,13 +96,14 @@ function AiHelper({ me }: { me: Me }) {
       {error && <ErrorNote>{error}</ErrorNote>}
       <div className="mt-4 max-w-prose space-y-2 text-sm text-ink-soft">
         <p>
-          It can reword an explanation and suggest categories for shops we do not know. It never
-          does the math.
+          It can answer questions in Ask Affordly, reword an explanation, and suggest categories for
+          shops we do not know. It never does the math, and it cannot change anything.
         </p>
         <p>
           When you press one of its buttons, we send Anthropic the figures behind that one answer,
-          or the names of shops we could not sort. We never send your email, account names, goal
-          names, item names or whole statements.
+          or the names of shops we could not sort. Ask Affordly also sends your question, and the
+          names of your goals and bills if the answer needs them. We never send your email, account
+          names or whole statements.
         </p>
       </div>
     </Panel>

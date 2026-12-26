@@ -48,6 +48,30 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+/** Read a reply that arrives one JSON object a line, as each line comes in. */
+export async function* apiLines<T>(path: string, body: unknown): AsyncGenerator<T> {
+  const response = await send(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = (rest + value).split("\n");
+      rest = lines.pop()!;
+      for (const line of lines) if (line) yield JSON.parse(line) as T;
+    }
+  } catch {
+    throw new ApiError(0, "offline", OFFLINE);
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
 export async function logIn(email: string, password: string): Promise<void> {
   await send("/auth/login", {
     method: "POST",
