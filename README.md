@@ -31,7 +31,9 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 
 It has light and dark themes, and follows your device until you pick one.
 
-An optional AI helper can reword an explanation or suggest categories for unknown shops. Everything works without it.
+An optional AI helper can answer questions in **Ask Affordly**, reword an explanation, or suggest categories for unknown shops. Everything works without it.
+
+**Ask Affordly** takes questions such as "Can I buy $249 AirPods and still make my trip in June?" Claude picks which of the app's calculations to run and explains the result. The app checks every figure before showing it. [docs/AGENT.md](docs/AGENT.md) explains how.
 
 ## Run it
 
@@ -53,7 +55,7 @@ Open <http://localhost:3000> and press **Try the demo**. Stop it with `docker co
 
 ### Turn on the AI helper (optional)
 
-Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. Start the app again, then switch the helper on in **Settings**. To see the buttons without a key, set `AI_MODE=fake`, which returns canned text.
+Copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`. Start the app again, then switch the helper on in **Settings**. To see the buttons without a key, set `AI_MODE=fake`, which returns canned text and answers from simple rules.
 
 ## How it is built
 
@@ -121,7 +123,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 - The uploaded file is read once in memory and never stored. Long numbers, such as card numbers, are masked before anything is saved.
 - Logs hold the method, path, status and time. No transactions, search text or tokens.
 - Session tokens are stored as digests, so a leaked database holds no usable sessions.
-- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort. It never gets emails, account names, goal names, item names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
+- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
 - Settings has a full export (JSON), a transactions export (CSV, safe from formula injection) and account deletion, which removes every row at once.
 
 ## Before you put it online
@@ -131,7 +133,7 @@ Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it t
 ## Known limitations
 
 - **No password reset or email verification**, because the app sends no email. Signing up also reveals whether an email already has an account.
-- **The live Anthropic API was never called while building this.** The client is tested against a local stand-in, so try it with your own key before relying on it.
+- **The live Anthropic API was never called while building this,** including for Ask Affordly. The clients are tested against local stand-ins, and the evals have no real results yet. Try it with your own key before relying on it.
 - **Mortgage rules were checked through search excerpts of official pages**, because the build environment could not open those sites. Two rules are marked "not confirmed" in the app: the premium for loans over 25 years, and provincial tax on mortgage insurance.
 - The house planner uses a flat 4% for closing costs. It does not work out land transfer tax, GST/HST on new homes or first-time buyer credits.
 - A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. Savings are shown as they are, with no interest or TFSA room worked out.

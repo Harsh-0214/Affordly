@@ -13,7 +13,8 @@ frontend/src/proxy.ts     security policy, and forwarding /api/* to the backend
 backend/src/affordly/api       HTTP: read the request, call a service, shape the reply
 backend/src/affordly/services  load and save data for one person
 backend/src/affordly/domain    calculations: no database, web, clock or AI
-backend/src/affordly/ai        a small interface, the Anthropic client and a fake
+backend/src/affordly/ai        the Ask Affordly agent, a small interface for wording, and fakes
+backend/evals                 forty questions that score the agent
 backend/migrations           database changes, in order
 ```
 
@@ -43,7 +44,7 @@ The person adds files under an account, so the kind of account settles what plus
 
 ## How the AI is kept honest
 
-`services/assistant.py` is the only place that uses it.
+Two features use it. Ask Affordly is an agent, with its own guide in [AGENT.md](AGENT.md). The rest of this section is about rewording and sorting shops, which go through `services/assistant.py`.
 
 1. The model gets facts with IDs (`ai/anthropic_assistant.py`) and must return JSON in a fixed shape, with text such as `You have {spare_now} free`.
 2. `check_draft` in `domain/drafts.py` refuses unknown IDs, any digit in any script, number words, month names, currency signs, links, markup, long text and a verdict that differs from ours.
