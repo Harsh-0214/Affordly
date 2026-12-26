@@ -19,7 +19,7 @@ _NUMBER_WORDS = re.compile(
     re.IGNORECASE,
 )
 _MAY_AS_VERB = re.compile(r"\bmay(?= [a-z])")
-_LINK = re.compile(r"://|www\.|\S@\S|\.(com|ca|net|org|io)\b", re.IGNORECASE)
+LINK = re.compile(r"://|www\.|\S@\S|\.(com|ca|net|org|io)\b", re.IGNORECASE)
 _MARKUP = set("<>{}[]|`*_\\%")
 
 
@@ -57,7 +57,7 @@ def _check_words(text: str) -> None:
     plain = unicodedata.normalize("NFKC", text)
     if _NUMBER_WORDS.search(_MAY_AS_VERB.sub("", plain)):
         raise DraftRejected("number word")
-    if _LINK.search(plain):
+    if LINK.search(plain):
         raise DraftRejected("link")
 
 

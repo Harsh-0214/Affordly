@@ -1,15 +1,21 @@
 """Explanations are text with references to facts. Only the app turns a fact into a figure."""
 
 import re
-from collections.abc import Iterable
+from calendar import month_name
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import date
 from enum import StrEnum
+
+from affordly.domain.money import format_cents
 
 
 class FactKind(StrEnum):
     MONEY = "money"
     DATE = "date"
     MONTHS = "months"
+    DAYS = "days"
+    COUNT = "count"
     TEXT = "text"
     MERCHANT = "merchant"
     CATEGORY = "category"
@@ -46,3 +52,26 @@ def to_segments(template: str, facts: Iterable[Fact]) -> list[Segment]:
         elif part:
             segments.append(Segment(text=part))
     return segments
+
+
+def fact_text(fact: Fact) -> str:
+    """The value in words, for text that is written on the server."""
+    match fact.kind:
+        case FactKind.MONEY:
+            return format_cents(int(fact.value))
+        case FactKind.DATE:
+            day = date.fromisoformat(str(fact.value))
+            return f"{month_name[day.month]} {day.day}, {day.year}"
+        case FactKind.MONTHS | FactKind.DAYS:
+            unit = fact.kind.value.removesuffix("s")
+            return f"{fact.value} {unit}{'' if fact.value == 1 else 's'}"
+        case _:
+            return str(fact.value)
+
+
+def fill_in(template: str, facts: Sequence[Fact]) -> str:
+    known = {fact.id: fact_text(fact) for fact in facts}
+    return "".join(
+        known[segment.fact] if segment.fact else segment.text or ""
+        for segment in to_segments(template, facts)
+    )

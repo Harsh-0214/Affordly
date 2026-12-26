@@ -8,15 +8,18 @@ from decimal import Decimal
 from enum import StrEnum
 
 from affordly.domain.goals import Goal, finish_date, months_to_cover
-from affordly.domain.money import ceil_cents, parse_amount
+from affordly.domain.money import MAX_CENTS, ceil_cents, parse_amount
 from affordly.domain.periods import DAYS_PER_MONTH, add_months
 
 LONGEST_WAIT_MONTHS = 24
 
+_AMOUNT = r"(\d[\d,]*(?:\.\d{1,2})?)"
 _PRICE = re.compile(
-    r"(?:C?\$\s?(\d[\d,]*(?:\.\d{1,2})?))|(?:\b(\d[\d,]*(?:\.\d{1,2})?)\s?(?:dollars|bucks|CAD)\b)",
+    rf"C?\$\s?{_AMOUNT}(?:\s?(k|m|thousand|grand|million)\b)?"
+    rf"|\b{_AMOUNT}\s?(?:(thousand|grand|million)\b|(?:dollars|bucks|CAD)\b)",
     re.IGNORECASE,
 )
+_SCALE = {"k": 1_000, "thousand": 1_000, "grand": 1_000, "m": 1_000_000, "million": 1_000_000}
 
 
 class Verdict(StrEnum):
@@ -44,6 +47,12 @@ class MoneyNow:
     card_debt_cents: int = 0
     set_aside_cents: int = 0
     scheduled_monthly_cents: int = 0
+
+
+@dataclass(frozen=True)
+class MonthlySurplus:
+    goal_saving_cents: int
+    left_over_cents: int
 
 
 @dataclass(frozen=True)
@@ -82,13 +91,16 @@ class Answer:
 
 def find_price(text: str) -> int | None:
     """Read a price only if it is clearly marked as one. "iPhone 15" is not a price."""
-    prices = {a or b for a, b in _PRICE.findall(text)}
+    found = _PRICE.findall(text)
+    prices = {(a or b, (scale_a or scale_b).lower()) for a, scale_a, b, scale_b in found}
     if len(prices) != 1:
         return None
+    amount, scale = prices.pop()
     try:
-        return parse_amount(prices.pop()) or None
+        cents = parse_amount(amount) * _SCALE.get(scale, 1)
     except ValueError:
         return None
+    return cents if 0 < cents <= MAX_CENTS else None
 
 
 def needed_until_payday(money: MoneyNow, today: date) -> int:
@@ -96,6 +108,13 @@ def needed_until_payday(money: MoneyNow, today: date) -> int:
     days = max((money.next_payday - today).days, 0)
     everyday = max(money.typical_spending_cents - money.recurring_monthly_cents, 0)
     return money.bills_before_payday_cents + ceil_cents(Decimal(everyday) * days / DAYS_PER_MONTH)
+
+
+def monthly_surplus(money: MoneyNow, goals: Sequence[Goal]) -> MonthlySurplus:
+    """What is left of a usual month's pay after spending, scheduled payments and goals."""
+    goal_saving = sum(goal.active_monthly_cents for goal in goals)
+    costs = money.typical_spending_cents + money.scheduled_monthly_cents
+    return MonthlySurplus(goal_saving, money.income_cents - costs - goal_saving)
 
 
 def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: date) -> Answer:
@@ -107,9 +126,8 @@ def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: 
         - until_payday
         - money.set_aside_cents
     )
-    goal_saving = sum(goal.active_monthly_cents for goal in goals)
-    monthly_costs = money.typical_spending_cents + money.scheduled_monthly_cents
-    monthly_free = money.income_cents - monthly_costs - goal_saving
+    surplus = monthly_surplus(money, goals)
+    goal_saving, monthly_free = surplus.goal_saving_cents, surplus.left_over_cents
     gap = max(price_cents - spare_now, 0)
     months = months_to_cover(gap, monthly_free)
 

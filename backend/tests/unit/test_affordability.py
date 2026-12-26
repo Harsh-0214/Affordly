@@ -111,6 +111,12 @@ def test_two_years_is_the_longest_wait_we_call_not_yet(gap: int, verdict: Verdic
         ("a bike for $900 or $1,000", None),
         ("a $0 thing", None),
         ("$1,2,3", None),
+        ("a boat for $48k", 4_800_000),
+        ("a $1.5K bike", 150_000),
+        ("a house for $1.2 million", 120_000_000),
+        ("5 grand", 500_000),
+        ("$48 kettle", 4_800),
+        ("$999999999999999k", None),
         ("", None),
     ],
 )
