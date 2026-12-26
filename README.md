@@ -81,7 +81,7 @@ flowchart LR
 | Money is integer cents. Mortgage maths uses `Decimal` | Floats lose cents | None worth noting |
 | The AI returns text with fact IDs such as `{spare_now}`, never figures | A wrong number cannot reach the user. Any digit, number word or unknown ID is refused, and the built-in text is shown | AI wording is sometimes refused when it was harmless |
 | PDFs are read in the browser with `pdfjs-dist`, Mozilla's PDF reader | The file, with its name, address and account number, never reaches the server, and a harmful PDF cannot either | One more dependency, loaded only when someone picks a PDF |
-| One backend process, no queue or cache | Far less to run and understand | Rate limits live in memory, so a second process would need shared storage |
+| No queue or cache, only Postgres | Far less to run and understand | Rate limits are counted in the database, so each limited request adds one small write |
 | Reads load all of a person's transactions and compute in Python | One tested implementation, no duplicate SQL logic | Slower with very large histories. The limit is 100,000 rows each |
 | Sessions in the database, not JWTs | They can be revoked at once | One query per request |
 | Motion is plain CSS, and the spending chart is a small hand-written SVG | No animation or chart library to ship, and people who ask for less motion get none | Fewer ready-made chart types |
@@ -124,9 +124,21 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 - The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort. It never gets emails, account names, goal names, item names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
 - Settings has a full export (JSON), a transactions export (CSV, safe from formula injection) and account deletion, which removes every row at once.
 
-## Before you put it online
+## Put it online
 
-Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it (at 0, all visitors share one set of sign-up and login limits), and set up backups.
+### Vercel
+
+[vercel.json](vercel.json) runs both halves in one Vercel project, on one domain. `/api/*` goes to FastAPI and everything else to Next.js. Each deployment runs the database migrations first.
+
+1. Create a Vercel project from this repository, with the framework preset **Services**.
+2. Under **Storage**, add a Neon Postgres database in Washington, D.C. (`iad1`) and connect it to the project's Production environment. This sets `DATABASE_URL`.
+3. Set these for Production: `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `TRUSTED_PROXY_HOPS=1`, and `APP_ORIGIN` as the exact site address, such as `https://example.vercel.app`. Logging in and saving fail if `APP_ORIGIN` is wrong.
+4. Turn off preview deployments, or give them their own database. Otherwise a preview would migrate the live one.
+5. Deploy.
+
+### Anywhere else
+
+At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), serve it over HTTPS with `COOKIE_SECURE=true` and the right `APP_ORIGIN`, choose a real database password, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of it (at 0, all visitors share one set of sign-up and login limits), and set up backups.
 
 ## Known limitations
 

@@ -1,11 +1,14 @@
-from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly import rate_limit
 from affordly.api.transactions import IMPORT_RATE
 from affordly.config import get_settings
+from affordly.models import RateLimitCount
+from affordly.services.demo import delete_expired
 from tests.integration.conftest import NewClient
 from tests.integration.test_imports import request
 
@@ -13,10 +16,8 @@ BLOCKED = 429
 
 
 @pytest.fixture(autouse=True)
-async def limits_on(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[None]:
+def limits_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(get_settings(), "rate_limits_enabled", True)
-    yield
-    await rate_limit._limiter.storage.reset()
 
 
 async def guess(client: AsyncClient, email: str, address: str = "") -> int:
@@ -71,3 +72,26 @@ async def test_password_checks_inside_an_account_are_limited(client: AsyncClient
         for _ in range(11)
     ]
     assert tries == [422] * 10 + [BLOCKED]
+
+
+async def test_counts_start_again_once_the_time_is_up(
+    client: AsyncClient, db: AsyncSession
+) -> None:
+    for _ in range(21):
+        last = await guess(client, "alice@example.com")
+    assert last == BLOCKED
+    past = datetime.now(UTC) - timedelta(seconds=1)
+    await db.execute(update(RateLimitCount).values(resets_at=past))
+    await db.commit()
+    tries = [await guess(client, "alice@example.com") for _ in range(21)]
+    assert tries == [400] * 20 + [BLOCKED]
+
+
+async def test_only_finished_counts_are_cleaned_up(client: AsyncClient, db: AsyncSession) -> None:
+    await guess(client, "alice@example.com")
+    count = select(func.count()).select_from(RateLimitCount)
+    now = datetime.now(UTC)
+    await delete_expired(db, now, session_days=14)
+    assert await db.scalar(count) == 2
+    await delete_expired(db, now + timedelta(hours=1), session_days=14)
+    assert await db.scalar(count) == 0

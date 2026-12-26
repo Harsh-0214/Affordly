@@ -107,4 +107,4 @@ FastAPI generates `backend/openapi.json`, and the TypeScript types are generated
 `frontend/src/proxy.ts` creates a new random nonce for each page and allows only scripts carrying it. Injected scripts do not run. A browser test in `e2e/account.spec.ts` checks the policy.
 
 **15. What would you do before launching this?**
-Add password reset and email verification, call the live AI API and review its wording, re-read the mortgage rules on the official pages, move rate limits to shared storage if there is more than one process, and have real people try it.
+Add password reset and email verification, call the live AI API and review its wording, re-read the mortgage rules on the official pages, and have real people try it.

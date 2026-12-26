@@ -14,6 +14,7 @@ from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.models import (
     AccessToken,
     Profile,
+    RateLimitCount,
     SavedHousePlan,
     SavingsGoal,
     ScheduledPayment,
@@ -106,8 +107,9 @@ async def create_demo_user(
 
 
 async def delete_expired(session: AsyncSession, now: datetime, session_days: int) -> None:
-    """Old demos go with everything in them. Old sessions no longer work, so they go too."""
+    """Old demos go with everything in them. Old sessions and limits go too."""
     await session.execute(delete(User).where(User.is_demo, User.expires_at < now))
     oldest = now - timedelta(days=session_days)
     await session.execute(delete(AccessToken).where(AccessToken.__table__.c.created_at < oldest))
+    await session.execute(delete(RateLimitCount).where(RateLimitCount.resets_at < now))
     await session.commit()
