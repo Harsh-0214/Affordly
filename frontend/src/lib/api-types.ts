@@ -474,6 +474,40 @@ export interface paths {
         patch: operations["set_category_api_transactions__transaction_id__category_patch"];
         trace?: never;
     };
+    "/api/transactions/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Many */
+        post: operations["set_many_api_transactions_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/bulk/{change_id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Many */
+        post: operations["undo_many_api_transactions_bulk__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transfers/review": {
         parameters: {
             query?: never;
@@ -487,6 +521,65 @@ export interface paths {
         /** Answer Review */
         post: operations["answer_review_api_transfers_review_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Rules */
+        get: operations["read_rules_api_rules_get"];
+        put?: never;
+        /**
+         * Add Rule
+         * @description To take a new rule back, undo the change with the same ID as the rule.
+         */
+        post: operations["add_rule_api_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Rule
+         * @description Changes nothing.
+         */
+        post: operations["check_rule_api_rules_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Rule */
+        put: operations["change_rule_api_rules__rule_id__put"];
+        post?: never;
+        /** Delete Rule */
+        delete: operations["delete_rule_api_rules__rule_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1114,6 +1207,38 @@ export interface components {
             budget: components["schemas"]["BudgetRead"] | null;
         };
         /**
+         * BulkUpdate
+         * @description Either exact `ids`, or everything that fits a `filter` apart from `except_ids`.
+         */
+        BulkUpdate: {
+            category: components["schemas"]["AnyCategory"];
+            /** Ids */
+            ids?: string[] | null;
+            filter?: components["schemas"]["PickFilter"] | null;
+            /**
+             * Except Ids
+             * @default []
+             */
+            except_ids: string[];
+            /** Expected */
+            expected?: number | null;
+            /**
+             * Remember Shops
+             * @default false
+             */
+            remember_shops: boolean;
+        };
+        /** BulkUpdated */
+        BulkUpdated: {
+            /** Updated */
+            updated: number;
+            /**
+             * Change Id
+             * Format: uuid
+             */
+            change_id: string;
+        };
+        /**
          * Category
          * @enum {string}
          */
@@ -1127,6 +1252,18 @@ export interface components {
             previous_cents: number;
             /** Change Cents */
             change_cents: number;
+        };
+        /** CategoryChanged */
+        CategoryChanged: {
+            /** Updated */
+            updated: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "one" | "shop";
+            /** Others */
+            others: number;
         };
         /**
          * CategorySource
@@ -1143,6 +1280,8 @@ export interface components {
         /** CategoryUpdate */
         CategoryUpdate: {
             category: components["schemas"]["AnyCategory"];
+            /** Scope */
+            scope?: ("one" | "shop") | null;
         };
         /** CategoryUpdated */
         CategoryUpdated: {
@@ -2002,6 +2141,17 @@ export interface components {
             in_statements: boolean;
         };
         /**
+         * PickFilter
+         * @description The same filters the list of transactions takes.
+         */
+        PickFilter: {
+            month?: components["schemas"]["MonthText"] | null;
+            category?: components["schemas"]["AnyCategory"] | null;
+            /** Account Id */
+            account_id?: string | null;
+            search?: components["schemas"]["SearchText"] | null;
+        };
+        /**
          * PointRead
          * @description The balance at the end of a day.
          */
@@ -2214,6 +2364,63 @@ export interface components {
          * @enum {string}
          */
         Rhythm: "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+        /** RuleInput */
+        RuleInput: {
+            text: components["schemas"]["RuleWords"];
+            except_text?: components["schemas"]["RuleWords"] | null;
+            category: components["schemas"]["AnyCategory"];
+            /**
+             * Leave Alone
+             * @default []
+             */
+            leave_alone: string[];
+        };
+        /** RuleList */
+        RuleList: {
+            /** Rules */
+            rules: components["schemas"]["TextRuleRead"][];
+        };
+        /** RuleMatchRead */
+        RuleMatchRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Description */
+            description: string;
+            /** Amount Cents */
+            amount_cents: number;
+            category: components["schemas"]["AnyCategory"];
+        };
+        /**
+         * RulePreviewRead
+         * @description What a rule would sort. `rows` holds the first 200, the odd ones out first.
+         */
+        RulePreviewRead: {
+            /** Count */
+            count: number;
+            /** Out Cents */
+            out_cents: number;
+            /** In Cents */
+            in_cents: number;
+            /** By Hand */
+            by_hand: number;
+            /** Rows */
+            rows: components["schemas"]["RuleMatchRead"][];
+        };
+        /** RulePreviewRequest */
+        RulePreviewRequest: {
+            text: components["schemas"]["RuleWords"];
+            except_text?: components["schemas"]["RuleWords"] | null;
+            /** Rule Id */
+            rule_id?: string | null;
+        };
         /** RuleRead */
         RuleRead: {
             /** Title */
@@ -2228,6 +2435,7 @@ export interface components {
             /** Sources */
             sources: string[];
         };
+        RuleWords: string;
         /** RulesRead */
         RulesRead: {
             /** Version */
@@ -2266,6 +2474,7 @@ export interface components {
             /** Answer */
             answer: string;
         };
+        SearchText: string;
         /** SectionRead */
         SectionRead: {
             /** Name */
@@ -2334,6 +2543,21 @@ export interface components {
         /** TargetUpdate */
         TargetUpdate: {
             target_cents: components["schemas"]["Cents"];
+        };
+        /** TextRuleRead */
+        TextRuleRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** Except Text */
+            except_text: string | null;
+            category: components["schemas"]["AnyCategory"];
+            /** Count */
+            count: number;
         };
         TimeZone: string;
         /**
@@ -3657,6 +3881,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["CategoryChanged"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_many_api_transactions_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_many_api_transactions_bulk__change_id__undo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["CategoryUpdated"];
                 };
             };
@@ -3712,6 +4000,156 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReviewAnswered"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_rules_api_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleList"];
+                };
+            };
+        };
+    };
+    add_rule_api_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextRuleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_rule_api_rules_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulePreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulePreviewRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_rule_api_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TextRuleRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_rule_api_rules__rule_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

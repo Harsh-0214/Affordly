@@ -1510,6 +1510,100 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/CategoryChanged"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions/bulk": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Set Many",
+        "operationId": "set_many_api_transactions_bulk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkUpdated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/transactions/bulk/{change_id}/undo": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Undo Many",
+        "operationId": "undo_many_api_transactions_bulk__change_id__undo_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "change_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Change Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
                   "$ref": "#/components/schemas/CategoryUpdated"
                 }
               }
@@ -1596,6 +1690,221 @@
             "APIKeyCookie": []
           }
         ]
+      }
+    },
+    "/api/rules": {
+      "get": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Read Rules",
+        "operationId": "read_rules_api_rules_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Add Rule",
+        "description": "To take a new rule back, undo the change with the same ID as the rule.",
+        "operationId": "add_rule_api_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextRuleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/rules/preview": {
+      "post": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Check Rule",
+        "description": "Changes nothing.",
+        "operationId": "check_rule_api_rules_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulePreviewRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/rules/{rule_id}": {
+      "put": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Change Rule",
+        "operationId": "change_rule_api_rules__rule_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TextRuleRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "rules"
+        ],
+        "summary": "Delete Rule",
+        "operationId": "delete_rule_api_rules__rule_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rule Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/categories": {
@@ -3444,6 +3753,92 @@
         ],
         "title": "BudgetResponse"
       },
+      "BulkUpdate": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 1000,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
+          },
+          "filter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PickFilter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "except_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Except Ids",
+            "default": []
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "remember_shops": {
+            "type": "boolean",
+            "title": "Remember Shops",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "title": "BulkUpdate",
+        "description": "Either exact `ids`, or everything that fits a `filter` apart from `except_ids`."
+      },
+      "BulkUpdated": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "change_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Change Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated",
+          "change_id"
+        ],
+        "title": "BulkUpdated"
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -3496,6 +3891,33 @@
         ],
         "title": "CategoryChangeRead"
       },
+      "CategoryChanged": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "one",
+              "shop"
+            ],
+            "title": "Scope"
+          },
+          "others": {
+            "type": "integer",
+            "title": "Others"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated",
+          "scope",
+          "others"
+        ],
+        "title": "CategoryChanged"
+      },
       "CategorySource": {
         "type": "string",
         "enum": [
@@ -3531,6 +3953,21 @@
         "properties": {
           "category": {
             "$ref": "#/components/schemas/AnyCategory"
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "one",
+                  "shop"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope"
           }
         },
         "type": "object",
@@ -6024,6 +6461,55 @@
         ],
         "title": "PaymentRead"
       },
+      "PickFilter": {
+        "properties": {
+          "month": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MonthText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "account_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SearchText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "PickFilter",
+        "description": "The same filters the list of transactions takes."
+      },
       "PointRead": {
         "properties": {
           "day": {
@@ -6719,6 +7205,163 @@
         ],
         "title": "Rhythm"
       },
+      "RuleInput": {
+        "properties": {
+          "text": {
+            "$ref": "#/components/schemas/RuleWords"
+          },
+          "except_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleWords"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "leave_alone": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Leave Alone",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "category"
+        ],
+        "title": "RuleInput"
+      },
+      "RuleList": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/TextRuleRead"
+            },
+            "type": "array",
+            "title": "Rules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "RuleList"
+      },
+      "RuleMatchRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "posted_on",
+          "description",
+          "amount_cents",
+          "category"
+        ],
+        "title": "RuleMatchRead"
+      },
+      "RulePreviewRead": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "by_hand": {
+            "type": "integer",
+            "title": "By Hand"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleMatchRead"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "out_cents",
+          "in_cents",
+          "by_hand",
+          "rows"
+        ],
+        "title": "RulePreviewRead",
+        "description": "What a rule would sort. `rows` holds the first 200, the odd ones out first."
+      },
+      "RulePreviewRequest": {
+        "properties": {
+          "text": {
+            "$ref": "#/components/schemas/RuleWords"
+          },
+          "except_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleWords"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "RulePreviewRequest"
+      },
       "RuleRead": {
         "properties": {
           "title": {
@@ -6753,6 +7396,11 @@
           "sources"
         ],
         "title": "RuleRead"
+      },
+      "RuleWords": {
+        "type": "string",
+        "maxLength": 60,
+        "pattern": "^[^\\x00-\\x1f]*$"
       },
       "RulesRead": {
         "properties": {
@@ -6848,6 +7496,11 @@
           "answer"
         ],
         "title": "SaidEarlier"
+      },
+      "SearchText": {
+        "type": "string",
+        "maxLength": 80,
+        "pattern": "^[^\\x00]*$"
       },
       "SectionRead": {
         "properties": {
@@ -7057,6 +7710,46 @@
           "target_cents"
         ],
         "title": "TargetUpdate"
+      },
+      "TextRuleRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "except_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Except Text"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "text",
+          "except_text",
+          "category",
+          "count"
+        ],
+        "title": "TextRuleRead"
       },
       "TimeZone": {
         "type": "string"
