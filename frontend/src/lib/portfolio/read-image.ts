@@ -1,5 +1,6 @@
 import type { PSM, Worker } from "tesseract.js";
 import {
+  emptyCells,
   type FoundPortfolio,
   numberWords,
   parsePortfolio,
@@ -119,15 +120,20 @@ export async function readPortfolio(file: File): Promise<FoundPortfolio> {
       const tickers = await reread(worker, canvas, tickerWords(block), Mode.SINGLE_WORD, capitals);
       const digits = "0123456789.,$";
       const numbers = await reread(worker, canvas, numberWords(block), Mode.SINGLE_LINE, digits);
-      return parsePortfolio(
-        block.map((word) => {
+      const missed = await reread(worker, canvas, emptyCells(block), Mode.SINGLE_LINE, digits);
+      // Read only once, so the person is asked to check them.
+      const found = [...missed].map(([word, text]) => ({ ...word, text, unsure: true }));
+      return parsePortfolio([
+        ...block.map((word) => {
           const ticker = tickers.get(word);
           // A reading of a different length lost or made up a letter.
           if (ticker?.length === word.text.length) return { ...word, text: ticker };
           const number = numbers.get(word);
-          return { ...word, unsure: number !== undefined && !sameNumber(number, word.text) };
+          const isMisread = number !== undefined && !sameNumber(number, word.text);
+          return { ...word, unsure: isMisread || ticker !== undefined };
         }),
-      );
+        ...found,
+      ]);
     }
     // The cards in a phone app are the other way around.
     await worker.setParameters({ tessedit_pageseg_mode: Mode.SPARSE_TEXT });

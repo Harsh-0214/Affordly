@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePortfolio, type PictureWord, sameNumber } from "./parse";
+import { emptyCells, parsePortfolio, type PictureWord, sameNumber } from "./parse";
 
 /** Lays text out as a picture would have it: ten pixels a letter, thirty a line. */
 function picture(...lines: string[]): PictureWord[] {
@@ -101,6 +101,20 @@ describe("parsePortfolio", () => {
       ["GOOG", 462],
     ]);
     expect(usdRate).toBeNull();
+  });
+
+  it("finds the spot of a number that was missed, so it can be read again", () => {
+    const words = picture(...TABLE).filter(({ text }) => text !== "4");
+    const cells = emptyCells(words);
+    expect(cells).toHaveLength(1);
+    const { holdings } = parsePortfolio([...words, { ...cells[0]!, text: "4", unsure: true }]);
+    expect(holdings[1]).toMatchObject({ symbol: "COST", quantity: 4, unsure: true });
+    expect(emptyCells(picture(...TABLE))).toEqual([]);
+  });
+
+  it("reads an I that looks like another mark", () => {
+    const table = TABLE.map((line) => line.replace("SOFI", "SOF!"));
+    expect(parsePortfolio(picture(...table)).holdings[4]!.symbol).toBe("SOFI");
   });
 
   it("points out a holding with a number that was read two ways", () => {

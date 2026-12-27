@@ -186,6 +186,34 @@ export function numberWords(words: PictureWord[]): PictureWord[] {
   );
 }
 
+/**
+ * Places in a table where a number should be, but none was read. A lone "4" is easily missed. Each
+ * comes back as an empty word as wide as its column, so that spot can be read on its own.
+ */
+export function emptyCells(words: PictureWord[]): PictureWord[] {
+  return findTables(words).flatMap((table) => {
+    const { headers, rows } = table;
+    const tickers = tickerColumn(table);
+    return headers.flatMap((header) => {
+      if (!NUMBERS.includes(header.column)) return [];
+      const read = rows.map((row) =>
+        row.find(
+          (word) => readNumber(word.text) !== null && nearestHeader(word, headers) === header,
+        ),
+      );
+      const column = read.filter((word) => word !== undefined);
+      if (column.length === 0) return [];
+      const left = Math.min(...column.map((word) => word.left));
+      const right = Math.max(...column.map((word) => word.right));
+      return rows.flatMap((row, place): PictureWord[] => {
+        if (read[place] || !tickers[place]) return [];
+        const { top, bottom } = tickers[place];
+        return [{ text: "", left, right, top, bottom }];
+      });
+    });
+  });
+}
+
 export const sameNumber = (a: string, b: string) => readNumber(a) === readNumber(b);
 
 type Row = { holding: FoundHolding; share: number | null };
@@ -195,12 +223,15 @@ function readTable(table: Table): Row[] {
   return table.rows.flatMap((row, place): Row[] => {
     const word = tickers[place];
     // COST and ALL are real tickers, and here the place says that they are not headings.
-    const inPlace = word && readTicker(word.text.toUpperCase(), new Set(["TOTAL"]));
+    // An "I" is easily read as "!" or "1".
+    const letters = word?.text.toUpperCase().replace(/[!1]/g, "I");
+    const inPlace = word && readTicker(letters!, new Set(["TOTAL"]));
     const found = inPlace
       ? { symbol: inPlace, rest: row.slice(row.indexOf(word) + 1) }
       : tickerOf(row);
     const read = fromTable(found?.symbol ?? "", found?.rest ?? row, table.headers);
     const { quantity, valueCents } = read.holding;
+    read.holding.unsure ||= word?.unsure === true;
     // A row with a gap still counts, so the person can fill it in. A total has no share count.
     const isHolding = found ? quantity !== null || valueCents : quantity !== null && valueCents;
     return isHolding ? [read] : [];

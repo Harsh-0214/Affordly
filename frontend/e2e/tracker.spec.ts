@@ -129,7 +129,7 @@ test("a table with US and Canadian holdings is read in full and saved in Canadia
   const row = (cells: string[], tag: string) =>
     `<tr>${cells.map((cell, place) => `<${tag} align=${place > 1 ? "right" : "left"}>${cell}</${tag}>`).join("")}</tr>`;
   await site.setContent(
-    `<body style="font:13px sans-serif;margin:20px;background:#161616;color:#eee">
+    `<body style="font:13px DejaVu Sans,sans-serif;margin:20px;background:#161616;color:#eee">
      <table width="860" cellpadding="14" style="border-collapse:collapse">
      ${row(["Holdings", "Currency", "Allocation", "Quantity", "Avg cost", "Total value"], "th")}
      ${TABLE.map((cells) => row(cells, "td")).join("")}</table></body>`,
