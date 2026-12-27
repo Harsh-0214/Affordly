@@ -142,7 +142,7 @@ async def test_a_choice_made_while_the_ai_works_wins(alice: AsyncClient) -> None
 
     use(alice, Slow())
     await alice.post("/api/transactions/sort-with-ai")
-    assert (await categories(alice))["ZORBLAX"] == ("giving", "user")
+    assert (await categories(alice))["ZORBLAX"] == ("giving", "hand")
 
 
 async def test_a_failed_sort_changes_nothing(alice: AsyncClient) -> None:

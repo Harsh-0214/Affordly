@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
 import type { StatementFile } from "@/lib/import";
+import { PayNote } from "../pay-note";
 import { Button, buttonClass } from "../ui/button";
 import { Icon } from "../ui/icon";
 
@@ -83,6 +84,7 @@ export function ImportDone({
           each account today.
         </p>
       )}
+      <PayNote />
       <div className="mt-6 flex flex-wrap gap-4">
         {needsBalance && (
           <Link href="/accounts" className={buttonClass()}>

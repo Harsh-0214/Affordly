@@ -27,6 +27,7 @@
   --color-on-stop: light-dark(#ffffff, #2c070e);
 
   /* Charts. Money in is always green and money out is always ink. */
+  --color-chart: light-dark(#149957, #62e391);
   --color-in: light-dark(#149957, #62e391);
   --color-out: light-dark(#141815, #cfcdc8);
 

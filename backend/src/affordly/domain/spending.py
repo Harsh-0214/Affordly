@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from itertools import accumulate
 
-from affordly.domain.categories import Category
+from affordly.domain.categories import MONEY_IN
 from affordly.domain.ledger import Entry
 from affordly.domain.money import round_cents
 from affordly.domain.periods import DAYS_PER_MONTH, Month
@@ -148,7 +148,7 @@ def monthly_totals(entries: Sequence[Entry]) -> list[MonthTotals]:
         month = totals[Month.of(entry.posted_on)]
         if entry.is_spending:
             month[1] += entry.spent_cents
-        elif entry.category == Category.INCOME:
+        elif entry.category in MONEY_IN:
             month[0] += entry.amount_cents
     return [
         MonthTotals(month, came_in, went_out, is_partial=(month.last - covered_to).days > EDGE_DAYS)
@@ -182,7 +182,7 @@ def month_grid(entries: Sequence[Entry]) -> MonthGrid:
         index = place[Month.of(entry.posted_on)]
         if entry.is_spending:
             rows[entry.category][index] += entry.spent_cents
-        elif entry.category == Category.INCOME:
+        elif entry.category in MONEY_IN:
             came_in[index] += entry.amount_cents
     return MonthGrid(
         months=months,

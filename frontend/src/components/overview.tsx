@@ -12,6 +12,8 @@ import { Customize } from "./customize";
 import { FlowChart } from "./flow-chart";
 import { Kept } from "./kept";
 import { MoneyNow, useAccounts } from "./money-now";
+import { CardPaymentsNote } from "./card-payments-note";
+import { PayNote } from "./pay-note";
 import { AllCategories, GoalsPart, InvestmentsPart } from "./overview-parts";
 import { MonthStrip } from "./month-strip";
 import { PeriodBar } from "./period-bar";
@@ -230,6 +232,8 @@ export function Overview() {
           Customize
         </Button>
       </div>
+      <CardPaymentsNote />
+      <PayNote />
       <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}

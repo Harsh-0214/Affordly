@@ -12,6 +12,7 @@ from affordly.domain.export import plain_amount, safe_cell, to_csv
 from affordly.models import (
     AccessToken,
     Account,
+    BalanceRecord,
     Base,
     BudgetTarget,
     CustomCategory,
@@ -22,6 +23,7 @@ from affordly.models import (
     SavedHousePlan,
     SavingsGoal,
     ScheduledPayment,
+    TextRuleRow,
     Transaction,
     User,
 )
@@ -32,7 +34,9 @@ EXPORTED: dict[str, type[Base]] = {
     "accounts": Account,
     "transactions": Transaction,
     "investments": Holding,
+    "balance_history": BalanceRecord,
     "merchant_choices": MerchantRule,
+    "text_rules": TextRuleRow,
     "own_categories": CustomCategory,
     "worth_it_choices": MerchantOpinion,
     "budget_targets": BudgetTarget,
@@ -40,7 +44,13 @@ EXPORTED: dict[str, type[Base]] = {
     "scheduled_payments": ScheduledPayment,
     "house_plan": SavedHousePlan,
 }
-INTERNAL_COLUMNS = {"user_id", "fingerprint"}
+INTERNAL_COLUMNS = {
+    "user_id",
+    "fingerprint",
+    "change_id",
+    "before_category",
+    "before_source",
+}
 
 
 def _plain(value: object) -> object:

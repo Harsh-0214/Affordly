@@ -96,7 +96,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Read Me */
+        /**
+         * Read Me
+         * @description The app asks this before it shows anything, so sorting is up to date on every page.
+         */
         get: operations["read_me_api_me_get"];
         put?: never;
         post?: never;
@@ -1022,7 +1025,7 @@ export interface components {
          * Category
          * @enum {string}
          */
-        Category: "housing" | "groceries" | "dining" | "transport" | "utilities" | "insurance" | "health" | "subscriptions" | "shopping" | "entertainment" | "personal" | "education" | "travel" | "giving" | "fees" | "uncategorized" | "income" | "transfers";
+        Category: "housing" | "groceries" | "dining" | "transport" | "utilities" | "insurance" | "health" | "subscriptions" | "shopping" | "entertainment" | "personal" | "education" | "travel" | "giving" | "fees" | "uncategorized" | "pay" | "income" | "transfers";
         /** CategoryChangeRead */
         CategoryChangeRead: {
             category: components["schemas"]["AnyCategory"];
@@ -1035,9 +1038,10 @@ export interface components {
         };
         /**
          * CategorySource
+         * @description Where a category came from, strongest first.
          * @enum {string}
          */
-        CategorySource: "user" | "rule" | "ai" | "none";
+        CategorySource: "hand" | "text" | "user" | "move" | "rule" | "ai" | "none";
         /** CategoryUpdate */
         CategoryUpdate: {
             category: components["schemas"]["AnyCategory"];

@@ -4,9 +4,10 @@ import json
 
 from httpx import AsyncClient
 from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from affordly.models import Base
+from affordly.db import get_engine
+from affordly.models import Base, TextRuleRow, Transaction
 from affordly.services.account import EXPORTED
 from tests.integration.conftest import PASSWORD, NewClient, SignUp
 from tests.integration.test_house import PLAN
@@ -35,6 +36,10 @@ async def fill(client: AsyncClient) -> None:
     await client.put("/api/investments", json=tfsa)
     opinion = {"merchant": "TIM HORTONS", "opinion": "keep"}
     await client.put("/api/worth-it/opinions", json=opinion)
+    async with async_sessionmaker(get_engine())() as session:
+        owner = await session.scalar(select(Transaction.user_id).limit(1))
+        session.add(TextRuleRow(user_id=owner, text="paydirect", category="entertainment"))
+        await session.commit()
 
 
 async def test_export_holds_everything_and_only_your_own(

@@ -21,7 +21,8 @@ const BUILT_IN_LABELS: Record<BuiltIn, string> = {
   giving: "Gifts and donations",
   fees: "Bank fees and interest",
   uncategorized: "Not sorted yet",
-  income: "Money in",
+  pay: "Pay from work",
+  income: "Other money in",
   transfers: "Transfers and card payments",
 };
 

@@ -276,7 +276,7 @@ async def import_statement(
     balance_updated = (
         balance is not None
         and balance.as_of <= today
-        and use_statement_balance(account, balance.cents, balance.as_of)
+        and await use_statement_balance(session, account, balance.cents, balance.as_of)
     )
     await session.commit()
     days = [row.posted_on for row in parsed.rows]
@@ -306,10 +306,9 @@ async def list_transactions(
     page = await ledger.list_transactions(
         session,
         user.id,
-        month=Month.parse(month) if month else None,
-        category=category,
-        account_id=account_id,
-        search=search,
+        ledger.TransactionFilter(
+            Month.parse(month) if month else None, category, account_id, search
+        ),
         limit=limit,
         offset=offset,
     )

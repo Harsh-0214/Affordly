@@ -2,16 +2,15 @@
 
 import secrets
 import uuid
-from collections import defaultdict
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.categories import Category, CategorySource, OwnCategory
-from affordly.domain.categorize import categorize
 from affordly.errors import AppError, not_found
-from affordly.models import BudgetTarget, CustomCategory, MerchantRule, Transaction
+from affordly.models import BudgetTarget, CustomCategory, MerchantRule, TextRuleRow, Transaction
+from affordly.services.sorting import lock_sorting, resort
 
 MAX_OWN_CATEGORIES = 40
 
@@ -66,6 +65,7 @@ async def save_category(
 
 async def remove_category(session: AsyncSession, user_id: uuid.UUID, key: str) -> None:
     """Its purchases go back to the category we would have guessed."""
+    await lock_sorting(session, user_id)
     removed = await session.scalar(
         delete(CustomCategory)
         .where(CustomCategory.key == key, CustomCategory.user_id == user_id)
@@ -73,20 +73,16 @@ async def remove_category(session: AsyncSession, user_id: uuid.UUID, key: str) -
     )
     if removed is None:
         raise not_found("category")
-    for table in (MerchantRule, BudgetTarget):
+    for table in (MerchantRule, TextRuleRow, BudgetTarget):
         await session.execute(delete(table).where(table.user_id == user_id, table.category == key))
-    rows = await session.execute(
-        select(Transaction.id, Transaction.description, Transaction.amount_cents).where(
-            Transaction.user_id == user_id, Transaction.category == key
-        )
+    await session.execute(
+        update(Transaction)
+        .where(Transaction.user_id == user_id, Transaction.before_category == key)
+        .values(change_id=None, before_category=None, before_source=None)
     )
-    guesses: dict[tuple[str, CategorySource], list[uuid.UUID]] = defaultdict(list)
-    for transaction_id, description, cents in rows:
-        guesses[categorize(description, cents, {})].append(transaction_id)
-    for (category, source), ids in guesses.items():
-        for start in range(0, len(ids), 1_000):
-            await session.execute(
-                update(Transaction)
-                .where(Transaction.id.in_(ids[start : start + 1_000]))
-                .values(category=category, category_source=source)
-            )
+    await session.execute(
+        update(Transaction)
+        .where(Transaction.user_id == user_id, Transaction.category == key)
+        .values(category=Category.UNCATEGORIZED, category_source=CategorySource.NONE)
+    )
+    await resort(session, user_id)

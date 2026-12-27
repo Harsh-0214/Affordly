@@ -7,6 +7,9 @@ import { api, ApiError, messageFrom, type Schemas } from "@/lib/api";
 import { forgetFiles } from "@/lib/guess-account";
 import { useAction, useApi, useForget } from "@/lib/hooks";
 import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
+import { AppColour } from "./settings/app-colour";
+import { TextRules } from "./settings/text-rules";
+import { WorkAndPay } from "./settings/work-and-pay";
 import { OwnCategories } from "./own-categories";
 import { Button, buttonClass } from "./ui/button";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
@@ -254,7 +257,10 @@ export function Settings() {
         <p>{me.email ? `Signed in as ${me.email}` : "You are looking around in the demo."}</p>
       </PageHeader>
       <div className="gap-6 *:mb-6 *:break-inside-avoid xl:columns-2 min-[120rem]:columns-3">
+        <AppColour />
+        <WorkAndPay />
         <OwnCategories />
+        <TextRules />
         <Appearance />
         <TimeZone me={me} />
         <AiHelper me={me} />

@@ -5,13 +5,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import AccountKind, Balance
 from affordly.errors import AppError, not_found
-from affordly.models import Account
+from affordly.models import Account, BalanceRecord
 from affordly.services.ledger import check_room_for_account, list_accounts
+from affordly.services.sorting import lock_sorting, resort
 
 
 @dataclass(frozen=True)
@@ -30,8 +32,26 @@ def balances(accounts: Sequence[Account]) -> list[Balance]:
     ]
 
 
-def use_statement_balance(account: Account, cents: int, as_of: date) -> bool:
-    """Take the balance printed on a statement, unless we already have one at least as recent."""
+async def record_balance(session: AsyncSession, account: Account, cents: int, as_of: date) -> None:
+    """Keep what the account held that day, so its page can show how it went."""
+    await session.flush()
+    row = insert(BalanceRecord).values(
+        account_id=account.id, as_of=as_of, user_id=account.user_id, cents=cents
+    )
+    await session.execute(
+        row.on_conflict_do_update(index_elements=["account_id", "as_of"], set_={"cents": cents})
+    )
+
+
+async def use_statement_balance(
+    session: AsyncSession, account: Account, cents: int, as_of: date
+) -> bool:
+    """Take the balance printed on a statement, unless we already have one at least as recent.
+
+    An older one still tells how the account was doing back then, so it is recorded either way.
+    """
+    if account.balance_updated_on != as_of:
+        await record_balance(session, account, cents, as_of)
     if account.balance_updated_on is not None and account.balance_updated_on >= as_of:
         return False
     account.balance_cents = cents
@@ -47,6 +67,7 @@ async def save_account(
     account_id: uuid.UUID | None = None,
 ) -> None:
     """Add an account, or change the one with the given ID."""
+    await lock_sorting(session, user_id)
     existing = await list_accounts(session, user_id)
     if account_id is None:
         check_room_for_account(existing)
@@ -72,3 +93,6 @@ async def save_account(
     except IntegrityError as exc:
         # The same name was saved by another request at the same moment.
         raise name_taken from exc
+    await record_balance(session, account, details.balance_cents, today)
+    # What a row means depends on the kind of account it is in.
+    await resort(session, user_id)

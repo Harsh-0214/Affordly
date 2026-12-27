@@ -12,6 +12,7 @@ from affordly.domain.demo import PAY_CENTS, build_demo
 from affordly.domain.house import Province
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
+from affordly.domain.sorting import SORTER_VERSION
 from affordly.models import (
     AccessToken,
     Profile,
@@ -21,7 +22,7 @@ from affordly.models import (
     ScheduledPayment,
     User,
 )
-from affordly.services.accounts import AccountDetails, save_account
+from affordly.services.accounts import AccountDetails, record_balance, save_account
 from affordly.services.investments import HoldingDetails, save_holdings
 from affordly.services.ledger import add_rows, find_or_create_account
 
@@ -36,6 +37,7 @@ async def create_demo_user(
         is_demo=True,
         expires_at=now + timedelta(hours=hours),
         time_zone=time_zone,
+        sorted_version=SORTER_VERSION,
     )
     session.add(user)
     await session.flush()
@@ -48,6 +50,7 @@ async def create_demo_user(
     ):
         account = await find_or_create_account(session, user.id, name, kind)
         account.balance_cents, account.balance_updated_on = balance, today
+        await record_balance(session, account, balance, today)
         await add_rows(session, user.id, account, rows)
     session.add(
         Profile(

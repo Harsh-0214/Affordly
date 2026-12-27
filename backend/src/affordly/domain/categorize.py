@@ -944,8 +944,10 @@ def categorize(
     amount_cents: int,
     remembered: Mapping[str, tuple[str, CategorySource]],
     *,
+    ai_shops: Mapping[str, str] | None = None,
     is_card: bool = False,
 ) -> tuple[str, CategorySource]:
+    """What one row looks like on its own. An answer from the AI is only used when words fail."""
     known = remembered.get(merchant_key(description))
     if known is not None:
         return known
@@ -962,6 +964,8 @@ def categorize(
             return category, CategorySource.RULE
     if alike := similar_choice(merchant_key(description), remembered):
         return alike
+    if ai_shops and (guess := ai_shops.get(merchant_key(description))):
+        return guess, CategorySource.AI
     if amount_cents > 0 and not is_card:
         return Category.INCOME, CategorySource.RULE
     return Category.UNCATEGORIZED, CategorySource.NONE

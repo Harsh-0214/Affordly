@@ -13,8 +13,9 @@ from affordly.domain.categories import Category, CategorySource
 from affordly.domain.categorize import is_person_to_person
 from affordly.domain.drafts import DraftRejected, check_choices, check_draft
 from affordly.domain.facts import Fact, Segment, to_segments
-from affordly.models import Transaction
-from affordly.services.ledger import apply_rule, remembered_categories
+from affordly.models import MerchantRule, Transaction
+from affordly.services.ledger import apply_rule
+from affordly.services.sorting import lock_sorting, resort
 
 logger = logging.getLogger("affordly.ai")
 
@@ -60,11 +61,13 @@ async def sort_merchants(
     """Returns how many transactions got a category."""
     choices = check_choices(await assistant.sort_merchants(merchants), len(merchants))
     # The person may have sorted some of these while the AI was working. Their choice wins.
-    remembered = await remembered_categories(session, user_id)
-    updated = 0
+    await lock_sorting(session, user_id)
+    remembered = set(
+        await session.scalars(
+            select(MerchantRule.merchant_key).where(MerchantRule.user_id == user_id)
+        )
+    )
     for index, category in choices.items():
         if merchants[index] not in remembered:
-            updated += await apply_rule(
-                session, user_id, merchants[index], category, CategorySource.AI
-            )
-    return updated
+            await apply_rule(session, user_id, merchants[index], category, CategorySource.AI)
+    return await resort(session, user_id)

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from affordly.domain.accounts import INVESTABLE, AccountKind
 from affordly.errors import AppError
 from affordly.models import Account, Holding
+from affordly.services.accounts import record_balance
 from affordly.services.ledger import find_or_create_account, list_accounts
 
 
@@ -72,4 +73,4 @@ async def save_holdings(
     )
     account.balance_cents = sum(item.value_cents for item in details)
     account.balance_updated_on = today
-    await session.flush()
+    await record_balance(session, account, account.balance_cents, today)

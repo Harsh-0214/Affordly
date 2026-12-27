@@ -57,6 +57,8 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
     ai_enabled: Mapped[bool] = mapped_column(default=False)
     overview_layout: Mapped[list[str] | None] = mapped_column(JSON)
     """The parts of the overview this person wants, in order. None means the usual ones."""
+    sorted_version: Mapped[int] = mapped_column(default=0, server_default="0")
+    """The version of the sorter that last went over this person's transactions."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -77,6 +79,9 @@ class Profile(Base):
     cash_cents: Mapped[int | None] = mapped_column(BigInteger)
     cash_updated_on: Mapped[date | None]
     cushion_cents: Mapped[int | None] = mapped_column(BigInteger)
+    work_status: Mapped[str | None] = mapped_column(String(16))
+    declined_pay_cents: Mapped[int | None] = mapped_column(BigInteger)
+    """The pay we found and the person said no to, so we do not keep asking."""
 
 
 class BudgetTarget(Base):
@@ -119,6 +124,24 @@ class Transaction(Base):
     category_source: Mapped[CategorySource] = mapped_column(String(8))
     fingerprint: Mapped[str] = mapped_column(String(64))
     is_manual: Mapped[bool] = mapped_column(default=False)
+    change_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    """The last change to many rows at once that this row was part of, so it can be undone."""
+    before_category: Mapped[str | None] = mapped_column(String(24))
+    before_source: Mapped[CategorySource | None] = mapped_column(String(8))
+
+
+class BalanceRecord(Base):
+    """What an account held, or what was owed, at the end of a day somebody told us about."""
+
+    __tablename__ = "balance_record"
+    __table_args__ = (Index(None, "user_id"),)
+
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("account.id", ondelete="CASCADE"), primary_key=True
+    )
+    as_of: Mapped[date] = mapped_column(primary_key=True)
+    user_id: Mapped[uuid.UUID] = owner()
+    cents: Mapped[int] = cents()
 
 
 class Holding(Base):
@@ -144,6 +167,22 @@ class MerchantRule(Base):
     merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
     category: Mapped[str] = mapped_column(String(24))
     source: Mapped[CategorySource] = mapped_column(String(8))
+    change_id: Mapped[uuid.UUID | None]
+    """Set when this answer came with a change to many rows, so undoing that removes it."""
+
+
+class TextRuleRow(Base):
+    """The person's own rule: anything whose description has this text gets this category."""
+
+    __tablename__ = "text_rule"
+    __table_args__ = (UniqueConstraint("user_id", "text"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    text: Mapped[str] = mapped_column(String(60))
+    except_text: Mapped[str | None] = mapped_column(String(60))
+    category: Mapped[str] = mapped_column(String(24))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class CustomCategory(Base):

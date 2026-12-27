@@ -6,18 +6,19 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from sqlalchemy import ColumnElement, delete, func, select, update
+from sqlalchemy import ColumnElement, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
-from affordly.domain.categorize import categorize, merchant_key
+from affordly.domain.categorize import merchant_key
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
 from affordly.domain.statements import StatementRow, fingerprints
 from affordly.errors import AppError, not_found
 from affordly.models import Account, MerchantRule, Transaction
+from affordly.services.sorting import lock_sorting, resort
 
 MAX_TRANSACTIONS_PER_USER = 100_000
 MAX_ACCOUNTS_PER_USER = 20
@@ -109,6 +110,7 @@ async def days_by_account(session: AsyncSession, user_id: uuid.UUID) -> dict[uui
 
 async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID) -> None:
     """Its transactions go with it, through the foreign key."""
+    await lock_sorting(session, user_id)
     removed = await session.scalars(
         delete(Account)
         .where(Account.id == account_id, Account.user_id == user_id)
@@ -116,47 +118,36 @@ async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: 
     )
     if removed.one_or_none() is None:
         raise not_found("account")
-
-
-async def remembered_categories(
-    session: AsyncSession, user_id: uuid.UUID
-) -> dict[str, tuple[str, CategorySource]]:
-    rules = await session.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id))
-    return {r.merchant_key: (r.category, CategorySource(r.source)) for r in rules}
+    await resort(session, user_id)
 
 
 async def add_rows(
     session: AsyncSession, user_id: uuid.UUID, account: Account, rows: Sequence[StatementRow]
 ) -> ImportResult:
     """Insert new rows and skip any already imported. The database enforces the uniqueness."""
+    await lock_sorting(session, user_id)
     existing = await session.scalar(
         select(func.count()).select_from(Transaction).where(Transaction.user_id == user_id)
     )
     if (existing or 0) + len(rows) > MAX_TRANSACTIONS_PER_USER:
         raise AppError(422, "too_many_transactions", "That would go over the storage limit.")
 
-    remembered = await remembered_categories(session, user_id)
-    is_card = account.kind == AccountKind.CREDIT_CARD
-    values = []
-    for row, fingerprint in zip(rows, fingerprints(str(account.id), rows), strict=True):
-        category, source = categorize(
-            row.description, row.amount_cents, remembered, is_card=is_card
-        )
-        values.append(
-            {
-                "id": uuid.uuid4(),
-                "user_id": user_id,
-                "account_id": account.id,
-                "posted_on": row.posted_on,
-                "description": row.description,
-                "merchant_key": merchant_key(row.description),
-                "amount_cents": row.amount_cents,
-                "category": category,
-                "category_source": source,
-                "fingerprint": fingerprint,
-                "is_manual": False,
-            }
-        )
+    values = [
+        {
+            "id": uuid.uuid4(),
+            "user_id": user_id,
+            "account_id": account.id,
+            "posted_on": row.posted_on,
+            "description": row.description,
+            "merchant_key": merchant_key(row.description),
+            "amount_cents": row.amount_cents,
+            "category": Category.UNCATEGORIZED,
+            "category_source": CategorySource.NONE,
+            "fingerprint": fingerprint,
+            "is_manual": False,
+        }
+        for row, fingerprint in zip(rows, fingerprints(str(account.id), rows), strict=True)
+    ]
 
     added: list[Transaction] = []
     for start in range(0, len(values), INSERT_BATCH):
@@ -168,11 +159,24 @@ async def add_rows(
         )
         added.extend(inserted)
     replaced = await _replace_manual(session, account.id, added)
-    await sort_again(session, user_id)
+    await resort(session, user_id)
+    unsorted = 0
+    for start in range(0, len(added), INSERT_BATCH):
+        unsorted += (
+            await session.scalar(
+                select(func.count())
+                .select_from(Transaction)
+                .where(
+                    Transaction.id.in_([row.id for row in added[start : start + INSERT_BATCH]]),
+                    Transaction.category == Category.UNCATEGORIZED,
+                )
+            )
+            or 0
+        )
     return ImportResult(
         added=len(added),
         duplicates=len(rows) - len(added),
-        unsorted=sum(item.category == Category.UNCATEGORIZED for item in added),
+        unsorted=unsorted,
         replaced=replaced,
     )
 
@@ -203,38 +207,12 @@ async def _replace_manual(
             continue
         row = min(matches, key=lambda found: abs(found.posted_on - entry.posted_on))
         taken.add(row.id)
-        if entry.category_source == CategorySource.USER:
-            row.category, row.category_source = entry.category, entry.category_source
+        if entry.category_source in (CategorySource.USER, CategorySource.HAND):
+            row.category, row.category_source = entry.category, CategorySource.HAND
         await session.delete(entry)
         replaced += 1
     await session.flush()
     return replaced
-
-
-async def sort_again(session: AsyncSession, user_id: uuid.UUID) -> int:
-    """Try the unsorted ones once more, now that we may know more shops."""
-    unsorted = await session.scalars(
-        select(Transaction).where(
-            Transaction.user_id == user_id,
-            Transaction.category == Category.UNCATEGORIZED,
-            Transaction.category_source == CategorySource.NONE,
-        )
-    )
-    remembered = await remembered_categories(session, user_id)
-    is_card = {
-        account.id: account.kind == AccountKind.CREDIT_CARD
-        for account in await list_accounts(session, user_id)
-    }
-    changed = 0
-    for item in unsorted:
-        category, source = categorize(
-            item.description, item.amount_cents, remembered, is_card=is_card[item.account_id]
-        )
-        if category != Category.UNCATEGORIZED:
-            item.category, item.category_source = category, source
-            changed += 1
-    await session.flush()
-    return changed
 
 
 @dataclass(frozen=True)
@@ -286,19 +264,12 @@ async def save_manual(
     transaction_id: uuid.UUID | None = None,
 ) -> Transaction:
     """Add something the person typed, or change it. The bank's own rows cannot be edited."""
+    await lock_sorting(session, user_id)
     account = await session.scalar(
         select(Account).where(Account.id == entry.account_id, Account.user_id == user_id)
     )
     if account is None:
         raise not_found("account")
-    category, source = entry.category, CategorySource.USER
-    if category is None:
-        category, source = categorize(
-            entry.description,
-            entry.amount_cents,
-            await remembered_categories(session, user_id),
-            is_card=account.kind == AccountKind.CREDIT_CARD,
-        )
     if transaction_id is None:
         count = await session.scalar(
             select(func.count()).select_from(Transaction).where(Transaction.user_id == user_id)
@@ -326,14 +297,19 @@ async def save_manual(
     item.description = entry.description
     item.merchant_key = merchant_key(entry.description)
     item.amount_cents = entry.amount_cents
-    item.category, item.category_source = category, source
-    await session.flush()
+    if entry.category is None:
+        item.category, item.category_source = Category.UNCATEGORIZED, CategorySource.NONE
+    else:
+        item.category, item.category_source = entry.category, CategorySource.HAND
+    await resort(session, user_id)
+    await session.refresh(item)
     return item
 
 
 async def remove_transaction(
     session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID
 ) -> None:
+    await lock_sorting(session, user_id)
     removed = await session.scalars(
         delete(Transaction)
         .where(Transaction.id == transaction_id, Transaction.user_id == user_id)
@@ -341,28 +317,40 @@ async def remove_transaction(
     )
     if removed.one_or_none() is None:
         raise not_found("transaction")
+    await resort(session, user_id)
+
+
+@dataclass(frozen=True)
+class TransactionFilter:
+    month: Month | None = None
+    category: str | None = None
+    account_id: uuid.UUID | None = None
+    search: str | None = None
+
+
+def matching(user_id: uuid.UUID, wanted: TransactionFilter) -> list[ColumnElement[bool]]:
+    """The conditions for one person's transactions that fit a filter."""
+    conditions: list[ColumnElement[bool]] = [Transaction.user_id == user_id]
+    if wanted.month:
+        conditions.append(Transaction.posted_on.between(wanted.month.first, wanted.month.last))
+    if wanted.category:
+        conditions.append(Transaction.category == wanted.category)
+    if wanted.account_id:
+        conditions.append(Transaction.account_id == wanted.account_id)
+    if wanted.search:
+        conditions.append(Transaction.description.icontains(wanted.search, autoescape=True))
+    return conditions
 
 
 async def list_transactions(
     session: AsyncSession,
     user_id: uuid.UUID,
+    wanted: TransactionFilter,
     *,
-    month: Month | None = None,
-    category: str | None = None,
-    account_id: uuid.UUID | None = None,
-    search: str | None = None,
     limit: int = 50,
     offset: int = 0,
 ) -> TransactionPage:
-    conditions: list[ColumnElement[bool]] = [Transaction.user_id == user_id]
-    if month:
-        conditions.append(Transaction.posted_on.between(month.first, month.last))
-    if category:
-        conditions.append(Transaction.category == category)
-    if account_id:
-        conditions.append(Transaction.account_id == account_id)
-    if search:
-        conditions.append(Transaction.description.icontains(search, autoescape=True))
+    conditions = matching(user_id, wanted)
     amount = Transaction.amount_cents
     summed = await session.execute(
         select(
@@ -386,15 +374,16 @@ async def set_category(
     session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID, category: str
 ) -> int:
     """Change the category for a merchant everywhere, and remember it for later imports."""
-    merchant = await session.scalar(
-        select(Transaction.merchant_key).where(
-            Transaction.id == transaction_id, Transaction.user_id == user_id
-        )
+    await lock_sorting(session, user_id)
+    item = await session.scalar(
+        select(Transaction).where(Transaction.id == transaction_id, Transaction.user_id == user_id)
     )
-    if merchant is None:
+    if item is None:
         raise not_found("transaction")
-    changed = await apply_rule(session, user_id, merchant, category, CategorySource.USER)
-    return changed + await sort_again(session, user_id)
+    changed = int(item.category != category)
+    item.category, item.category_source = category, CategorySource.HAND
+    await apply_rule(session, user_id, item.merchant_key, category, CategorySource.USER)
+    return changed + await resort(session, user_id)
 
 
 async def apply_rule(
@@ -403,23 +392,17 @@ async def apply_rule(
     merchant: str,
     category: str,
     source: CategorySource,
-) -> int:
+) -> None:
+    """Remember the answer for a shop. Call `resort` after, so its rows follow."""
     rule = insert(MerchantRule).values(
         user_id=user_id, merchant_key=merchant, category=category, source=source
     )
     await session.execute(
         rule.on_conflict_do_update(
             index_elements=["user_id", "merchant_key"],
-            set_={"category": category, "source": source},
+            set_={"category": category, "source": source, "change_id": None},
         )
     )
-    changed = await session.scalars(
-        update(Transaction)
-        .where(Transaction.user_id == user_id, Transaction.merchant_key == merchant)
-        .values(category=category, category_source=source)
-        .returning(Transaction.id)
-    )
-    return len(changed.all())
 
 
 async def newest_date(session: AsyncSession, user_id: uuid.UUID) -> date | None:

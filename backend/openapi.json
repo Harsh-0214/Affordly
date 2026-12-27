@@ -253,6 +253,7 @@
           "me"
         ],
         "summary": "Read Me",
+        "description": "The app asks this before it shows anything, so sorting is up to date on every page.",
         "operationId": "read_me_api_me_get",
         "responses": {
           "200": {
@@ -3126,6 +3127,7 @@
           "giving",
           "fees",
           "uncategorized",
+          "pay",
           "income",
           "transfers"
         ],
@@ -3161,12 +3163,16 @@
       "CategorySource": {
         "type": "string",
         "enum": [
+          "hand",
+          "text",
           "user",
+          "move",
           "rule",
           "ai",
           "none"
         ],
-        "title": "CategorySource"
+        "title": "CategorySource",
+        "description": "Where a category came from, strongest first."
       },
       "CategoryUpdate": {
         "properties": {

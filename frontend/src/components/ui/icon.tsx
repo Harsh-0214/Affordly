@@ -3,6 +3,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   Banknote,
+  BriefcaseBusiness,
   Bus,
   CalendarDays,
   ChartNoAxesCombined,
@@ -107,6 +108,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   giving: Gift,
   fees: Percent,
   uncategorized: CircleHelp,
+  pay: BriefcaseBusiness,
   income: Banknote,
   transfers: ArrowRightLeft,
 };

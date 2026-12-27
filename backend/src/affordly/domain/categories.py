@@ -25,12 +25,22 @@ class Category(StrEnum):
     GIVING = "giving"
     FEES = "fees"
     UNCATEGORIZED = "uncategorized"
+    PAY = "pay"
     INCOME = "income"
     TRANSFERS = "transfers"
 
 
 class CategorySource(StrEnum):
+    """Where a category came from, strongest first."""
+
+    HAND = "hand"
+    """Set on this very row. Nothing automatic ever changes it."""
+    TEXT = "text"
+    """One of the person's own rules, such as anything that says "paydirect"."""
     USER = "user"
+    """The person's answer for the whole shop."""
+    MOVE = "move"
+    """Matched with the other half in another of their accounts."""
     RULE = "rule"
     AI = "ai"
     NONE = "none"
@@ -46,7 +56,8 @@ class OwnCategory:
     is_need: bool
 
 
-NOT_SPENDING = frozenset({Category.INCOME, Category.TRANSFERS})
+MONEY_IN = frozenset({Category.PAY, Category.INCOME})
+NOT_SPENDING = MONEY_IN | {Category.TRANSFERS}
 ESSENTIAL = frozenset(
     {
         Category.HOUSING,

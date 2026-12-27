@@ -18,6 +18,7 @@ from affordly.services.account import (
     export_everything,
     export_transactions,
 )
+from affordly.services.sorting import catch_up
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -73,7 +74,9 @@ class DeleteRequest(BaseModel):
 
 
 @router.get("")
-async def read_me(user: CurrentUser, assistant: MaybeAssistant) -> Me:
+async def read_me(user: CurrentUser, session: Session, assistant: MaybeAssistant) -> Me:
+    """The app asks this before it shows anything, so sorting is up to date on every page."""
+    await catch_up(session, user)
     return Me(
         email=None if user.is_demo else user.email,
         is_demo=user.is_demo,
@@ -98,7 +101,7 @@ async def update_me(
         user.overview_layout = [part.value for part in body.overview_layout]
     session.add(user)
     await session.commit()
-    return await read_me(user, assistant)
+    return await read_me(user, session, assistant)
 
 
 async def _check_password(user: User, manager: Manager, password: str, field: str) -> None:

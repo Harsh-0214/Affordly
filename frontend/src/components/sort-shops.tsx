@@ -6,6 +6,7 @@ import { api, type Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
+import { CardPaymentsNote } from "./card-payments-note";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { SortWithAi } from "./sort-with-ai";
 import { buttonClass } from "./ui/button";
@@ -93,6 +94,7 @@ export function SortShops() {
         We sort purchases on our own. These are the shops we did not know. Answer once for each and
         we remember it for every purchase there.
       </PageHeader>
+      <CardPaymentsNote />
       <div className="mb-4 space-y-3 empty:hidden">
         {notice && <SuccessNote>{notice}</SuccessNote>}
         {problem && <ErrorNote>{problem}</ErrorNote>}
