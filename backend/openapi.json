@@ -782,6 +782,79 @@
         ]
       }
     },
+    "/api/pay": {
+      "get": {
+        "tags": [
+          "pay"
+        ],
+        "summary": "Read Pay",
+        "operationId": "read_pay_api_pay_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/pay/decline": {
+      "post": {
+        "tags": [
+          "pay"
+        ],
+        "summary": "Decline Pay",
+        "description": "Stop asking, until the pay moves by more than 10%.",
+        "operationId": "decline_pay_api_pay_decline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayDecline"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/payments": {
       "get": {
         "tags": [
@@ -5685,6 +5758,18 @@
         ],
         "title": "PasswordChange"
       },
+      "PayDecline": {
+        "properties": {
+          "amount_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_cents"
+        ],
+        "title": "PayDecline"
+      },
       "PayFrequency": {
         "type": "string",
         "enum": [
@@ -5694,6 +5779,126 @@
           "monthly"
         ],
         "title": "PayFrequency"
+      },
+      "PayOffer": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "frequency": {
+            "$ref": "#/components/schemas/PayFrequency"
+          },
+          "last_payday": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Payday"
+          },
+          "next_payday": {
+            "type": "string",
+            "format": "date",
+            "title": "Next Payday"
+          },
+          "varies": {
+            "type": "boolean",
+            "title": "Varies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amount_cents",
+          "frequency",
+          "last_payday",
+          "next_payday",
+          "varies"
+        ],
+        "title": "PayOffer",
+        "description": "Pay we are sure enough about to fill in."
+      },
+      "PayRead": {
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PaySourceRead"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "sources",
+          "offer"
+        ],
+        "title": "PayRead"
+      },
+      "PaySourceRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayFrequency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_payday": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Payday"
+          },
+          "next_payday": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Payday"
+          },
+          "varies": {
+            "type": "boolean",
+            "title": "Varies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "amount_cents",
+          "frequency",
+          "last_payday",
+          "next_payday",
+          "varies"
+        ],
+        "title": "PaySourceRead"
       },
       "PaymentFrequency": {
         "type": "string",
@@ -6035,6 +6240,16 @@
             ],
             "title": "Cushion Cents"
           },
+          "work_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "monthly_income_cents": {
             "anyOf": [
               {
@@ -6065,7 +6280,8 @@
           "next_pay_date",
           "cash_cents",
           "cash_updated_on",
-          "cushion_cents"
+          "cushion_cents",
+          "work_status"
         ],
         "title": "ProfileRead"
       },
@@ -6115,6 +6331,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "work_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WorkStatus"
               },
               {
                 "type": "null"
@@ -6574,19 +6800,32 @@
             "type": "integer",
             "title": "Cents"
           },
-          "next_payday": {
+          "through": {
             "type": "string",
             "format": "date",
+            "title": "Through"
+          },
+          "next_payday": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Next Payday"
           }
         },
         "type": "object",
         "required": [
           "cents",
+          "through",
           "next_payday"
         ],
         "title": "SafeToSpend",
-        "description": "What is left after bills, usual spending until payday, card debt and the cushion."
+        "description": "What is left after bills, usual spending, card debt and the cushion."
       },
       "SaidEarlier": {
         "properties": {
@@ -7285,6 +7524,20 @@
         ],
         "title": "WhyBuiltIn"
       },
+      "WorkStatus": {
+        "type": "string",
+        "enum": [
+          "full_time",
+          "part_time",
+          "casual",
+          "self_employed",
+          "student",
+          "on_leave",
+          "between_jobs",
+          "retired"
+        ],
+        "title": "WorkStatus"
+      },
       "Working": {
         "properties": {
           "cash_cents": {
@@ -7327,9 +7580,21 @@
             "type": "integer",
             "title": "Until Payday Cents"
           },
-          "next_payday": {
+          "through": {
             "type": "string",
             "format": "date",
+            "title": "Through"
+          },
+          "next_payday": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Next Payday"
           },
           "spare_now_cents": {
@@ -7371,6 +7636,7 @@
           "cushion_cents",
           "cushion_is_default",
           "until_payday_cents",
+          "through",
           "next_payday",
           "spare_now_cents",
           "income_cents",

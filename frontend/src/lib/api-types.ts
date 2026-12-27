@@ -257,6 +257,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Pay */
+        get: operations["read_pay_api_pay_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pay/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline Pay
+         * @description Stop asking, until the pay moves by more than 10%.
+         */
+        post: operations["decline_pay_api_pay_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments": {
         parameters: {
             query?: never;
@@ -1862,11 +1899,61 @@ export interface components {
             current_password: components["schemas"]["Password"];
             new_password: components["schemas"]["Password"];
         };
+        /** PayDecline */
+        PayDecline: {
+            amount_cents: components["schemas"]["PositiveCents"];
+        };
         /**
          * PayFrequency
          * @enum {string}
          */
         PayFrequency: "weekly" | "biweekly" | "semimonthly" | "monthly";
+        /**
+         * PayOffer
+         * @description Pay we are sure enough about to fill in.
+         */
+        PayOffer: {
+            /** Name */
+            name: string;
+            /** Amount Cents */
+            amount_cents: number;
+            frequency: components["schemas"]["PayFrequency"];
+            /**
+             * Last Payday
+             * Format: date
+             */
+            last_payday: string;
+            /**
+             * Next Payday
+             * Format: date
+             */
+            next_payday: string;
+            /** Varies */
+            varies: boolean;
+        };
+        /** PayRead */
+        PayRead: {
+            /** Sources */
+            sources: components["schemas"]["PaySourceRead"][];
+            offer: components["schemas"]["PayOffer"] | null;
+        };
+        /** PaySourceRead */
+        PaySourceRead: {
+            /** Name */
+            name: string;
+            /** Amount Cents */
+            amount_cents: number;
+            frequency: components["schemas"]["PayFrequency"] | null;
+            /**
+             * Last Payday
+             * Format: date
+             */
+            last_payday: string;
+            /** Next Payday */
+            next_payday: string | null;
+            /** Varies */
+            varies: boolean;
+        };
         /**
          * PaymentFrequency
          * @enum {string}
@@ -1970,6 +2057,7 @@ export interface components {
             cash_updated_on: string | null;
             /** Cushion Cents */
             cushion_cents: number | null;
+            work_status: components["schemas"]["WorkStatus"] | null;
             /** Monthly Income Cents */
             monthly_income_cents?: number | null;
             /** Accounts Cash Cents */
@@ -1985,6 +2073,7 @@ export interface components {
             next_pay_date?: components["schemas"]["RecentDate"] | null;
             cash_cents?: components["schemas"]["Cents"] | null;
             cushion_cents?: components["schemas"]["Cents"] | null;
+            work_status?: components["schemas"]["WorkStatus"] | null;
         };
         /**
          * ProgressRead
@@ -2157,16 +2246,18 @@ export interface components {
         };
         /**
          * SafeToSpend
-         * @description What is left after bills, usual spending until payday, card debt and the cushion.
+         * @description What is left after bills, usual spending, card debt and the cushion.
          */
         SafeToSpend: {
             /** Cents */
             cents: number;
             /**
-             * Next Payday
+             * Through
              * Format: date
              */
-            next_payday: string;
+            through: string;
+            /** Next Payday */
+            next_payday: string | null;
         };
         /** SaidEarlier */
         SaidEarlier: {
@@ -2455,6 +2546,11 @@ export interface components {
          */
         WhyBuiltIn: "ai_not_set_up" | "ai_off" | "ai_failed";
         /**
+         * WorkStatus
+         * @enum {string}
+         */
+        WorkStatus: "full_time" | "part_time" | "casual" | "self_employed" | "student" | "on_leave" | "between_jobs" | "retired";
+        /**
          * Working
          * @description Every number behind the answer, so the person can check it.
          */
@@ -2476,10 +2572,12 @@ export interface components {
             /** Until Payday Cents */
             until_payday_cents: number;
             /**
-             * Next Payday
+             * Through
              * Format: date
              */
-            next_payday: string;
+            through: string;
+            /** Next Payday */
+            next_payday: string | null;
             /** Spare Now Cents */
             spare_now_cents: number;
             /** Income Cents */
@@ -3088,6 +3186,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_pay_api_pay_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRead"];
+                };
+            };
+        };
+    };
+    decline_pay_api_pay_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayDecline"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayRead"];
+                };
             };
             /** @description Validation Error */
             422: {
