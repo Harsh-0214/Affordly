@@ -11,7 +11,7 @@ from affordly.domain.accounts import OWED, AccountKind, total_owed, total_owned,
 from affordly.domain.balance_history import NoLine
 from affordly.services import ledger
 from affordly.services.account_detail import AccountSummary, account_detail, summaries
-from affordly.services.accounts import AccountDetails, balances, save_account
+from affordly.services.accounts import AccountDetails, balances, forget_balance, save_account
 from affordly.services.snapshot import today_for
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
@@ -126,7 +126,7 @@ def _summary(summary: AccountSummary) -> AccountRead:
 
 @router.get("")
 async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
-    found = await summaries(session, user.id)
+    found = await summaries(session, user.id, today_for(user))
     known = balances([summary.account for summary in found])
     owned, owed, spendable = total_owned(known), total_owed(known), total_spendable(known)
     return AccountList(
@@ -143,7 +143,7 @@ async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
 async def read_account(
     account_id: uuid.UUID, user: CurrentUser, session: Session
 ) -> AccountDetailRead:
-    detail = await account_detail(session, user.id, account_id)
+    detail = await account_detail(session, user.id, account_id, today_for(user))
     return AccountDetailRead(
         **_summary(detail.summary).model_dump(),
         history=HistoryRead.model_validate(detail.history),
@@ -190,4 +190,13 @@ async def update_account(
 async def remove_account(account_id: uuid.UUID, user: CurrentUser, session: Session) -> None:
     """Removes the account and every transaction in it, so a bad import can be undone."""
     await ledger.remove_account(session, user.id, account_id)
+    await session.commit()
+
+
+@router.delete("/{account_id}/balances/{day}", status_code=204)
+async def remove_balance(
+    account_id: uuid.UUID, day: date, user: CurrentUser, session: Session
+) -> None:
+    """Forget a balance that was wrong, so the days around it are worked out without it."""
+    await forget_balance(session, user.id, account_id, day)
     await session.commit()

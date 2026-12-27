@@ -95,6 +95,11 @@ export function AccountForm({
           onChange={(event) => setSpendable(event.target.checked)}
         />
       )}
+      {account && owed !== account.is_owed && (
+        <p role="status" className="text-sm text-ink-soft">
+          This starts the balance history fresh.
+        </p>
+      )}
       {kind === "credit_card" && (
         <p className="text-sm text-ink-soft">
           Enter the full amount owing as a plain number, with no minus sign. We take it off what you

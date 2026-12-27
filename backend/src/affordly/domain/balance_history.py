@@ -8,7 +8,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from enum import StrEnum
-from itertools import accumulate, pairwise
+from itertools import accumulate
 
 from affordly.domain.accounts import INVESTABLE, OWED, AccountKind
 from affordly.domain.gaps import Gap
@@ -19,6 +19,8 @@ from affordly.domain.periods import Month
 # unless the account is always that quiet, such as savings with one deposit a month.
 MAX_DAYS_PAST = 7
 MAX_QUIET_DAYS = 45
+# With this many days of transactions expected since the last one, some are probably missing.
+SURPRISING_DAYS = 2
 PROGRESS_POINTS = 30
 DAY = timedelta(days=1)
 
@@ -48,6 +50,8 @@ class History:
     """One for each unbroken stretch, with a point for every day. They never cross a gap."""
     reason: NoLine | None
     """Why there is no line, or why it stops well before the newest balance."""
+    is_current: bool = False
+    """Whether the last line goes up to the last transaction."""
 
 
 @dataclass(frozen=True)
@@ -97,15 +101,18 @@ def balance_history(
         reason = NoLine.GAP
     elif not lines:
         reason = NoLine.NO_HISTORY
-    return History(points, lines, reason)
+    return History(points, lines, reason, is_current=len(stretches[-1]) > 1)
 
 
 def _latest_balance(start: date, end: date, moved: Mapping[date, int]) -> date:
-    """The last day on which a balance can still belong to these transactions."""
-    days = sorted(day for day in moved if start <= day <= end)
-    pauses = ((after - before).days for before, after in pairwise(days))
-    longest = min(max(pauses, default=0), MAX_QUIET_DAYS)
-    return end + timedelta(days=max(MAX_DAYS_PAST, longest))
+    """The last day on which a balance can still belong to these transactions.
+
+    It is the last day of a silence that is no surprise at the account's usual pace.
+    """
+    active_days = sum(start <= day <= end for day in moved)
+    span = (end - start).days + 1
+    unsurprising = (SURPRISING_DAYS * span - 1) // active_days
+    return end + timedelta(days=max(MAX_DAYS_PAST, min(unsurprising, MAX_QUIET_DAYS)))
 
 
 def _usable(
@@ -141,10 +148,10 @@ def _stretch(
 
 
 def recent_progress(history: History) -> Progress | None:
-    """The last month of the line if it is up to date, else the balances we know. None for one."""
+    """The last month of the line if it is up to date, else the balances we know, if any two."""
     if not history.known:
         return None
-    is_line = bool(history.lines) and history.reason is not NoLine.OUT_OF_DATE
+    is_line = history.is_current and history.reason is not NoLine.OUT_OF_DATE
     points = (history.lines[-1] if is_line else history.known)[-PROGRESS_POINTS:]
     return Progress(points, is_line) if len(points) > 1 else None
 

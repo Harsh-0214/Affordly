@@ -186,3 +186,43 @@ async def test_the_demo_shows_how_every_account_is_doing(client: AsyncClient) ->
     assert line[-1]["cents"] == savings["balance_cents"]
     assert line[0]["cents"] >= 0
     assert date.fromisoformat(line[-1]["day"]) <= TODAY
+
+
+async def test_a_wrong_balance_can_be_removed_but_only_by_its_owner(
+    alice: AsyncClient, bob: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    wrong, right = TODAY - timedelta(days=2), TODAY
+    typed = {**CHEQUING, "name": "Chequing"}
+    with monkeypatch.context() as patch:
+        patch.setattr(accounts_api, "today_for", lambda _: wrong)
+        await alice.post("/api/accounts", json={**typed, "balance_cents": 4_500_000})
+    path = f"/api/accounts/{(await listed(alice))['Chequing']['id']}"
+    await alice.put(path, json={**typed, "balance_cents": 45_000})
+
+    assert (await bob.delete(f"{path}/balances/{wrong}")).status_code == 404
+    current = await alice.delete(f"{path}/balances/{right}")
+    assert (current.status_code, current.json()["error"]["code"]) == (422, "current_balance")
+    known = (await page_of(alice, "Chequing"))["history"]["known"]  # type: ignore[index]
+    assert len(known) == 2
+
+    assert (await alice.delete(f"{path}/balances/{wrong}")).status_code == 204
+    page = await page_of(alice, "Chequing")
+    assert page["history"]["known"] == [  # type: ignore[index]
+        {"day": right.isoformat(), "cents": 45_000}
+    ]
+    assert page["balance_cents"] == 45_000
+    assert (await alice.delete(f"{path}/balances/{wrong}")).status_code == 404
+
+
+async def test_rows_dated_after_today_do_not_move_the_balance(alice: AsyncClient) -> None:
+    def ago(days: int) -> str:
+        return (TODAY - timedelta(days=days)).isoformat()
+
+    rows = [(ago(4), "METRO", "-10.00"), (ago(2), "METRO", "-20.00"), (ago(-1), "RENT", "-900.00")]
+    await alice.post("/api/imports", json=statement(*rows, balance=(50_000, ago(2))))
+    page = await page_of(alice, "Chequing")
+    [line] = page["history"]["lines"]  # type: ignore[index]
+    assert line[-1] == {"day": ago(2), "cents": 50_000}
+    assert (page["last_day"], page["transaction_count"]) == (ago(2), 3)
+    assert page["progress"]["change_cents"] == -2_000  # type: ignore[index]
+    assert (await listed(alice))["Chequing"]["progress"] == page["progress"]

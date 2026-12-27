@@ -17,8 +17,10 @@ import { Disclaimer, Panel } from "../ui/page";
 import { AccountForm } from "./account-form";
 import { BalanceChart } from "./balance-chart";
 import { MonthTable } from "./month-table";
+import { KnownBalances } from "./known-balances";
 import { RemoveAccount } from "./remove-account";
 import { TrendText } from "./trend";
+import { balanceWords } from "./words";
 
 type Account = Schemas["AccountDetailRead"];
 
@@ -65,8 +67,10 @@ function Header({ account, onEdit }: { account: Account; onEdit: () => void }) {
         {movedOn && (
           <p className="mt-1 max-w-prose text-ink-soft">
             Your transactions carry on to {nearDate(latest.day)}, which would make it{" "}
-            <strong className="figure text-ink">{money(latest.cents)}</strong>. If your bank agrees,
-            press Edit and save that.
+            <strong className="figure text-ink">
+              {balanceWords(latest.cents, account.is_owed)}
+            </strong>
+            .{latest.cents >= 0 && " If your bank agrees, press Edit and save that."}
           </p>
         )}
       </div>
@@ -296,6 +300,7 @@ export function AccountPage({ id }: { id: string }) {
         <Panel title={data.is_owed ? "What you owed over time" : "How it's been going"}>
           <BalanceChart history={data.history} owed={data.is_owed} />
           <Missing account={data} onEdit={() => setOpen("edit")} />
+          <KnownBalances account={data} />
         </Panel>
         {(hasRows || hasHoldings) && (
           <div className={`grid items-start gap-6 ${hasRows ? "xl:grid-cols-2" : ""}`}>

@@ -3,35 +3,13 @@
 import { useState } from "react";
 import type { MoneyGroup } from "@/lib/accounts";
 import type { Schemas } from "@/lib/api";
-import { money, monthAndYear, plural } from "@/lib/format";
+import { money, monthAndYear } from "@/lib/format";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/page";
-
-type Month = Schemas["MonthFlowRead"];
+import { monthSummary } from "./words";
 
 const SHOWN_FIRST = 6;
 const round = (cents: number) => money(cents, { round: true });
-
-/** What all the months add up to, with something kind or useful to say about it. */
-function summary(id: MoneyGroup["id"], months: Month[]): string {
-  const extra = months.reduce((sum, month) => sum + month.in_cents - month.out_cents, 0);
-  const size = round(Math.abs(extra));
-  const over = months.length === 1 ? "This month" : `Over ${plural(months.length, "month")}`;
-  if (Math.abs(extra) < 5_000) return `${over}, it came out just about even.`;
-  if (id === "owed") {
-    return extra > 0
-      ? `${over}, you paid off ${size} more than you added. Nice work.`
-      : `${over}, you added ${size} more than you paid off. Even a little extra on each payment turns that around.`;
-  }
-  if (id === "savings") {
-    return extra > 0
-      ? `${over}, you put in ${size} more than you took out. Future you says thanks.`
-      : `${over}, you took out ${size} more than you put in. That's what savings are for, and a bit each payday builds it back.`;
-  }
-  return extra > 0
-    ? `${over}, ${size} more came in than went out. Some of it could move to savings while you're ahead.`
-    : `${over}, ${size} more went out than came in. Money moved to savings counts too, so it may be good news.`;
-}
 
 /** Everything in and out, transfers too, so each month's change matches the balance. */
 export function MonthTable({
@@ -51,7 +29,7 @@ export function MonthTable({
         owed ? "Payments and purchases" : `${group.inLabel} and ${group.outLabel.toLowerCase()}`
       }
     >
-      <p className="-mt-2 mb-4 text-ink-soft">{summary(group.id, months)}</p>
+      <p className="-mt-2 mb-4 text-ink-soft">{monthSummary(group.id, months)}</p>
       <table className="w-full text-right">
         <thead className="align-bottom text-sm text-ink-soft">
           <tr>

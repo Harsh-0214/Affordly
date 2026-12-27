@@ -4,6 +4,7 @@ import { type PointerEvent, useId, useState } from "react";
 import type { Schemas } from "@/lib/api";
 import { money, nearDate } from "@/lib/format";
 import { dayNumber, ticks } from "./scale";
+import { balanceWords } from "./words";
 
 type Point = Schemas["PointRead"];
 
@@ -43,10 +44,7 @@ export function BalanceChart({
       .join("");
   const index = Math.min(picked ?? stops.length - 1, stops.length - 1);
   const stop = stops[index]!;
-  const inCredit = owed && stop.cents < 0;
-  const says = inCredit
-    ? `${money(-stop.cents)} in credit`
-    : `${money(stop.cents)}${owed ? " owed" : ""}`;
+  const says = balanceWords(stop.cents, owed);
   const origin = given.has(stop.day) ? "a balance you gave us" : "worked out from your statements";
 
   function follow(event: PointerEvent<HTMLDivElement>) {

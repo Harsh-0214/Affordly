@@ -1,6 +1,6 @@
 import type { Schemas } from "@/lib/api";
-import { money, nearDate } from "@/lib/format";
 import { dayNumber } from "./scale";
+import { trendWords } from "./words";
 
 type Progress = Schemas["ProgressRead"];
 
@@ -44,16 +44,12 @@ function Sparkline({ progress }: { progress: Progress }) {
   );
 }
 
-/** Which way it went, in words. Owing less is the good direction for a card or a loan. */
 export function TrendText({ progress, owed }: { progress: Progress; owed: boolean }) {
-  const change = progress.change_cents;
-  const since = `since ${nearDate(progress.points[0]!.day)}`;
-  if (change === 0) return <span>Same as on {nearDate(progress.points[0]!.day)}</span>;
-  const size = money(Math.abs(change), { round: Math.abs(change) >= 100 });
+  const { way, size, rest, good } = trendWords(progress, owed);
   return (
-    <span className={change < 0 === owed ? "text-go" : ""}>
-      {change < 0 ? "Down" : "Up"} <strong className="figure">{size}</strong> {since}
-      {change < 0 && owed && ", nice work"}
+    <span className={good ? "text-go" : ""}>
+      {way} {size && <strong className="figure">{size} </strong>}
+      {rest}
     </span>
   );
 }

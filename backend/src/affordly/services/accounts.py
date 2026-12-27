@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +42,34 @@ async def record_balance(session: AsyncSession, account: Account, cents: int, as
     await session.execute(
         row.on_conflict_do_update(index_elements=["account_id", "as_of"], set_={"cents": cents})
     )
+
+
+async def forget_balance(
+    session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID, day: date
+) -> None:
+    """Drop one earlier balance. The current one is changed by editing the account."""
+    account = await session.scalar(
+        select(Account)
+        .where(Account.id == account_id, Account.user_id == user_id)
+        .with_for_update()
+    )
+    if account is None:
+        raise not_found("account")
+    if account.balance_updated_on == day:
+        raise AppError(
+            422, "current_balance", "That is your balance now. Edit the account to change it."
+        )
+    removed = await session.scalars(
+        delete(BalanceRecord)
+        .where(
+            BalanceRecord.account_id == account_id,
+            BalanceRecord.user_id == user_id,
+            BalanceRecord.as_of == day,
+        )
+        .returning(BalanceRecord.as_of)
+    )
+    if removed.one_or_none() is None:
+        raise not_found("balance")
 
 
 async def use_statement_balance(

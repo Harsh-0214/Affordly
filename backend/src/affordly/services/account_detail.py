@@ -46,7 +46,8 @@ class AccountDetail:
     holdings: list[Holding]
 
 
-async def summaries(session: AsyncSession, user_id: uuid.UUID) -> list[AccountSummary]:
+async def summaries(session: AsyncSession, user_id: uuid.UUID, today: date) -> list[AccountSummary]:
+    """A row dated after today has not happened yet, so it says nothing about the balance."""
     by_day = await session.execute(
         select(
             Transaction.account_id,
@@ -59,9 +60,12 @@ async def summaries(session: AsyncSession, user_id: uuid.UUID) -> list[AccountSu
     )
     moved: dict[uuid.UUID, dict[date, int]] = defaultdict(dict)
     days: dict[uuid.UUID, list[date]] = defaultdict(list)
+    counts: dict[uuid.UUID, int] = defaultdict(int)
     for account_id, day, cents, count in by_day:
-        moved[account_id][day] = int(cents)
-        days[account_id] += [day] * count
+        counts[account_id] += count
+        if day <= today:
+            moved[account_id][day] = int(cents)
+            days[account_id] += [day] * count
     known: dict[uuid.UUID, dict[date, int]] = defaultdict(dict)
     for record in await session.scalars(
         select(BalanceRecord).where(BalanceRecord.user_id == user_id)
@@ -73,12 +77,12 @@ async def summaries(session: AsyncSession, user_id: uuid.UUID) -> list[AccountSu
         history = balance_history(
             AccountKind(account.kind), known[account.id], moved[account.id], gaps
         )
-        found.append(AccountSummary(account, len(days[account.id]), gaps, recent_progress(history)))
+        found.append(AccountSummary(account, counts[account.id], gaps, recent_progress(history)))
     return found
 
 
 async def account_detail(
-    session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID
+    session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID, today: date
 ) -> AccountDetail:
     account = await session.scalar(
         select(Account).where(Account.id == account_id, Account.user_id == user_id)
@@ -99,15 +103,16 @@ async def account_detail(
             BalanceRecord.account_id == account_id, BalanceRecord.user_id == user_id
         )
     )
-    days = [entry.posted_on for entry in entries]
+    past = [entry for entry in entries if entry.posted_on <= today]
+    days = [entry.posted_on for entry in past]
     moved: dict[date, int] = defaultdict(int)
-    for entry in entries:
+    for entry in past:
         moved[entry.posted_on] += entry.amount_cents
     gaps = find_gaps(days)
     kind = AccountKind(account.kind)
     history = balance_history(kind, {r.as_of: r.cents for r in records}, moved, gaps)
     first, last = min(days, default=None), max(days, default=None)
-    spent = spent_by_category(entries, first, last) if first and last else {}
+    spent = spent_by_category(entries, date.min, date.max)
     biggest = sorted(spent.items(), key=lambda item: (-item[1], item[0]))
     holdings = []
     if kind in INVESTABLE:

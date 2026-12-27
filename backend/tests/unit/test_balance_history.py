@@ -145,3 +145,23 @@ def test_months_add_up_both_ways_and_leave_out_the_missing_ones() -> None:
     ]
     assert month_flows([], []) == []
     assert month_flows(entries[:1], [])[0].month == Month(2026, 1)
+
+
+def test_one_quiet_spell_does_not_excuse_a_late_balance() -> None:
+    first = date(2026, 1, 1)
+    days = [first + timedelta(days=n) for n in range(90)]
+    moved = {d: -5_000 for d in days if not date(2026, 2, 5) <= d <= date(2026, 2, 23)}
+    late = balance_history(CHEQUING, {date(2026, 4, 19): 100_000}, moved, [])
+    assert (late.lines, late.reason) == ([], NoLine.OUT_OF_DATE)
+
+
+def test_progress_never_comes_from_before_a_gap() -> None:
+    moved = {**MOVED, day(40): -200, day(41): -50}
+    gaps = [Gap(day(5), day(39))]
+    history = balance_history(CHEQUING, {day(4): 5_000}, moved, gaps)
+    assert (len(history.lines), history.is_current) == (1, False)
+    assert recent_progress(history) is None
+    two = balance_history(CHEQUING, {day(1): 4_300, day(4): 5_000}, moved, gaps)
+    progress = recent_progress(two)
+    assert progress is not None
+    assert (progress.is_line, progress.change_cents) == (False, 700)

@@ -150,3 +150,70 @@ test("an account that is not there, or not yours, gets a friendly page", async (
   await page.getByRole("link", { name: "See all accounts" }).click();
   await expect(page).toHaveURL(/\/accounts$/);
 });
+
+test("a balance that was wrong can be taken out", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: "TFSA" }).click();
+  const chart = page.getByRole("slider");
+  await expect(chart).toHaveAttribute("max", "6");
+  await page.getByText("Balances you gave us").last().click();
+  await expect(page.getByText("Your balance now")).toBeVisible();
+  const wrong = page.getByRole("button", { name: /^That one's not right/ });
+  await expect(wrong).toHaveCount(6);
+  await wrong.first().click();
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await page.getByRole("button", { name: "Remove it" }).click();
+  await expect(wrong).toHaveCount(5);
+  await expect(chart).toHaveAttribute("max", "5");
+});
+
+test("transactions newer than the balance never suggest saving less than zero", async ({
+  page,
+}) => {
+  await signUp(page);
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const open = async (kind: string, amount: string) => {
+    const name = `Test ${kind}`;
+    const status = await page.evaluate(
+      async (body) => {
+        const headers = { "Content-Type": "application/json" };
+        const options = { method: "POST", headers, body: JSON.stringify(body) };
+        return (await fetch("/api/imports", options)).status;
+      },
+      {
+        content: `Date,Description,Amount\n${day(6)},A,-1.00\n${day(2)},B,${amount}\n`,
+        mapping: {
+          has_header: true,
+          date_column: 0,
+          description_column: 1,
+          amount_column: 2,
+          date_format: "%Y-%m-%d",
+        },
+        account_name: name,
+        account_kind: kind,
+        balance: { cents: 10_000, as_of: day(5) },
+      },
+    );
+    expect(status).toBeLessThan(300);
+    await page.goto("/accounts");
+    await page.getByRole("link", { name }).click();
+    return page.getByText("Your transactions carry on to");
+  };
+  const card = await open("credit_card", "150.00");
+  await expect(card).toContainText("$50.00 in credit");
+  await expect(card).not.toContainText("press Edit");
+  const chequing = await open("chequing", "-150.00");
+  await expect(chequing).toContainText("-$50.00");
+  await expect(chequing).not.toContainText("press Edit");
+  const savings = await open("savings", "50.00");
+  await expect(savings).toContainText("$150.00. If your bank agrees, press Edit and save that.");
+
+  await page.getByRole("button", { name: "Edit Test savings" }).click();
+  const fresh = page.getByText("This starts the balance history fresh.");
+  await expect(fresh).toHaveCount(0);
+  await page.getByLabel("Type of account").selectOption("Loan or line of credit");
+  await expect(fresh).toBeVisible();
+  await expectAccessible(page);
+});
