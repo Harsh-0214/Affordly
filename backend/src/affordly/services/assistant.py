@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.ai.assistant import Assistant, AssistantFailed, ExplainRequest, Topic
-from affordly.domain.accounts import OWED
+from affordly.domain.accounts import OWED, AccountKind
 from affordly.domain.bank_words import (
     is_card_payment,
     is_fee,
@@ -45,11 +45,11 @@ async def explain(
         return Wording(to_segments(fallback, facts), by_ai=False)
 
 
-def _is_banking(description: str, amount_cents: int, *, on_card: bool) -> bool:
+def _is_banking(description: str, amount_cents: int, kind: AccountKind) -> bool:
     return (
         is_person_to_person(description)
-        or is_card_payment(description, amount_cents, on_card=on_card)
-        or is_move_wording(description, amount_cents)
+        or is_card_payment(description, amount_cents, on_card=kind in OWED)
+        or is_move_wording(description, amount_cents, on_card=kind is AccountKind.CREDIT_CARD)
         or is_fee(description, amount_cents)
     )
 
@@ -78,9 +78,7 @@ async def unsorted_merchants(session: AsyncSession, user_id: uuid.UUID) -> list[
     private: set[str] = set()
     for merchant, description, cents, kind in rows:
         names.add(merchant)
-        if _is_banking(description, cents, on_card=kind in OWED) or _is_banking(
-            merchant, cents, on_card=False
-        ):
+        if any(_is_banking(name, cents, kind) for name in (description, merchant)):
             private.add(merchant)
     return sorted(names - private)[:MERCHANTS_PER_REQUEST]
 

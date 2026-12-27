@@ -7,11 +7,15 @@ their choice for a shop with nearly the same name, then unsorted.
 import re
 from collections.abc import Mapping
 
+from affordly.domain.accounts import OWED, AccountKind
 from affordly.domain.bank_words import (
     fold,
     is_card_payment,
     is_fee,
     is_move_wording,
+    may_name_a_person,
+    names_a_card,
+    needs_other_half,
 )
 from affordly.domain.bank_words import is_person_to_person as is_person_to_person
 from affordly.domain.categories import Category, CategorySource
@@ -900,6 +904,18 @@ def known_shop(description: str) -> bool:
     )
 
 
+def pays_own_card(description: str, amount_cents: int, kind: AccountKind) -> bool:
+    """A payment of the person's own card. "SPA PAYMENT" onto a card is money back from a shop."""
+    on_card = kind in OWED
+    if not is_card_payment(description, amount_cents, on_card=on_card):
+        return False
+    return (
+        kind is not AccountKind.CREDIT_CARD
+        or names_a_card(description)
+        or not known_shop(description)
+    )
+
+
 def similar_choice(
     merchant: str, remembered: Mapping[str, tuple[str, CategorySource]]
 ) -> tuple[str, CategorySource] | None:
@@ -908,14 +924,14 @@ def similar_choice(
     "KESTREL & CO" also settles "KESTREL & CO QUEEN ST W". Only whole words count, and a single
     short word is too common to go by. The closest name wins.
     """
-    if is_person_to_person(merchant):
+    if may_name_a_person(merchant):
         return None
     best: tuple[int, tuple[str, CategorySource]] | None = None
     for known, choice in remembered.items():
         shorter, longer = sorted((known, merchant), key=len)
         if len(shorter) < MIN_SIMILAR_LETTERS or not f"{longer} ".startswith(f"{shorter} "):
             continue
-        if is_person_to_person(known):
+        if may_name_a_person(known):
             continue
         if best is None or len(shorter) > best[0]:
             best = (len(shorter), choice)
@@ -928,22 +944,26 @@ def categorize(
     remembered: Mapping[str, tuple[str, CategorySource]],
     *,
     ai_shops: Mapping[str, str] | None = None,
-    is_card: bool = False,
+    kind: AccountKind = AccountKind.CHEQUING,
 ) -> tuple[str, CategorySource]:
     """What one row looks like on its own. An answer from the AI is only used when words fail."""
+    is_card = kind in OWED
     known = remembered.get(merchant_key(description))
     if known is not None:
         return known
     if is_fee(description, amount_cents):
         return Category.FEES, CategorySource.RULE
-    if amount_cents < 0 and is_person_to_person(description):
+    if is_person_to_person(description):
+        if amount_cents > 0 and not is_card:
+            return Category.INCOME, CategorySource.RULE
         return Category.UNCATEGORIZED, CategorySource.NONE
     text = f"{fold(description)} "
     if amount_cents > 0 and _BOUNCED.search(text):
         return Category.TRANSFERS, CategorySource.RULE
     # Before the shops, or paying a store's own card would look like shopping there.
-    if is_card_payment(description, amount_cents, on_card=is_card) or is_move_wording(
-        description, amount_cents
+    if pays_own_card(description, amount_cents, kind) or (
+        is_move_wording(description, amount_cents, on_card=kind is AccountKind.CREDIT_CARD)
+        and not needs_other_half(description)
     ):
         return Category.TRANSFERS, CategorySource.RULE
     for category, pattern in _PATTERNS:

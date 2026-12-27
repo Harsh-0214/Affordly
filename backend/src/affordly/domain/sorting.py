@@ -6,8 +6,8 @@ repair old rows by themselves. A row set by hand is never decided here.
 
 from collections.abc import Mapping, Sequence, Set
 
-from affordly.domain.accounts import OWED
-from affordly.domain.categories import Category, CategorySource
+from affordly.domain.accounts import AccountKind
+from affordly.domain.categories import MONEY_IN, NOT_SPENDING, Category, CategorySource
 from affordly.domain.categorize import categorize
 from affordly.domain.pay import find_pay
 from affordly.domain.sorting_types import Row
@@ -30,29 +30,34 @@ def decide(
     """What the person said comes before anything we worked out ourselves."""
     moves = find_moves(rows)
     pay = find_pay(rows, moves)
-    remembered = {shop: (category, CategorySource.USER) for shop, category in shops.items()}
+    answers = {shop: (category, CategorySource.USER) for shop, category in shops.items()}
+    # Someone paid by Tim Hortons also buys coffee there, and the coffee is not pay.
+    answers_out = {shop: answer for shop, answer in answers.items() if answer[0] not in MONEY_IN}
 
-    by_words: dict[tuple[str, int, bool], Decision] = {}
+    by_words: dict[tuple[str, int, AccountKind], Decision] = {}
 
     def pick(row: Row) -> Decision:
         if category := match_text(row.description, texts):
             return category, CategorySource.TEXT
-        if row.merchant in remembered:
-            return remembered[row.merchant]
+        remembered = answers_out if row.amount_cents < 0 else answers
+        answer = remembered.get(row.merchant)
+        # In the same way, their answer for the coffee does not cover the pay.
+        if answer and (row.id not in pay or answer[0] in NOT_SPENDING):
+            return answer
         if row.id in moves:
             return Category.TRANSFERS, CategorySource.MOVE
         if row.id in pay:
             return Category.PAY, CategorySource.RULE
         # The words only depend on these three, and most rows repeat an earlier one.
         sign = (row.amount_cents > 0) - (row.amount_cents < 0)
-        looks = row.description, sign, row.kind in OWED
+        looks = row.description, sign, row.kind
         if looks not in by_words:
             by_words[looks] = categorize(
                 row.description,
                 row.amount_cents,
                 remembered,
                 ai_shops=ai_shops,
-                is_card=row.kind in OWED,
+                kind=row.kind,
             )
         return by_words[looks]
 

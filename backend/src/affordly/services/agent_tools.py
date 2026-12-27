@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from affordly.ai.agent import Section, ToolError, ToolResult
 from affordly.domain.affordability import Verdict, monthly_surplus
 from affordly.domain.affordability_text import affordability_facts
-from affordly.domain.categorize import is_person_to_person
+from affordly.domain.bank_words import may_name_a_person
 from affordly.domain.claims import amounts_in
 from affordly.domain.facts import Fact, FactKind
 from affordly.domain.goal_check import GoalCheck, GoalOutcome, check_goal, verdict_with_goal
@@ -79,7 +79,7 @@ def _date(name: str, day: date, meaning: str) -> Fact:
 
 def _safe_name(name: str) -> str:
     """People's names in e-transfers are not needed to answer, so they are not sent."""
-    return "Transfer to a person" if is_person_to_person(name) else name
+    return "Transfer to a person" if may_name_a_person(name) else name
 
 
 @dataclass

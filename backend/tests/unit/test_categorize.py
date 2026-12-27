@@ -1,7 +1,10 @@
 import pytest
 
+from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
 from affordly.domain.categorize import categorize, merchant_key
+
+CARD = AccountKind.CREDIT_CARD
 
 
 @pytest.mark.parametrize(
@@ -55,8 +58,8 @@ def test_refunds_stay_with_their_merchant_and_unknown_deposits_are_money_in() ->
 
 
 def test_money_onto_a_card_is_never_pay() -> None:
-    assert categorize("MYSTERY LTD", 5000, {}, is_card=True)[0] is Category.UNCATEGORIZED
-    assert categorize("PAYMENT RECEIVED", 5000, {}, is_card=True)[0] is Category.TRANSFERS
+    assert categorize("MYSTERY LTD", 5000, {}, kind=CARD)[0] is Category.UNCATEGORIZED
+    assert categorize("PAYMENT RECEIVED", 5000, {}, kind=CARD)[0] is Category.TRANSFERS
 
 
 def test_a_remembered_choice_beats_the_built_in_rule() -> None:

@@ -3,7 +3,13 @@ from datetime import date, timedelta
 import pytest
 
 from affordly.domain.accounts import AccountKind
-from affordly.domain.bank_words import is_card_payment, is_fee, is_move_wording
+from affordly.domain.bank_words import (
+    is_card_payment,
+    is_fee,
+    is_move_wording,
+    is_person_to_person,
+    may_name_a_person,
+)
 from affordly.domain.categories import Category, CategorySource
 from affordly.domain.categorize import categorize, merchant_key
 from affordly.domain.drafts import check_choices
@@ -100,7 +106,7 @@ def test_purchases_and_bills_are_not_card_payments(description: str, category: C
     ],
 )
 def test_a_payment_onto_a_card_is_a_transfer(description: str) -> None:
-    assert categorize(description, 50_000, {}, is_card=True)[0] is Category.TRANSFERS
+    assert categorize(description, 50_000, {}, kind=CARD)[0] is Category.TRANSFERS
 
 
 @pytest.mark.parametrize(
@@ -163,8 +169,8 @@ def test_not_transfer_wording(description: str) -> None:
     ],
 )
 def test_real_fees_stay_fees(description: str) -> None:
-    for on_card in (True, False):
-        assert categorize(description, -1_500, {}, is_card=on_card) == (
+    for kind in (CARD, CHEQUING):
+        assert categorize(description, -1_500, {}, kind=kind) == (
             Category.FEES,
             CategorySource.RULE,
         )
@@ -301,7 +307,7 @@ def test_card_payment_wording_only_pairs_with_something_owed() -> None:
         row("b", SAVINGS, 1, "DEPOSIT", 50_000),
     ]
     assert find_moves(rows) == set()
-    assert find_moves([rows[0], row("c", LOAN, 1, "CREDIT 001", 50_000)]) == {"a", "c"}
+    assert find_moves([rows[0], row("c", LOAN, 1, "PAYMENT 001", 50_000)]) == {"a", "c"}
 
 
 def test_e_transfers_pair_only_when_there_is_no_doubt() -> None:
@@ -358,3 +364,202 @@ def test_the_same_words_are_decided_apart_for_each_direction_and_kind_of_account
         "uncategorized",
         "uncategorized",
     )
+
+
+# When in doubt, money stays visible. Each of these once hid real spending or real income.
+
+
+def sorts_as(rows: list[Row], key: str) -> str:
+    return decide(rows, set(), {}, {}, [])[key][0]
+
+
+@pytest.mark.parametrize(
+    "purchase",
+    [
+        "CONTACTLESS INTERAC PURCHASE - 2476 KESTREL & CO",
+        "POS PURCHASE 8831 KESTREL",
+        "POS 8831",
+        "ACHAT 8831",
+        "VISA DEBIT RETAIL PURCHASE KESTREL",
+        "VISA DEBIT 8831",
+        "DEBIT MASTERCARD 8831",
+        "HONDA FINANCE",
+    ],
+)
+def test_a_purchase_never_pays_a_card(purchase: str) -> None:
+    rows = [
+        row("bought", CHEQUING, 2, purchase, -50_000),
+        row("card", CARD, 2, "PAYMENT - THANK YOU", 50_000),
+    ]
+    assert find_moves(rows) == set()
+    assert sorts_as(rows, "bought") != Category.TRANSFERS
+    real = row("real", CHEQUING, 5, "WWW PMT 8837", -50_000)
+    assert find_moves([*rows, real]) == {"real", "card"}
+
+
+def test_a_payee_with_other_unmatched_debits_is_a_bill() -> None:
+    bill = [
+        row("this month", CHEQUING, 9, "WWW PMT 8837", -50_000),
+        row("last month", CHEQUING, 1, "WWW PMT 8837", -48_000),
+    ]
+    card = row("card", CARD, 9, "PAYMENT - THANK YOU", 50_000)
+    assert find_moves([*bill, card]) == set()
+    # The card is free again for the half that really paid it.
+    real = row("real", CHEQUING, 11, "EFT DEBIT 01", -50_000)
+    assert find_moves([*bill, card, real]) == {"real", "card"}
+
+
+@pytest.mark.parametrize(
+    "received", ["NORTHSHORE DESIGN", "DEPOSIT NORTHSHORE DESIGN", "PAYMENT 8831", "PAY 8831"]
+)
+def test_money_from_a_company_is_never_a_move(received: str) -> None:
+    rows = [
+        row("out", CHEQUING, 2, "WEALTHSIMPLE INVEST", -50_000),
+        row("pay", SAVINGS, 2, received, 50_000),
+    ]
+    assert find_moves(rows) == set()
+    assert sorts_as(rows, "pay") == Category.INCOME
+    for wording in ("DEPOSIT", "CREDIT MEMO", "EFT CREDIT", "TANGERINE", "EQ BANK 01", "004417"):
+        real = row("real", SAVINGS, 5, wording, 50_000)
+        assert find_moves([*rows, real]) == {"out", "real"}
+
+
+@pytest.mark.parametrize("kind", [CARD, LOAN])
+def test_a_refund_never_pairs_with_a_transfer(kind: AccountKind) -> None:
+    rows = [
+        row("out", CHEQUING, 2, "TRANSFER TO SAVINGS", -5_000),
+        row("refund", kind, 2, "KESTREL & CO", 5_000),
+        row("credit", kind, 2, "CREDIT 001", 5_000),
+    ]
+    assert find_moves(rows) == set()
+    assert sorts_as(rows, "refund") == Category.UNCATEGORIZED
+    assert find_moves([*rows, row("real", SAVINGS, 4, "DEPOSIT", 5_000)]) == {"out", "real"}
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "VIREMENT ENTRE PERSONNES",
+        "VIREMENT - ACCESD INTERNET /A JEAN TREMBLAY",
+        "VIREMENT - ACCESD INTERNET /DE JEAN TREMBLAY",
+        "INTERAC VIREMENT",
+        "INTERAC E-TRF SAM",
+        "INTERAC TRANSFER",
+        "INTERAC ETRNSFR SENT SAM",
+    ],
+)
+def test_money_to_and_from_people_is_never_a_transfer(description: str) -> None:
+    assert is_person_to_person(description)
+    assert categorize(description, -5_000, {}) == (Category.UNCATEGORIZED, CategorySource.NONE)
+    assert categorize(description, 5_000, {})[0] is Category.INCOME
+    rows = [
+        row("out", CHEQUING, 2, description, -5_000),
+        row("in", SAVINGS, 2, "TFR-FR 6112", 5_000),
+    ]
+    assert find_moves(rows) == set()
+
+
+def test_a_name_left_in_a_shop_name_stays_private() -> None:
+    assert merchant_key("INTERAC TRANSFER SAM") == "TRANSFER SAM"
+    assert may_name_a_person("TRANSFER SAM")
+    assert may_name_a_person("VIREMENT SAM")
+    assert not may_name_a_person("KESTREL & CO")
+    answered = {"TRANSFER": (Category.HOUSING, CategorySource.USER)}
+    assert categorize("INTERAC TRANSFER SAM", -5_000, answered)[0] is Category.UNCATEGORIZED
+
+
+def test_a_bare_virement_needs_its_other_half() -> None:
+    out = row("out", CHEQUING, 2, "VIREMENT 8837", -5_000)
+    into = row("in", SAVINGS, 3, "VIREMENT 8837", 5_000)
+    assert sorts_as([out], "out") == Category.UNCATEGORIZED
+    assert sorts_as([into], "in") == Category.INCOME
+    assert find_moves([out, into]) == {"out", "in"}
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "VIREMENT VERS EPARGNE",
+        "VIREMENT ENTRE COMPTES",
+        "VIREMENT AU CELI",
+        "COTISATION REER",
+        "CELI DEPOT",
+    ],
+)
+def test_own_account_wording_in_french_decides_alone(description: str) -> None:
+    assert categorize(description, -5_000, {})[0] is Category.TRANSFERS
+
+
+@pytest.mark.parametrize(
+    "paid",
+    [
+        "TD CASH BACK VISA INFINITE",
+        "SIMPLII CASH BACK VISA",
+        "CIBC COSTCO MC",
+        "ROGERS WORLD ELITE MASTERCARD",
+        "MC PAYMENT",
+        "BILL PAYMENT M/C",
+    ],
+)
+def test_long_card_names_are_card_payments(paid: str) -> None:
+    rows = [
+        row("out", CHEQUING, 2, paid, -50_000),
+        row("in", CARD, 3, "PAYMENT THANK YOU", 50_000),
+    ]
+    assert sorts_as(rows[:1], "out") == Category.TRANSFERS
+    assert find_moves(rows) == {"out", "in"}
+
+
+def test_the_wording_bmo_uses_for_both_halves() -> None:
+    rows = [
+        row("out", CHEQUING, 2, "[CW]TF 0004#1234-567", -50_000),
+        row("in", CARD, 2, "TRSF FROM/DE ACCT/CPTE 1234-XXXX-567", 50_000),
+    ]
+    assert find_moves(rows) == {"out", "in"}
+    for one in rows:
+        assert sorts_as([one], one.id) == Category.TRANSFERS
+
+
+@pytest.mark.parametrize("name", ["MC DONALDS PAYMENT", "PAYMENT MC DONALDS", "DEBIT MC KESTREL"])
+def test_mc_can_also_start_a_name(name: str) -> None:
+    assert not is_card_payment(name, -5_000, on_card=False)
+
+
+@pytest.mark.parametrize(
+    "bought", ["GREYHOUND TRF", "BOUTIQUE CELI", "CELI CAFE", "AIRPORT TRANSFER CANCUN"]
+)
+def test_card_purchases_that_sound_like_transfers(bought: str) -> None:
+    rows = [
+        row("bought", CARD, 2, bought, -5_000),
+        row("in", CHEQUING, 2, "TFR-FR 6112", 5_000),
+    ]
+    assert sorts_as(rows, "bought") != Category.TRANSFERS
+    assert find_moves(rows) == set()
+    real = row("real", CARD, 4, "CASH ADVANCE TRANSFER", -5_000)
+    assert find_moves([*rows, real]) == {"real", "in"}
+
+
+@pytest.mark.parametrize("description", ["BALANCE TRANSFER", "CASH ADVANCE TFR 8837"])
+def test_borrowed_money_moving_off_a_card_is_a_transfer(description: str) -> None:
+    assert categorize(description, -5_000, {}, kind=CARD)[0] is Category.TRANSFERS
+
+
+def test_money_drawn_from_a_line_of_credit_still_moves() -> None:
+    assert categorize("TFR-TO 6112", -5_000, {}, kind=LOAN)[0] is Category.TRANSFERS
+
+
+@pytest.mark.parametrize("refund", ["THANK YOU CARDS CO", "SPA PAYMENT", "MERCI"])
+def test_a_card_refund_that_sounds_like_a_payment(refund: str) -> None:
+    rows = [
+        row("refund", CARD, 2, refund, 5_000),
+        row("out", CHEQUING, 2, "TD VISA PREAUTH PYMT", -5_000),
+    ]
+    assert sorts_as(rows, "refund") != Category.TRANSFERS
+    assert find_moves(rows) == set()
+    real = row("real", CARD, 4, "PAYMENT - THANK YOU", 5_000)
+    assert find_moves([*rows, real]) == {"real", "out"}
+
+
+def test_a_shops_own_card_and_a_mortgage_can_still_be_paid() -> None:
+    assert categorize("WALMART MASTERCARD PAYMENT", 5_000, {}, kind=CARD)[0] is Category.TRANSFERS
+    assert categorize("MORTGAGE PAYMENT", 5_000, {}, kind=LOAN)[0] is Category.TRANSFERS

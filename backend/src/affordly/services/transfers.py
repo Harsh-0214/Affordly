@@ -11,9 +11,8 @@ from dataclasses import dataclass
 from sqlalchemy import delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly.domain.accounts import OWED
-from affordly.domain.bank_words import is_card_payment
 from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categorize import pays_own_card
 from affordly.domain.sorting_types import Row
 from affordly.domain.transfers import pair_moves
 from affordly.models import MerchantRule, Transaction
@@ -53,9 +52,7 @@ def find_doubts(rows: Mapping[str, tuple[Row, str, str]]) -> Review:
         doubt
         for doubt in unsure
         if doubt.row.id in partner
-        or is_card_payment(
-            doubt.row.description, doubt.row.amount_cents, on_card=doubt.row.kind in OWED
-        )
+        or pays_own_card(doubt.row.description, doubt.row.amount_cents, doubt.row.kind)
     ]
     listed = {doubt.row.id for doubt in doubts}
     return Review(

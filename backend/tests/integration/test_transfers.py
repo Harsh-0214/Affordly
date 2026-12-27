@@ -196,14 +196,16 @@ async def test_no_is_remembered_even_for_later_rows(alice: AsyncClient, db: Asyn
 async def test_an_answer_for_a_shop_stays_when_it_is_still_used(
     alice: AsyncClient, db: AsyncSession
 ) -> None:
-    """One purchase there happened to match a transfer, and the others are real purchases."""
-    shop = "Date,Description,Amount\n2026-03-06,ZORBLAX,-300.00\n2026-03-20,ZORBLAX,-12.00\n"
+    """One row there matches a transfer, and the other one matches nothing."""
+    shop = (
+        "Date,Description,Amount\n2026-03-06,WEALTHSIMPLE,-300.00\n2026-03-20,WEALTHSIMPLE,-12.00\n"
+    )
     await alice.post("/api/imports", json=request(shop))
-    await stored_as(db, "ZORBLAX", "giving", "user")
+    await stored_as(db, "WEALTHSIMPLE", "giving", "user")
     await add(alice, "Savings")
     assert (await alice.get("/api/transfers/review")).json()["count"] == 1
     await alice.post("/api/transfers/review", json={"accept": True})
-    found = {r["amount_cents"]: r["category"] for r in await rows(alice, search="zorblax")}
+    found = {r["amount_cents"]: r["category"] for r in await rows(alice, search="wealthsimple")}
     assert found == {-30_000: "transfers", -1_200: "giving"}
     assert await db.scalar(select(MerchantRule.category)) == "giving"
 
