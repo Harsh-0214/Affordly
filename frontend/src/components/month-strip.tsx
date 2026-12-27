@@ -30,7 +30,7 @@ export function MonthStrip({
             type="button"
             aria-pressed={current}
             onClick={() => onPick(month)}
-            className="group flex min-w-6 max-w-24 flex-1 flex-col justify-end gap-1.5 rounded-sm"
+            className="group flex min-w-6 flex-1 flex-col justify-end gap-1.5 rounded-sm"
           >
             <span
               className={`text-center text-sm font-semibold max-sm:sr-only ${

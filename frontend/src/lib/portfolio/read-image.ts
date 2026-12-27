@@ -1,4 +1,12 @@
-import type { PictureWord } from "./parse";
+import type { PSM, Worker } from "tesseract.js";
+import {
+  type FoundPortfolio,
+  numberWords,
+  parsePortfolio,
+  type PictureWord,
+  sameNumber,
+  tickerWords,
+} from "./parse";
 
 export class PictureProblem extends Error {}
 
@@ -18,8 +26,9 @@ async function prepare(file: File): Promise<HTMLCanvasElement> {
     );
   }
   const { width, height } = picture;
+  // Whole steps keep the edges of the letters even.
   const scale = Math.min(
-    Math.max(1, GOOD_WIDTH / width),
+    Math.ceil(GOOD_WIDTH / width),
     3,
     Math.sqrt(MAX_PIXELS / (width * height)),
   );
@@ -47,12 +56,52 @@ async function prepare(file: File): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
-/** Reads the words in a picture, inside the browser. The picture is never sent anywhere. */
-export async function readPicture(file: File): Promise<PictureWord[]> {
+async function readWords(worker: Worker, canvas: HTMLCanvasElement): Promise<PictureWord[]> {
+  const { data } = await worker.recognize(canvas, {}, { blocks: true });
+  return (data.blocks ?? [])
+    .flatMap(({ paragraphs }) => paragraphs)
+    .flatMap(({ lines }) => lines)
+    .flatMap(({ words }) => words)
+    .map(({ text, bbox }) => ({
+      text,
+      left: bbox.x0,
+      right: bbox.x1,
+      top: bbox.y0,
+      bottom: bbox.y1,
+    }));
+}
+
+/** Reads each word again on its own, with only the letters it can have. */
+async function reread(
+  worker: Worker,
+  canvas: HTMLCanvasElement,
+  words: PictureWord[],
+  mode: PSM,
+  letters: string,
+): Promise<Map<PictureWord, string>> {
+  await worker.setParameters({ tessedit_pageseg_mode: mode, tessedit_char_whitelist: letters });
+  const read = new Map<PictureWord, string>();
+  const edge = 6;
+  for (const word of words) {
+    const left = Math.max(0, word.left - edge);
+    const top = Math.max(0, word.top - edge);
+    const rectangle = {
+      left,
+      top,
+      width: Math.min(canvas.width, word.right + edge) - left,
+      height: Math.min(canvas.height, word.bottom + edge) - top,
+    };
+    read.set(word, (await worker.recognize(canvas, { rectangle })).data.text.trim());
+  }
+  return read;
+}
+
+/** Reads the holdings in a picture, inside the browser. The picture is never sent anywhere. */
+export async function readPortfolio(file: File): Promise<FoundPortfolio> {
   if (file.size > MAX_BYTES)
     throw new PictureProblem("That picture is too big. The limit is 15 MB.");
   const canvas = await prepare(file);
-  const { createWorker, OEM, PSM } = await import("tesseract.js");
+  const { createWorker, OEM, PSM: Mode } = await import("tesseract.js");
   let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
   try {
     worker = await createWorker("eng", OEM.LSTM_ONLY, {
@@ -61,19 +110,30 @@ export async function readPicture(file: File): Promise<PictureWord[]> {
       langPath: "/ocr",
       workerBlobURL: false,
     });
-    await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-    const { data } = await worker.recognize(canvas, {}, { blocks: true });
-    return (data.blocks ?? [])
-      .flatMap(({ paragraphs }) => paragraphs)
-      .flatMap(({ lines }) => lines)
-      .flatMap(({ words }) => words)
-      .map(({ text, bbox }) => ({
-        text,
-        left: bbox.x0,
-        right: bbox.x1,
-        top: bbox.y0,
-        bottom: bbox.y1,
-      }));
+    // Read as one block, a table keeps every cell. Read as scattered words, some go missing.
+    await worker.setParameters({ tessedit_pageseg_mode: Mode.SINGLE_BLOCK });
+    const block = await readWords(worker, canvas);
+    if (tickerWords(block).length > 0) {
+      // Bold tickers beside a logo are easily misread. Alone, and in capitals only, they are not.
+      const capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.-";
+      const tickers = await reread(worker, canvas, tickerWords(block), Mode.SINGLE_WORD, capitals);
+      const digits = "0123456789.,$";
+      const numbers = await reread(worker, canvas, numberWords(block), Mode.SINGLE_LINE, digits);
+      return parsePortfolio(
+        block.map((word) => {
+          const ticker = tickers.get(word);
+          // A reading of a different length lost or made up a letter.
+          if (ticker?.length === word.text.length) return { ...word, text: ticker };
+          const number = numbers.get(word);
+          return { ...word, unsure: number !== undefined && !sameNumber(number, word.text) };
+        }),
+      );
+    }
+    // The cards in a phone app are the other way around.
+    await worker.setParameters({ tessedit_pageseg_mode: Mode.SPARSE_TEXT });
+    const scattered = parsePortfolio(await readWords(worker, canvas));
+    const together = parsePortfolio(block);
+    return together.holdings.length > scattered.holdings.length ? together : scattered;
   } catch {
     throw new PictureProblem("We could not read that picture. Try again, or type the rows in.");
   } finally {

@@ -11,6 +11,10 @@ const PRIVATE_PAGES = [
   "/spending",
   "/worth-it",
   "/ask",
+  "/learn",
+  "/learn/fhsa",
+  "/learn/mortgages",
+  "/learn/nope",
   "/afford",
   "/budget",
   "/accounts",
@@ -47,4 +51,17 @@ test("keyboard users can skip straight to the content", async ({ page }) => {
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("/#main");
+});
+
+test("pages use the whole width of a very wide window", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones are never this wide");
+  await page.setViewportSize({ width: 2560, height: 1270 });
+  await startDemo(page);
+  for (const path of ["/overview", "/months", "/goals", "/ask", "/learn", "/settings"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const main = await page.locator("main").boundingBox();
+    expect(main!.x + main!.width).toBe(2560);
+    await expectNoSidewaysScroll(page);
+  }
 });

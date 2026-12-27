@@ -18,6 +18,23 @@ describe("readDrafts", () => {
     });
   });
 
+  it("turns US dollars into Canadian ones", () => {
+    const rows = [
+      draft({ symbol: "MSFT", value: "100", cost: "50", currency: "USD" }),
+      draft({ symbol: "XIC", value: "10" }),
+    ];
+    expect(readDrafts(rows, "1.4")).toMatchObject({
+      holdings: [
+        { value_cents: 14000, cost_cents: 7000 },
+        { value_cents: 1000, cost_cents: null },
+      ],
+    });
+    expect(readDrafts(rows, "14")).toHaveProperty("problem");
+    expect(readDrafts([draft({ symbol: "A", value: "5", currency: "" })])).toHaveProperty(
+      "problem",
+    );
+  });
+
   it("says which row is not clear", () => {
     const problem = (...rows: object[]) =>
       (readDrafts(rows.map(draft)) as { problem: string }).problem;

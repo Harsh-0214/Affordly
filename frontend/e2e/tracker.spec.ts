@@ -108,6 +108,60 @@ const HOLDINGS = [
   ["SHOP", "Shopify Inc", "12 shares", "$1,872.30"],
 ];
 
+// All made up. The percentages fit $1.40 Canadian for one US dollar.
+const TABLE = [
+  ["AAPL", "USD", "18.21%", "10", "$180.25", "$2,310.40"],
+  ["COST", "USD", "29.37%", "4", "$610.08", "$3,725.60"],
+  ["TD", "CAD", "0.01%", "0.0215", "$81.46", "$2.04"],
+  ["GOOG", "USD", "0.04%", "0.025", "$150.58", "$4.62"],
+  ["AMD", "USD", "24.60%", "22.4805", "$115.56", "$3,120.15"],
+  ["SOFI", "USD", "11.20%", "150", "$8.17", "$1,420.35"],
+  ["XIC", "CAD", "16.58%", "61.3527", "$35.89", "$2,944.93"],
+];
+
+test("a table with US and Canadian holdings is read in full and saved in Canadian dollars", async ({
+  page,
+}) => {
+  test.slow(); // Reading a picture takes a few seconds.
+  await signUp(page);
+  const site = await page.context().newPage();
+  await site.setViewportSize({ width: 917, height: 480 });
+  const row = (cells: string[], tag: string) =>
+    `<tr>${cells.map((cell, place) => `<${tag} align=${place > 1 ? "right" : "left"}>${cell}</${tag}>`).join("")}</tr>`;
+  await site.setContent(
+    `<body style="font:13px sans-serif;margin:20px;background:#161616;color:#eee">
+     <table width="860" cellpadding="14" style="border-collapse:collapse">
+     ${row(["Holdings", "Currency", "Allocation", "Quantity", "Avg cost", "Total value"], "th")}
+     ${TABLE.map((cells) => row(cells, "td")).join("")}</table></body>`,
+  );
+  const buffer = await site.screenshot();
+  await site.close();
+
+  await page.goto("/investments");
+  await page
+    .getByLabel("Choose screenshots")
+    .setInputFiles({ name: "holdings.png", mimeType: "image/png", buffer });
+  const review = page.getByRole("region", { name: "Holdings in holdings.png" });
+  await expect(review.getByText("We found 7 holdings")).toBeVisible({ timeout: 45_000 });
+  for (const [place, [symbol, currency, , quantity]] of TABLE.entries()) {
+    await expect(review.getByLabel("Symbol").nth(place)).toHaveValue(symbol!);
+    await expect(review.getByLabel("Currency").nth(place)).toHaveValue(currency!);
+    await expect(review.getByLabel("Shares").nth(place)).toHaveValue(quantity!);
+  }
+  const rate = review.getByLabel("One US dollar in Canadian dollars");
+  await expect(rate).toHaveValue(/^1\.4\d*$/);
+  await expectAccessible(page);
+  await expectNoSidewaysScroll(page);
+  await rate.fill("");
+  await review.getByRole("button", { name: "Save holdings" }).click();
+  await expect(review.getByText("Enter what one US dollar costs")).toBeVisible();
+  await rate.fill("1.4");
+  await review.getByRole("button", { name: "Save holdings" }).click();
+  await expect(page.getByText("7 holdings saved to TFSA.")).toBeVisible();
+  // $10,581.12 in US dollars at 1.4, and $2,946.97 in Canadian.
+  await expect(page.getByRole("main")).toContainText("$17,760.5");
+});
+
 for (const look of ["light", "dark"] as const) {
   test(`holdings are read from a ${look} screenshot without sending it`, async ({ page }) => {
     test.slow(); // Reading a picture takes a few seconds.

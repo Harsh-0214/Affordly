@@ -5,14 +5,14 @@ import type { Schemas } from "@/lib/api";
 import { plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { type Draft, draftFromPicture } from "@/lib/portfolio/draft";
-import { parsePortfolio } from "@/lib/portfolio/parse";
-import { PictureProblem, readPicture } from "@/lib/portfolio/read-image";
+import type { FoundPortfolio } from "@/lib/portfolio/parse";
+import { PictureProblem, readPortfolio } from "@/lib/portfolio/read-image";
 import { Button } from "../ui/button";
 import { ErrorNote, SuccessNote } from "../ui/feedback";
 import { Icon } from "../ui/icon";
 import { HoldingsEditor } from "./holdings-editor";
 
-type Read = { drafts: Draft[]; hasUsd: boolean; problem?: string };
+type Read = { drafts: Draft[]; found?: FoundPortfolio; problem?: string };
 
 function pictureAddress(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -25,12 +25,12 @@ function pictureAddress(file: File): Promise<string> {
 
 async function readHoldings(file: File): Promise<Read> {
   try {
-    const { holdings, hasUsd } = parsePortfolio(await readPicture(file));
-    return { drafts: holdings.map(draftFromPicture), hasUsd };
+    const found = await readPortfolio(file);
+    return { drafts: found.holdings.map(draftFromPicture), found };
   } catch (error) {
     const problem =
       error instanceof PictureProblem ? error.message : "We could not read that picture.";
-    return { drafts: [], hasUsd: false, problem };
+    return { drafts: [], problem };
   }
 }
 
@@ -52,6 +52,9 @@ export function PictureReview({ file, onRemove }: { file: File; onRemove: () => 
     };
   }, [file]);
 
+  const gaps = read?.drafts.filter((draft) => !draft.symbol || !draft.value).length ?? 0;
+  const unsure = read?.found?.holdings.filter((holding) => holding.unsure) ?? [];
+  const missedUsd = read?.found?.hasUsd && !read.drafts.some(({ currency }) => currency !== "CAD");
   if (saved) return <SuccessNote>{saved}</SuccessNote>;
   return (
     <section
@@ -80,10 +83,25 @@ export function PictureReview({ file, onRemove }: { file: File; onRemove: () => 
               <ErrorNote>{read.problem}</ErrorNote>
             </div>
           )}
-          {read.hasUsd && (
+          {gaps > 0 && (
             <p className="mb-5 flex items-start gap-2 text-wait">
               <Icon name="alert" className="mt-0.5" />
-              Some of this looks like US dollars. Enter what it is worth in Canadian dollars.
+              We could not read all of {plural(gaps, "row")}. Fill in what is missing below.
+            </p>
+          )}
+          {unsure.length > 0 && (
+            <p className="mb-5 flex items-start gap-2 text-wait">
+              <Icon name="alert" className="mt-0.5" />
+              <span>
+                Hard to read: <strong>{unsure.map(({ symbol }) => symbol).join(", ")}</strong>.
+                Check those numbers twice.
+              </span>
+            </p>
+          )}
+          {missedUsd && (
+            <p className="mb-5 flex items-start gap-2 text-wait">
+              <Icon name="alert" className="mt-0.5" />
+              Some of this looks like US dollars. Check the currency in each row.
             </p>
           )}
           {address && (
@@ -93,7 +111,7 @@ export function PictureReview({ file, onRemove }: { file: File; onRemove: () => 
                 role="region"
                 aria-label="The picture"
                 tabIndex={0}
-                className="mt-2 max-h-72 overflow-auto rounded-sm border border-line bg-canvas"
+                className="mt-2 max-h-72 overflow-auto md:max-h-[32rem] rounded-sm border border-line bg-canvas"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- it never leaves the browser */}
                 <img src={address} alt={`${file.name}, as you added it`} className="mx-auto" />
@@ -103,6 +121,7 @@ export function PictureReview({ file, onRemove }: { file: File; onRemove: () => 
           <HoldingsEditor
             accounts={accounts}
             startWith={read.drafts}
+            usdRate={read.found?.usdRate}
             isPart
             onSaved={(name, count) => setSaved(`${plural(count, "holding")} saved to ${name}.`)}
             close={onRemove}

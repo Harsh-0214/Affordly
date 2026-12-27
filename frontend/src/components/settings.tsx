@@ -249,11 +249,11 @@ export function Settings() {
   if (error) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!me) return <Loading what="your settings" />;
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Settings">
         <p>{me.email ? `Signed in as ${me.email}` : "You are looking around in the demo."}</p>
       </PageHeader>
-      <div className="space-y-6">
+      <div className="gap-6 *:mb-6 *:break-inside-avoid xl:columns-2 min-[120rem]:columns-3">
         <OwnCategories />
         <Appearance />
         <TimeZone me={me} />

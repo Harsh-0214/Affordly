@@ -19,6 +19,7 @@ from affordly.api import (
     house,
     insights,
     investments,
+    learn,
     me,
     payments,
     profile,
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
         affordability,
         ask,
         house,
+        learn,
     ):
         api.include_router(module.router)
     app.include_router(api)

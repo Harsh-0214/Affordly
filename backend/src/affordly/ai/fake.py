@@ -34,6 +34,8 @@ class _FakeMessages:
     async def create(self, *, messages: list[dict[str, Any]], **_: object) -> Message:
         asked = json.loads(messages[0]["content"])
         question = asked["question"].lower()
+        if "earlier" in asked:
+            return self._teach(question)
         prices = [asked["price"]] if "price" in asked else re.findall(r"\$[\d,.]*\d", question)
         results = [
             [{"verdict": "none"}] if block["is_error"] else json.loads(block["content"])
@@ -60,6 +62,17 @@ class _FakeMessages:
                 {"prices": prices, "goal": goal, "needed_by": None},
             )
         return self._say("answer", results[-1][0]["verdict"], self._list(results[-1][0]))
+
+    def _teach(self, question: str) -> Message:
+        """The Learn chat, which has no tools."""
+        if "weather" in question:
+            output = {"kind": "off_topic", "text": "", "lessons": []}
+        elif "can i afford" in question:
+            output = {"kind": "own_money", "text": "", "lessons": []}
+        else:
+            text = "This is a test answer. TFSA room for 2027 is $7,500.\n\nThe rest is $123.45."
+            output = {"kind": "answer", "text": text, "lessons": ["tfsa", "made-up"]}
+        return self._message("end_turn", [{"type": "text", "text": json.dumps(output)}])
 
     @staticmethod
     def _list(facts: dict[str, str]) -> str:

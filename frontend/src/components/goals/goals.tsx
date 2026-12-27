@@ -54,7 +54,7 @@ export function Goals() {
     </div>
   );
   return (
-    <div className="max-w-3xl">
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <PageHeader title="Savings goals">
           <MonthlyCheck list={data} />
@@ -77,7 +77,7 @@ export function Goals() {
           </p>
         </EmptyState>
       )}
-      <ul className="stagger space-y-5">
+      <ul className="stagger grid items-start gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]">
         {data.goals.map((goal) => (
           <GoalItem key={goal.id} goal={goal} />
         ))}

@@ -75,7 +75,7 @@ export function Afford() {
   const hasDetails = balance !== null && profile.data.next_pay_date !== null;
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Can I afford this?">
         <p>Tell us what it is and what it costs. You get a straight answer and the reason.</p>
       </PageHeader>

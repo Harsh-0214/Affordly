@@ -1,6 +1,6 @@
 import type { Schemas } from "../api";
 import { moneyInputValue, parseMoney } from "../format";
-import type { FoundHolding } from "./parse";
+import type { Currency, FoundHolding } from "./parse";
 
 type Holding = Schemas["HoldingRead"];
 
@@ -12,6 +12,8 @@ export type Draft = {
   quantity: string;
   value: string;
   cost: string;
+  /** Empty until the person picks one, when a picture did not make it clear. */
+  currency: Currency | "";
 };
 
 const newKey = () => crypto.randomUUID();
@@ -23,6 +25,7 @@ export const emptyDraft = (): Draft => ({
   quantity: "",
   value: "",
   cost: "",
+  currency: "CAD",
 });
 
 export const draftFromHolding = (holding: Holding): Draft => ({
@@ -32,6 +35,7 @@ export const draftFromHolding = (holding: Holding): Draft => ({
   quantity: holding.quantity === null ? "" : String(holding.quantity),
   value: moneyInputValue(holding.value_cents),
   cost: moneyInputValue(holding.cost_cents),
+  currency: "CAD",
 });
 
 export const draftFromPicture = (found: FoundHolding): Draft => ({
@@ -41,11 +45,19 @@ export const draftFromPicture = (found: FoundHolding): Draft => ({
   quantity: found.quantity === null ? "" : String(found.quantity),
   value: moneyInputValue(found.valueCents),
   cost: moneyInputValue(found.costCents),
+  currency: found.currency ?? "",
 });
+
+/** "1.37" to 1.37, or null if it cannot be what a US dollar costs in Canada. */
+export function parseUsdRate(text: string): number | null {
+  const rate = /^\d(\.\d{1,5})?$/.test(text.trim()) ? Number(text) : 0;
+  return rate >= 0.8 && rate <= 2.5 ? rate : null;
+}
 
 /** What to send, or which row is not clear yet. Rows left empty are ignored. */
 export function readDrafts(
   drafts: Draft[],
+  usdRate = "",
 ): { holdings: Schemas["HoldingInput"][] } | { problem: string } {
   const holdings: Schemas["HoldingInput"][] = [];
   for (const draft of drafts) {
@@ -67,12 +79,17 @@ export function readDrafts(
     if (draft.cost.trim() && cost === null) {
       return { problem: `What you paid for ${symbol} is not clear.` };
     }
+    if (!draft.currency) return { problem: `Pick the currency for ${symbol}.` };
+    const toCad = draft.currency === "CAD" ? 1 : parseUsdRate(usdRate);
+    if (toCad === null) {
+      return { problem: "Enter what one US dollar costs in Canadian dollars, such as 1.37." };
+    }
     holdings.push({
       symbol,
       name: draft.name.trim().slice(0, 60),
       quantity: quantity || null,
-      value_cents: value,
-      cost_cents: cost,
+      value_cents: Math.round(value * toCad),
+      cost_cents: cost === null ? null : Math.round(cost * toCad),
     });
   }
   return { holdings };

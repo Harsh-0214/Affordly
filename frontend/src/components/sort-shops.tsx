@@ -88,7 +88,7 @@ export function SortShops() {
     });
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Sort the rest">
         We sort purchases on our own. These are the shops we did not know. Answer once for each and
         we remember it for every purchase there.

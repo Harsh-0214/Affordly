@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { DropZone } from "../ui/drop-zone";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "../ui/feedback";
+import { LearnLink } from "../learn/learn-link";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { shade, ShareBar } from "../ui/shares";
 import { HoldingsEditor } from "./holdings-editor";
@@ -170,6 +171,7 @@ export function InvestmentsPage() {
         ) : (
           "What you hold, in one place, from any broker."
         )}
+        <LearnLink>What is a TFSA, RRSP or FHSA?</LearnLink>
       </PageHeader>
       <div className="space-y-4">
         {notice && <SuccessNote>{notice}</SuccessNote>}
@@ -200,7 +202,7 @@ export function InvestmentsPage() {
           </div>
         </DropZone>
         {accounts.length > 0 && (
-          <div className="grid items-start gap-4 lg:grid-cols-2">
+          <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]">
             {accounts.map((account) => (
               <AccountPanel key={account.id} account={account} onEdit={() => setEditing(account)} />
             ))}
@@ -216,7 +218,7 @@ export function InvestmentsPage() {
         <Dialog
           wide
           title={editing === "new" ? "Add holdings" : `Holdings in ${editing.name}`}
-          about="In Canadian dollars. Use the symbol CASH for money that is not invested."
+          about="Pick USD for US amounts and we will convert them. Use the symbol CASH for money that is not invested."
           close={() => setEditing(undefined)}
         >
           <HoldingsEditor

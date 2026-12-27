@@ -36,7 +36,7 @@ export default function LandingPage() {
   return (
     <div className="p-2 sm:p-3">
       <div className="on-slab rounded-md bg-slab text-on-slab">
-        <header className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 sm:px-8">
+        <header className="flex items-center justify-between px-4 py-4 sm:px-8">
           <Logo />
           <div className="flex items-center gap-1">
             <ThemeToggle className="flex size-11 items-center justify-center rounded-full transition-colors hover:bg-on-slab/10" />
@@ -48,7 +48,7 @@ export default function LandingPage() {
             </Link>
           </div>
         </header>
-        <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-8 sm:pt-14">
+        <div className="px-4 pt-8 sm:px-8 sm:pt-14">
           <h1 className="display animate-rise text-[clamp(2.75rem,8.4vw,7.5rem)]">
             All your money, month by month.
           </h1>
@@ -74,7 +74,7 @@ export default function LandingPage() {
           </div>
         </div>
       </div>
-      <main id="main" className="mx-auto max-w-7xl px-2 sm:px-5">
+      <main id="main" className="px-2 sm:px-5">
         <section aria-labelledby="what" className="pt-32 sm:pt-44">
           <h2 id="what" className="display max-w-3xl text-4xl sm:text-6xl">
             You bring the files. It does the rest.
@@ -131,7 +131,7 @@ export default function LandingPage() {
           <ExampleAnswers />
         </section>
       </main>
-      <footer className="mx-auto max-w-7xl px-2 pb-8 sm:px-5">
+      <footer className="px-2 pb-8 sm:px-5">
         <p className="max-w-3xl text-sm text-ink-soft">
           We never ask for your bank password. Your file is read once and then discarded, and
           screenshots never leave your device. You can download or delete everything at any time.

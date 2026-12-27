@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { money } from "@/lib/format";
 import { type AccountKind, KIND_LABELS } from "@/lib/accounts";
 import { api, type Schemas } from "@/lib/api";
 import { useAction } from "@/lib/hooks";
@@ -19,9 +20,21 @@ const COLUMNS = [
   { key: "symbol", label: "Symbol", extra: { maxLength: 16, autoCapitalize: "characters" } },
   { key: "name", label: "Name", extra: { maxLength: 60 } },
   { key: "quantity", label: "Shares", extra: { inputMode: "decimal" } },
+  { key: "currency", label: "Currency", extra: {} },
   { key: "value", label: "Worth now ($)", extra: { inputMode: "decimal" } },
   { key: "cost", label: "You paid ($)", extra: { inputMode: "decimal" } },
 ] as const;
+
+const SPANS: Record<(typeof COLUMNS)[number]["key"], string> = {
+  symbol: "col-span-2",
+  name: "col-span-4",
+  quantity: "col-span-3",
+  currency: "col-span-3",
+  value: "col-span-3",
+  cost: "col-span-3",
+};
+const BOX =
+  "min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base sm:px-3";
 
 function DraftRow({
   draft,
@@ -36,31 +49,42 @@ function DraftRow({
 }) {
   const what = draft.symbol || `row ${place + 1}`;
   return (
-    <li className="group grid grid-cols-6 items-end gap-2 border-t border-line py-3 first:border-0 sm:grid-cols-[6rem_1fr_6rem_8rem_8rem_2.75rem]">
+    <li className="group grid grid-cols-6 items-end gap-2 border-t border-line py-3 first:border-0 md:grid-cols-[5.5rem_1fr_6rem_5.5rem_7rem_7rem_2.75rem]">
       {COLUMNS.map(({ key, label, extra }) => (
-        <label
-          key={key}
-          className={`text-sm sm:col-span-1 ${key === "symbol" ? "col-span-2" : key === "name" ? "col-span-4" : "col-span-2"}`}
-        >
-          <span className="mb-1 block text-ink-soft sm:sr-only sm:group-first:not-sr-only sm:group-first:mb-1">
+        <label key={key} className={`text-sm md:col-span-1 ${SPANS[key]}`}>
+          <span className="mb-1 block text-ink-soft md:sr-only md:group-first:not-sr-only md:group-first:mb-1">
             {label}
           </span>
-          <input
-            {...extra}
-            value={draft[key]}
-            autoComplete="off"
-            onChange={(event) => onChange({ ...draft, [key]: event.target.value })}
-            className={`min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base sm:px-3 ${
-              key === "symbol" ? "font-bold uppercase" : key === "name" ? "" : "figure text-right"
-            }`}
-          />
+          {key === "currency" ? (
+            <select
+              value={draft.currency}
+              onChange={(event) =>
+                onChange({ ...draft, currency: event.target.value as Draft["currency"] })
+              }
+              className={BOX}
+            >
+              {!draft.currency && <option value="">Pick</option>}
+              <option>CAD</option>
+              <option>USD</option>
+            </select>
+          ) : (
+            <input
+              {...extra}
+              value={draft[key]}
+              autoComplete="off"
+              onChange={(event) => onChange({ ...draft, [key]: event.target.value })}
+              className={`${BOX} ${
+                key === "symbol" ? "font-bold uppercase" : key === "name" ? "" : "figure text-right"
+              }`}
+            />
+          )}
         </label>
       ))}
       <button
         type="button"
         aria-label={`Remove ${what}`}
         onClick={onRemove}
-        className="col-span-6 flex min-h-11 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink sm:col-span-1"
+        className="col-span-6 flex min-h-11 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink md:col-span-1"
       >
         <Icon name="cross" />
       </button>
@@ -73,6 +97,7 @@ export function HoldingsEditor({
   accounts,
   account,
   startWith,
+  usdRate,
   isPart = false,
   onSaved,
   close,
@@ -81,6 +106,8 @@ export function HoldingsEditor({
   /** Set when changing an account that is already here. */
   account?: Account;
   startWith: Draft[];
+  /** Canadian dollars for one US dollar, if the picture gave it away. */
+  usdRate?: number | null;
   /** A picture may show only some of the holdings. */
   isPart?: boolean;
   onSaved: (accountName: string, count: number) => void;
@@ -88,6 +115,7 @@ export function HoldingsEditor({
 }) {
   const { run, busy, error } = useAction();
   const [drafts, setDrafts] = useState(startWith.length > 0 ? startWith : [emptyDraft()]);
+  const [rate, setRate] = useState(usdRate ? String(usdRate) : "");
   const [target, setTarget] = useState(account?.id ?? accounts[0]?.id ?? NEW);
   const [name, setName] = useState("TFSA");
   const [kind, setKind] = useState<AccountKind>("tfsa");
@@ -99,10 +127,16 @@ export function HoldingsEditor({
   const others = isPart
     ? (chosen?.holdings.filter(({ symbol }) => !symbols.includes(symbol)) ?? [])
     : [];
+  const hasUsd = drafts.some(({ currency }) => currency === "USD");
+  const soFar = readDrafts(drafts, rate);
+  const total =
+    "holdings" in soFar
+      ? soFar.holdings.reduce((sum, { value_cents: cents }) => sum + cents, 0)
+      : 0;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const read = readDrafts(drafts);
+    const read = readDrafts(drafts, rate);
     if ("problem" in read) return setProblem(read.problem);
     if (read.holdings.length === 0 && !account) {
       return setProblem("Add at least one holding first.");
@@ -196,6 +230,28 @@ export function HoldingsEditor({
           checked={keepOthers}
           onChange={(event) => setKeepOthers(event.target.checked)}
         />
+      )}
+      {hasUsd && (
+        <div className="max-w-md">
+          <TextField
+            label="One US dollar in Canadian dollars"
+            hint={
+              usdRate
+                ? "Worked out from the percentages in your picture. Change it if it looks off."
+                : "Such as 1.37. Your broker or a quick search will show today's rate."
+            }
+            value={rate}
+            inputMode="decimal"
+            autoComplete="off"
+            onChange={(event) => setRate(event.target.value)}
+          />
+        </div>
+      )}
+      {hasUsd && total > 0 && (
+        <p>
+          That adds up to <strong className="figure">{money(total)}</strong> in Canadian dollars. We
+          save the US ones in Canadian dollars, so your totals make sense.
+        </p>
       )}
       {(problem ?? error) && <ErrorNote>{problem ?? error}</ErrorNote>}
       <div className="flex flex-wrap gap-3">

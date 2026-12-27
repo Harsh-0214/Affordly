@@ -755,6 +755,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Lessons */
+        get: operations["read_lessons_api_learn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learn/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chat */
+        post: operations["chat_api_learn_chat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1014,6 +1048,32 @@ export interface components {
             updated: number;
         };
         Cents: number;
+        /** ChatQuestion */
+        ChatQuestion: {
+            /** Question */
+            question: string;
+            /**
+             * Earlier
+             * @default []
+             */
+            earlier: components["schemas"]["SaidEarlier"][];
+        };
+        /** ChatReply */
+        ChatReply: {
+            status: components["schemas"]["ChatStatus"];
+            /** Text */
+            text: string;
+            /** Lessons */
+            lessons: components["schemas"]["LessonLink"][];
+            /** Unchecked */
+            unchecked: string[];
+            why_built_in: components["schemas"]["WhyBuiltIn"] | null;
+        };
+        /**
+         * ChatStatus
+         * @enum {string}
+         */
+        ChatStatus: "answered" | "own_money" | "off_topic" | "no_match";
         /** CheckRequest */
         CheckRequest: {
             content: components["schemas"]["StatementText"];
@@ -1447,6 +1507,13 @@ export interface components {
             /** Accounts */
             accounts: components["schemas"]["InvestmentAccount"][];
         };
+        /** KeyNumberRead */
+        KeyNumberRead: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
         /**
          * LeakKind
          * @enum {string}
@@ -1464,6 +1531,50 @@ export interface components {
             /** Each Cents */
             each_cents: number;
             kind: components["schemas"]["LeakKind"];
+        };
+        /** LearnRead */
+        LearnRead: {
+            /**
+             * Last Verified
+             * Format: date
+             */
+            last_verified: string;
+            /** How Verified */
+            how_verified: string;
+            /** Lessons */
+            lessons: components["schemas"]["LessonRead"][];
+            /** Tips */
+            tips: components["schemas"]["QuickTipRead"][];
+        };
+        /** LessonLink */
+        LessonLink: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+        };
+        /** LessonRead */
+        LessonRead: {
+            /** Id */
+            id: string;
+            /** Group */
+            group: string;
+            /** Title */
+            title: string;
+            /** Hook */
+            hook: string;
+            /** Summary */
+            summary: string;
+            /** Numbers */
+            numbers: components["schemas"]["KeyNumberRead"][];
+            /** Questions */
+            questions: components["schemas"]["QuestionRead"][];
+            /** Moves */
+            moves: components["schemas"]["MoveRead"][];
+            /** Traps */
+            traps: string[];
+            /** Sources */
+            sources: components["schemas"]["SourceRead"][];
         };
         /**
          * LeverKind
@@ -1569,6 +1680,13 @@ export interface components {
             amortization_years: number;
             /** Payment Cents */
             payment_cents: number;
+        };
+        /** MoveRead */
+        MoveRead: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
         };
         /** NeedRead */
         NeedRead: {
@@ -1764,6 +1882,20 @@ export interface components {
             item: components["schemas"]["ShortName"];
             price_cents?: components["schemas"]["PositiveCents"] | null;
         };
+        /** QuestionRead */
+        QuestionRead: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** QuickTipRead */
+        QuickTipRead: {
+            /** Text */
+            text: string;
+            /** Lesson */
+            lesson: string;
+        };
         /**
          * Reason
          * @enum {string}
@@ -1882,6 +2014,13 @@ export interface components {
              */
             next_payday: string;
         };
+        /** SaidEarlier */
+        SaidEarlier: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
         /** SectionRead */
         SectionRead: {
             /** Name */
@@ -1920,6 +2059,13 @@ export interface components {
             buy_date: string;
             /** Effects */
             effects: components["schemas"]["GoalEffectRead"][];
+        };
+        /** SourceRead */
+        SourceRead: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
         };
         /**
          * StatementBalance
@@ -3850,6 +3996,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulesRead"];
+                };
+            };
+        };
+    };
+    read_lessons_api_learn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnRead"];
+                };
+            };
+        };
+    };
+    chat_api_learn_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatQuestion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatReply"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

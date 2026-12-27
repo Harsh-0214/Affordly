@@ -1,6 +1,6 @@
 export function WhereToFind() {
   return (
-    <div className="mt-6 max-w-2xl space-y-5">
+    <div className="mt-6 space-y-5">
       <details className="rounded-md bg-surface p-5 sm:px-7">
         <summary className="font-bold">Where do I get these files?</summary>
         <ol className="mt-3 list-decimal space-y-1 pl-5">

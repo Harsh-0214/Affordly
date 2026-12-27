@@ -45,7 +45,8 @@ _FIXED = {
     ),
     "off_topic": Reply(
         ReplyStatus.OFF_TOPIC,
-        "I can only answer questions about your own spending, bills, savings and goals.",
+        "I can only answer questions about your own spending, bills, savings and goals."
+        " For how accounts, taxes or mortgages work, ask in Learn.",
         None,
         [],
     ),

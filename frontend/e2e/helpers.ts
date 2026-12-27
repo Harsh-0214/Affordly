@@ -9,6 +9,15 @@ export async function startDemo(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You spent");
 }
 
+export async function turnOnAi(page: Page) {
+  await page.goto("/settings");
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH",
+  );
+  await page.getByLabel("Use the AI helper").check();
+  await saved;
+}
+
 export async function signUp(page: Page) {
   await page.goto("/signup");
   await page.getByLabel("Email").fill(`e2e-${crypto.randomUUID()}@example.com`);

@@ -11,6 +11,7 @@ import { LoadFailed, Loading } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { ProgressBar } from "../ui/progress";
 import { HouseForm } from "./house-form";
+import { LearnLink } from "../learn/learn-link";
 import { HouseRules } from "./house-rules";
 
 type Plan = Schemas["HousePlanFields"];
@@ -200,12 +201,13 @@ export function House() {
 
   if (!plan || !result || editing) {
     return (
-      <div className="max-w-3xl">
+      <div>
         <PageHeader title={editing ? "Change your house plan" : "How far away is a home?"}>
           <p>
             See the cash you need, what your income supports, and what would close the gap. Built on
             Canadian rules.
           </p>
+          <LearnLink lesson="first-home">New to this? Read the first home lesson</LearnLink>
         </PageHeader>
         <Panel title="Your numbers">
           <HouseForm plan={plan} close={editing ? () => setEditing(false) : undefined} />
@@ -218,7 +220,7 @@ export function House() {
     <>
       <div className="mb-8 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="animate-rise">
-          <h1 className="max-w-2xl text-4xl sm:text-5xl">{headline(plan, result)}</h1>
+          <h1 className="text-4xl sm:text-5xl">{headline(plan, result)}</h1>
           <Limits result={result} />
         </div>
         <Button look="secondary" onClick={() => setEditing(true)}>
@@ -236,6 +238,7 @@ export function House() {
         <Assumptions plan={plan} result={result} />
       </div>
       <HouseRules />
+      <LearnLink lesson="mortgages">How mortgages work, in plain words</LearnLink>
       <Disclaimer />
     </>
   );

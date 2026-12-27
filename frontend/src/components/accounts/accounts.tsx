@@ -113,7 +113,7 @@ function Part({ label, cents, dot }: { label: string; cents: number; dot: string
 function Split({ list }: { list: AccountList }) {
   if (list.owned_cents === 0) return null;
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6">
       <div
         aria-hidden
         className="flex h-3.5 w-full animate-grow gap-1 overflow-hidden rounded-full"

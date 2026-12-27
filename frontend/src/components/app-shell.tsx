@@ -45,6 +45,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
       { href: "/worth-it", label: "Worth it or waste?", icon: "scale" },
       { href: "/afford", label: "Can I afford this?", icon: "afford" },
       { href: "/ask", label: "Ask Affordly", icon: "ask" },
+      { href: "/learn", label: "Learn", icon: "learn" },
     ],
   },
 ];
@@ -102,6 +103,8 @@ function AddButtons({ onEntry, onLeave }: { onEntry: () => void; onLeave?: () =>
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  // A lesson belongs to Learn, so its link stays lit.
+  const section = `/${pathname.split("/")[1]}`;
   const forget = useForget();
   const [menuOpen, setMenuOpen] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -121,7 +124,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.push("/");
   }
 
-  const current = (href: string) => (pathname === href ? "page" : undefined);
+  const current = (href: string) =>
+    pathname === href ? "page" : section === href ? "true" : undefined;
   const row = ({ href, label, icon }: NavLink, close?: () => void) => (
     <li key={href}>
       <Link
@@ -129,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={close}
         aria-current={current(href)}
         className={`${ROW} transition-colors ${
-          pathname === href
+          section === href
             ? `font-semibold text-on-action ${close ? "bg-action" : ""}`
             : "text-ink-soft hover:text-ink"
         }`}
@@ -142,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const tabItem = ({ href, label, short, icon }: NavLink) => (
     <li key={href}>
       <Link href={keepPeriod(href)} aria-current={current(href)} className={TAB}>
-        <Tab icon={icon} active={pathname === href}>
+        <Tab icon={icon} active={section === href}>
           {short ?? label}
         </Tab>
       </Link>
@@ -161,20 +165,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const themeToggle = (
     <ThemeToggle showLabel className={`${ROW} text-ink-soft transition-colors hover:text-ink`} />
   );
-  const top = highlightTop(pathname);
+  const top = highlightTop(section);
   const tabPlace = TAB_LINKS.findIndex(({ href }) => href === pathname);
   const isUnderMore = MORE_LINKS.some(({ href }) => href === pathname);
   // Add sits in the middle, so everything after it moves over by one.
   const tab = isUnderMore
     ? 4
     : tabPlace < 0
-      ? pathname === "/import"
+      ? section === "/import"
         ? 2
         : -1
       : tabPlace + Number(tabPlace > 1);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_minmax(0,1fr)]">
       <div className="hidden lg:block">
         <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto px-4 py-4">
           <Link href="/overview" className="self-start px-2">
@@ -201,7 +205,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div>
-            <ul className={pathname === SETTINGS.href ? "rounded-full bg-action" : ""}>
+            <ul className={section === SETTINGS.href ? "rounded-full bg-action" : ""}>
               {row(SETTINGS)}
             </ul>
             {themeToggle}
@@ -212,7 +216,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 pb-32 lg:pb-0">
         {me?.is_demo && (
-          <p className="mx-auto max-w-7xl px-5 pt-4 text-sm text-ink-soft sm:px-9 lg:pl-5">
+          <p className="px-5 pt-4 text-sm text-ink-soft sm:px-9 lg:pl-5">
             <strong className="text-ink">Demo.</strong> Everything here is made up and disappears
             after a day.{" "}
             <Link href="/signup" className="font-semibold text-accent underline underline-offset-4">
@@ -220,7 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
           </p>
         )}
-        <main id="main" className="mx-auto max-w-7xl px-4 py-5 sm:px-8 lg:pl-4">
+        <main id="main" className="px-4 py-5 sm:px-8 lg:pl-4">
           {me ? (
             <div key={pathname}>{children}</div>
           ) : error && !signedOut ? (

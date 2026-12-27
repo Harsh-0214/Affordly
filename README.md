@@ -18,6 +18,10 @@ Affordly is the money spreadsheet that fills itself in. Drop in your card, chequ
 |---|---|---|
 | ![Worth it or waste: what is easy to cut, with a tip for each](docs/screenshots/worth-it-desktop.png) | ![Accounts: what you have, what you owe and scheduled payments](docs/screenshots/accounts-desktop.png) | ![The overview in dark mode](docs/screenshots/overview-dark-desktop.png) |
 
+**Learn**: short lessons, quick tips and a chat
+
+![Learn: a quick tip, lessons by topic and a chat for money questions](docs/screenshots/learn-desktop.png)
+
 > Affordly gives general information, not financial advice.
 
 ## What it does
@@ -34,12 +38,15 @@ Affordly is the money spreadsheet that fills itself in. Drop in your card, chequ
 10. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
 11. **Goals** with progress, the monthly amount needed, and a projected date.
 12. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
+13. **Learn** has short lessons on Canadian accounts, mortgages, taxes, credit and debt, quick tips that follow the time of year, and a chat for any money question.
 
 It has light and dark themes, and follows your device until you pick one.
 
-An optional AI helper can answer questions in **Ask Affordly**, reword an explanation, or suggest categories for unknown shops. Everything works without it.
+An optional AI helper can answer questions in **Ask Affordly** and in the **Learn** chat, reword an explanation, or suggest categories for unknown shops. Everything works without it.
 
 **Ask Affordly** takes questions such as "Can I buy $249 AirPods and still make my trip in June?" Claude picks which of the app's calculations to run and explains the result. The app checks every figure before showing it. [docs/AGENT.md](docs/AGENT.md) explains how.
+
+The **Learn** chat takes general money questions, such as "How does an FHSA work?" Claude answers from the app's own lessons first, and any figure that is not in them is marked for the person to check. With the AI off, the closest lesson answers instead.
 
 ## Run it
 
@@ -131,6 +138,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 - Screenshots are read on the device and never uploaded. Which account a file went to is remembered in that browser, and cleared on log out.
 - Logs hold the method, path, status and time. No transactions, search text or tokens.
 - Session tokens are stored as digests, so a leaked database holds no usable sessions.
+- The **Learn** chat sends what the person typed in that chat, and nothing from their accounts.
 - The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort, which are also sent after an import. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
 - Settings has a full export (JSON), a transactions export (CSV, safe from formula injection) and account deletion, which removes every row at once.
 
@@ -159,7 +167,9 @@ At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), se
 - A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. Savings are shown as they are, with no interest or TFSA room worked out.
 - A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
 - **PDF import tests use made-up statements** laid out like those of the big Canadian banks. When a statement prints running balances, or a card prints its previous and new balance, the app checks the rows against them. Otherwise, compare the totals yourself.
-- **Portfolio screenshots were tested with made-up pictures**, not real ones from Wealthsimple or other brokers. Everything read can be corrected before it is saved. US dollar amounts are pointed out but not converted.
+- **Portfolio screenshots were tested with made-up pictures and one real Wealthsimple table.** Other brokers may read less well. Rows with gaps are kept for the person to fill in, and numbers that read differently a second time are pointed out.
+- **US holdings are saved in Canadian dollars** at the exchange rate on the day they are added. Prices and rates do not update by themselves.
+- **The lessons were checked against search excerpts of official pages** in December 2026, not the full pages. They need a yearly update: the facts are in `backend/src/affordly/domain/lessons.json`.
 - Holdings hold the value from the day you added them. There are no live prices.
 - A warning about a missing statement is a guess from three quiet weeks or more in a busy account.
 - A payment that bounced is counted as money moved. If the first try was filed as spending, that spending stays counted.

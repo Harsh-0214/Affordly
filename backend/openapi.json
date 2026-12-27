@@ -2370,6 +2370,78 @@
           }
         ]
       }
+    },
+    "/api/learn": {
+      "get": {
+        "tags": [
+          "learn"
+        ],
+        "summary": "Read Lessons",
+        "operationId": "read_lessons_api_learn_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearnRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/learn/chat": {
+      "post": {
+        "tags": [
+          "learn"
+        ],
+        "summary": "Chat",
+        "operationId": "chat_api_learn_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3125,6 +3197,85 @@
         "type": "integer",
         "maximum": 10000000000.0,
         "minimum": 0.0
+      },
+      "ChatQuestion": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f]*$",
+            "title": "Question"
+          },
+          "earlier": {
+            "items": {
+              "$ref": "#/components/schemas/SaidEarlier"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "title": "Earlier",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "ChatQuestion"
+      },
+      "ChatReply": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ChatStatus"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonLink"
+            },
+            "type": "array",
+            "title": "Lessons"
+          },
+          "unchecked": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unchecked"
+          },
+          "why_built_in": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WhyBuiltIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "text",
+          "lessons",
+          "unchecked",
+          "why_built_in"
+        ],
+        "title": "ChatReply"
+      },
+      "ChatStatus": {
+        "type": "string",
+        "enum": [
+          "answered",
+          "own_money",
+          "off_topic",
+          "no_match"
+        ],
+        "title": "ChatStatus"
       },
       "CheckRequest": {
         "properties": {
@@ -4366,6 +4517,24 @@
         ],
         "title": "Investments"
       },
+      "KeyNumberRead": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "KeyNumberRead"
+      },
       "LeakKind": {
         "type": "string",
         "enum": [
@@ -4416,6 +4585,132 @@
           "kind"
         ],
         "title": "LeakRead"
+      },
+      "LearnRead": {
+        "properties": {
+          "last_verified": {
+            "type": "string",
+            "format": "date",
+            "title": "Last Verified"
+          },
+          "how_verified": {
+            "type": "string",
+            "title": "How Verified"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/LessonRead"
+            },
+            "type": "array",
+            "title": "Lessons"
+          },
+          "tips": {
+            "items": {
+              "$ref": "#/components/schemas/QuickTipRead"
+            },
+            "type": "array",
+            "title": "Tips"
+          }
+        },
+        "type": "object",
+        "required": [
+          "last_verified",
+          "how_verified",
+          "lessons",
+          "tips"
+        ],
+        "title": "LearnRead"
+      },
+      "LessonLink": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "LessonLink"
+      },
+      "LessonRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "hook": {
+            "type": "string",
+            "title": "Hook"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "numbers": {
+            "items": {
+              "$ref": "#/components/schemas/KeyNumberRead"
+            },
+            "type": "array",
+            "title": "Numbers"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionRead"
+            },
+            "type": "array",
+            "title": "Questions"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveRead"
+            },
+            "type": "array",
+            "title": "Moves"
+          },
+          "traps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Traps"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRead"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "group",
+          "title",
+          "hook",
+          "summary",
+          "numbers",
+          "questions",
+          "moves",
+          "traps",
+          "sources"
+        ],
+        "title": "LessonRead"
       },
       "LeverKind": {
         "type": "string",
@@ -4759,6 +5054,24 @@
           "payment_cents"
         ],
         "title": "MortgageRead"
+      },
+      "MoveRead": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "MoveRead"
       },
       "NeedRead": {
         "properties": {
@@ -5419,6 +5732,42 @@
         ],
         "title": "Question"
       },
+      "QuestionRead": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "QuestionRead"
+      },
+      "QuickTipRead": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "lesson": {
+            "type": "string",
+            "title": "Lesson"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "lesson"
+        ],
+        "title": "QuickTipRead"
+      },
       "Reason": {
         "type": "string",
         "enum": [
@@ -5717,6 +6066,28 @@
         "title": "SafeToSpend",
         "description": "What is left after bills, usual spending until payday, card debt and the cushion."
       },
+      "SaidEarlier": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "pattern": "^[^\\x00-\\x09\\x0b-\\x1f]*$",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 2000,
+            "pattern": "^[^\\x00-\\x09\\x0b-\\x1f]*$",
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "SaidEarlier"
+      },
       "SectionRead": {
         "properties": {
           "name": {
@@ -5841,6 +6212,24 @@
           "effects"
         ],
         "title": "SoonerRead"
+      },
+      "SourceRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "SourceRead"
       },
       "StatementBalance": {
         "properties": {

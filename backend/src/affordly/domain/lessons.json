@@ -1,0 +1,1249 @@
+{
+  "last_verified": "2026-12-27",
+  "how_verified": "Checked against search excerpts of the pages listed with each lesson. The full pages were not opened, so read them yourself before you make a big decision.",
+  "lessons": [
+    {
+      "id": "next-dollar",
+      "group": "start",
+      "title": "Where your next dollar goes",
+      "hook": "Five accounts, one paycheque, zero idea? Start here.",
+      "summary": "There is no perfect order for everyone, but this one is a solid rule of thumb: grab free money, kill expensive debt, build a cushion, then use the accounts that save you tax.",
+      "words": [
+        "order",
+        "first",
+        "priority",
+        "choose",
+        "which account",
+        "start",
+        "begin",
+        "next dollar",
+        "extra money",
+        "tfsa or rrsp",
+        "rrsp or tfsa"
+      ],
+      "numbers": [],
+      "questions": [
+        {
+          "question": "What should I do with extra money first?",
+          "answer": "If your employer matches what you put in a group plan, take the full match first: nothing else pays you that fast. Next, pay off credit cards and other expensive debt. Then build a cushion of 3 to 6 months of living costs. After that, the tax-saving accounts are your playground."
+        },
+        {
+          "question": "Should I pick a TFSA or an RRSP?",
+          "answer": "It comes down to your tax rate now against your tax rate later. An RRSP shines when you earn more today than you expect to in retirement, because you skip tax at a high rate and pay it at a lower one. A TFSA shines when your income is low now, or when you may need the money before you retire. Plenty of people use both."
+        },
+        {
+          "question": "Where does the FHSA fit in?",
+          "answer": "If you might buy a first home, it often jumps the queue. You get a deduction going in, like an RRSP, and tax-free money coming out for a home, like a TFSA."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Pay yourself on payday",
+          "text": "Set a transfer for the day your pay lands. Money you never see in chequing is very hard to spend on takeout."
+        },
+        {
+          "title": "Let the account match the goal",
+          "text": "Need it within a few years? Keep it somewhere safe and boring. Decades away? It has time to ride out the bumps."
+        }
+      ],
+      "traps": [
+        "Investing while a credit card balance grows. Very few investments beat credit card interest.",
+        "Leaving a workplace match unclaimed. That is part of your pay, wearing a disguise."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: setting up an emergency fund",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/savings-investments/setting-up-emergency-funds.html"
+        },
+        {
+          "name": "CRA: saving for the future",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/educational-programs/saving-future.html"
+        }
+      ]
+    },
+    {
+      "id": "tfsa",
+      "group": "accounts",
+      "title": "TFSA",
+      "hook": "Grows tax-free, comes out tax-free, asks no questions.",
+      "summary": "You put in money you already paid tax on. Whatever it earns is yours to keep, and you can take it out any time for any reason without paying tax.",
+      "words": [
+        "tfsa",
+        "tax-free savings account",
+        "tax free savings"
+      ],
+      "numbers": [
+        {
+          "label": "New room for 2027",
+          "value": "$7,500"
+        },
+        {
+          "label": "New room for 2026",
+          "value": "$7,000"
+        },
+        {
+          "label": "Total room by 2027 if you turned 18 by 2009 and never put money in",
+          "value": "$116,500"
+        },
+        {
+          "label": "Tax on going over",
+          "value": "1% a month"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How much can I put in my TFSA?",
+          "answer": "You get $7,000 of new room for 2026 and $7,500 for 2027, and room you don't use carries forward. Someone who has been a resident and at least 18 since 2009, and has never put money in, has $116,500 in total from January 2027. The CRA's website shows your own number, but it can lag behind what you have put in this year."
+        },
+        {
+          "question": "What happens when I take money out?",
+          "answer": "Nothing dramatic: no tax. The room comes back on January 1 of the next year, not right away."
+        },
+        {
+          "question": "Who can open a TFSA?",
+          "answer": "Any resident of Canada who is 18 or older with a valid SIN. In provinces where you must be 19 to sign a contract, you open it at 19, and the room from the year you turned 18 is still yours."
+        },
+        {
+          "question": "Can I hold stocks and ETFs in a TFSA?",
+          "answer": "Yes. The name is misleading: it can hold cash, GICs, mutual funds, bonds, and stocks and ETFs on major exchanges, not only savings."
+        },
+        {
+          "question": "Does a TFSA affect my government benefits?",
+          "answer": "No. What you earn or take out does not reduce federal benefits based on income, such as Old Age Security, the Guaranteed Income Supplement or the Canada child benefit."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Take out in December, not January",
+          "text": "Room from a withdrawal comes back every January 1. Take money out in late December and you wait days for that room. Take it out in January and you wait almost a year."
+        },
+        {
+          "title": "Top up your partner's",
+          "text": "You can give a spouse or common-law partner money for their own TFSA, and what it earns is not taxed back to you. That is two tax-free accounts for one household."
+        },
+        {
+          "title": "Give your fastest growers a home here",
+          "text": "Growth in here is never taxed, so the more something grows, the more the account saves you. Remember that losses are not made up either: lost money does not give the room back."
+        }
+      ],
+      "traps": [
+        "Putting money back in the same year you took it out, with no spare room. Going over costs 1% a month until you fix it.",
+        "Moving a TFSA to another bank by taking the cash out. Ask for a direct transfer, which does not use any room.",
+        "Holding US stocks for their dividends. The US usually keeps 15% of them inside a TFSA, and you can't claim it back."
+      ],
+      "sources": [
+        {
+          "name": "CRA: TFSA contribution room",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account/contributing/calculate-room.html"
+        },
+        {
+          "name": "CRA: withdrawing from a TFSA",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account/withdraw.html"
+        },
+        {
+          "name": "CRA: opening a TFSA",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/tax-free-savings-account/opening.html"
+        },
+        {
+          "name": "MoneySense: the 2027 limit",
+          "url": "https://www.moneysense.ca/save/tfsa-contribution-limit-2027/"
+        },
+        {
+          "name": "MoneySense: US stocks in registered accounts",
+          "url": "https://www.moneysense.ca/save/retirement/should-you-treat-u-s-stocks-differently/"
+        }
+      ]
+    },
+    {
+      "id": "fhsa",
+      "group": "accounts",
+      "title": "FHSA",
+      "hook": "An RRSP and a TFSA had a baby, and it wants a house.",
+      "summary": "The First Home Savings Account gives you a tax deduction when you put money in, and tax-free money when you take it out for your first home.",
+      "words": [
+        "fhsa",
+        "first home savings account",
+        "first home savings"
+      ],
+      "numbers": [
+        {
+          "label": "Room each year",
+          "value": "$8,000"
+        },
+        {
+          "label": "Lifetime limit",
+          "value": "$40,000"
+        },
+        {
+          "label": "Most unused room you can carry forward",
+          "value": "$8,000"
+        },
+        {
+          "label": "Longest it stays open",
+          "value": "15 years"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How does an FHSA work?",
+          "answer": "You can put in $8,000 a year, up to $40,000 in your lifetime. What you put in comes off your taxable income, and what you take out for a qualifying first home, growth included, is tax-free."
+        },
+        {
+          "question": "Who can open an FHSA?",
+          "answer": "Residents of Canada from 18 (19 in some provinces) to 71 who are first-time buyers. Broadly, that means you have not lived in a home you owned this year or in the previous four calendar years. A home your spouse or common-law partner owns can count too, so check the CRA's test."
+        },
+        {
+          "question": "What if I never buy a home?",
+          "answer": "No harm done. Move it straight into your RRSP or RRIF with no tax, and it does not use up any RRSP room. If you take it out as cash instead, it is taxed as income."
+        },
+        {
+          "question": "When does an FHSA have to close?",
+          "answer": "By the end of the year of whichever comes first: 15 years since you opened your first one, you turn 71, or the year after your first withdrawal for a home."
+        },
+        {
+          "question": "Can I use the FHSA and the Home Buyers' Plan together?",
+          "answer": "Yes, for the same home, as long as you meet the rules of each. That is up to $40,000 of contributions plus growth from the FHSA, and up to $60,000 from your RRSP."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Open one before you need it",
+          "text": "Room only starts building once an account exists. Open it by December 31, even with a few dollars, and next year you can put in up to $16,000."
+        },
+        {
+          "title": "Stack it with your RRSP",
+          "text": "FHSA plus Home Buyers' Plan can mean $100,000 of contributions a person towards a first home, or $200,000 for a couple who both qualify."
+        },
+        {
+          "title": "Save the deduction for a bigger year",
+          "text": "You can put money in now and claim the deduction in a later year, when a raise makes it worth more."
+        },
+        {
+          "title": "Use it as extra RRSP room",
+          "text": "No house in the end? The transfer to your RRSP uses no RRSP room, so you come out ahead anyway."
+        }
+      ],
+      "traps": [
+        "Assuming the first 60 days count for last year. That is an RRSP rule. An FHSA deduction is for the calendar year you put money in.",
+        "Going over your room. It costs 1% a month, just like a TFSA."
+      ],
+      "sources": [
+        {
+          "name": "CRA: First Home Savings Account",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/first-home-savings-account.html"
+        },
+        {
+          "name": "CRA: taking money out of an FHSA",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/first-home-savings-account/withdrawals-transfers-out-your-fhsas.html"
+        },
+        {
+          "name": "CRA: FHSA deductions",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/first-home-savings-account/tax-deductions-fhsa-contributions.html"
+        }
+      ]
+    },
+    {
+      "id": "rrsp",
+      "group": "accounts",
+      "title": "RRSP",
+      "hook": "A deal with future you: less tax now, some tax later.",
+      "summary": "Money you put in comes off your taxable income today. It grows untaxed, and you pay tax when you take it out, ideally in retirement when your income is lower.",
+      "words": [
+        "rrsp",
+        "registered retirement",
+        "retirement",
+        "rrif",
+        "retire",
+        "spousal"
+      ],
+      "numbers": [
+        {
+          "label": "New room each year",
+          "value": "18% of last year's earned income"
+        },
+        {
+          "label": "Most new room for 2026",
+          "value": "$33,810"
+        },
+        {
+          "label": "Most new room for 2027",
+          "value": "$35,390"
+        },
+        {
+          "label": "Deadline for the 2026 tax year",
+          "value": "March 1, 2027"
+        },
+        {
+          "label": "Home Buyers' Plan limit",
+          "value": "$60,000"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How much RRSP room do I have?",
+          "answer": "Each year adds 18% of the income you earned the year before, up to $33,810 for 2026 and $35,390 for 2027, less any workplace pension adjustment. Unused room carries forward for good. Your own number is on your latest notice of assessment."
+        },
+        {
+          "question": "Is an RRSP refund free money?",
+          "answer": "Sadly, no. It is tax you skipped now and will pay later. The win is the gap between your tax rate today and your rate when you take it out, plus years of growth in between."
+        },
+        {
+          "question": "What if I take money out of my RRSP early?",
+          "answer": "It counts as income, and your bank holds some back for tax: 10% up to $5,000, 20% up to $15,000 and 30% above that, with different rates in Quebec. You may owe more at tax time, and you do not get the room back."
+        },
+        {
+          "question": "What is the Home Buyers' Plan?",
+          "answer": "It lets you borrow up to $60,000 from your own RRSP for a first home, with no tax. You pay it back over 15 years. If your first withdrawal is between January 1, 2026 and December 31, 2028, payments start in the fifth year after it: take it out in 2026 and you start in 2031. Miss a payment, and that part is added to your income."
+        },
+        {
+          "question": "What happens to my RRSP at 71?",
+          "answer": "By December 31 of the year you turn 71 you turn it into a RRIF, buy an annuity, or take the cash. The first two bring no tax right away. Cash is taxed all at once, which hurts."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Send the refund to your TFSA",
+          "text": "The refund is what makes an RRSP worth it. Spend it and the magic leaks out. Put it in a TFSA or back in the RRSP."
+        },
+        {
+          "title": "Claim it later",
+          "text": "Put money in now, and save the deduction for a year when you earn more and it saves you more."
+        },
+        {
+          "title": "Split retirement with a spousal RRSP",
+          "text": "The higher earner puts money in the other's plan and takes the deduction. Later, two smaller incomes can mean less tax than one big one."
+        },
+        {
+          "title": "Keep US dividend payers here",
+          "text": "Under the tax treaty, US stocks you hold directly in an RRSP usually lose nothing to the 15% US dividend tax."
+        }
+      ],
+      "traps": [
+        "Taking from a spousal RRSP too soon. Contributions from this year or the two before can be taxed back to the person who made them.",
+        "Putting money in and pulling it out for a home within 90 days. You may not get to deduct it.",
+        "Going more than $2,000 over your limit. That costs 1% a month."
+      ],
+      "sources": [
+        {
+          "name": "CRA: plan limits",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/registered-plans-administrators/whats-new.html"
+        },
+        {
+          "name": "CRA: tax on RRSP withdrawals",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/making-withdrawals/tax-rates-on-withdrawals.html"
+        },
+        {
+          "name": "CRA: repaying the Home Buyers' Plan",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/what-home-buyers-plan/repay-funds-withdrawn-rrsp-s-under-home-buyers-plan.html"
+        },
+        {
+          "name": "CRA: spousal RRSP withdrawals",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/making-withdrawals/withdrawing-spousal-common-law-partner-rrsps.html"
+        },
+        {
+          "name": "CRA: your RRSP at 71",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/rrsp-options-when-you-turn-71/options-your-rrsps.html"
+        }
+      ]
+    },
+    {
+      "id": "resp",
+      "group": "accounts",
+      "title": "RESP",
+      "hook": "The government chips in 20%. Even grandparents aren't that generous.",
+      "summary": "A Registered Education Savings Plan is for a child's schooling after high school. The government adds grants to what you put in, and it all grows untaxed until it is used.",
+      "words": [
+        "resp",
+        "education savings",
+        "cesg",
+        "kid",
+        "child",
+        "children",
+        "school",
+        "university",
+        "college",
+        "tuition",
+        "baby"
+      ],
+      "numbers": [
+        {
+          "label": "Basic grant",
+          "value": "20% of what you put in"
+        },
+        {
+          "label": "Basic grant each year",
+          "value": "$500 on $2,500"
+        },
+        {
+          "label": "Lifetime grant for each child",
+          "value": "$7,200"
+        },
+        {
+          "label": "Lifetime contributions for each child",
+          "value": "$50,000"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How does the RESP grant work?",
+          "answer": "The Canada Education Savings Grant adds 20% to what you put in, up to $500 a year for each child, and $7,200 in total. Putting in $2,500 a year gets the full $500. Families with lower incomes can get a bit more."
+        },
+        {
+          "question": "Can I catch up on RESP grants I missed?",
+          "answer": "Yes, one missed year at a time. If there is unused grant room, putting in $5,000 can bring $1,000 of grant in a single year. Grant room builds from birth until the end of the year the child turns 17."
+        },
+        {
+          "question": "What if my child doesn't go to school?",
+          "answer": "You get your own contributions back without tax. The grants go back to the government. The growth can be paid to you if you meet the rules, but it is taxed as income plus an extra 20% (12% in Quebec)."
+        },
+        {
+          "question": "Who pays tax on RESP money?",
+          "answer": "The student does, on the grants and growth. Most students earn so little that they pay little or no tax. Your own contributions come out tax-free."
+        },
+        {
+          "question": "What is the Canada Learning Bond?",
+          "answer": "Up to $2,000 for a child from a family with a lower income, born in 2004 or later. You don't have to put in a cent, only open the RESP and apply."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Aim for $2,500 a year",
+          "text": "It is the amount that gets the whole yearly grant. Even $25 a week gets you a good part of it."
+        },
+        {
+          "title": "Start late, catch up two at a time",
+          "text": "Behind? Put in $5,000 a year to collect this year's grant and one missed year's together."
+        }
+      ],
+      "traps": [
+        "Putting in more than $50,000 for one child across every RESP they have. Grandparents' plans count too. The extra costs 1% a month.",
+        "Waiting until the teen years. Special rules apply to grants at 16 and 17, so check before you count on them."
+      ],
+      "sources": [
+        {
+          "name": "CRA: Canada Education Savings Grant",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/registered-education-savings-plans-resps/canada-education-savings-programs-cesp/canada-education-savings-grant-cesg.html"
+        },
+        {
+          "name": "CRA: RESP guide",
+          "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4092/registered-education-savings-plans-resps.html"
+        },
+        {
+          "name": "Canada.ca: paying for education with an RESP",
+          "url": "https://www.canada.ca/en/services/benefits/education/education-savings/paying-education.html"
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "group": "accounts",
+      "title": "Savings accounts and GICs",
+      "hook": "Boring on purpose. That is the whole appeal.",
+      "summary": "Places for money you can't afford to lose. A savings account lets you take it out any time. A GIC usually pays more in return for locking it up for a while.",
+      "words": [
+        "savings account",
+        "gic",
+        "hisa",
+        "high interest savings",
+        "cdic",
+        "insured",
+        "deposit insurance",
+        "bank fail",
+        "safe"
+      ],
+      "numbers": [
+        {
+          "label": "CDIC cover",
+          "value": "$100,000 for each category at each member"
+        }
+      ],
+      "questions": [
+        {
+          "question": "Is my money safe if my bank fails?",
+          "answer": "At a member of the Canada Deposit Insurance Corporation, eligible deposits are covered up to $100,000, interest included, in each category. A TFSA, RRSP, FHSA and RESP each count as their own category, and so does each member bank. Credit unions have their own provincial insurers."
+        },
+        {
+          "question": "What does CDIC not cover?",
+          "answer": "Stocks, ETFs, mutual funds and crypto. Those can fall in value, and deposit insurance does not make up for it."
+        },
+        {
+          "question": "What is a GIC?",
+          "answer": "A guaranteed investment certificate. You lend the bank money for a set time and it promises you a set return. Most can't be cashed early without losing interest, so check before you lock it."
+        },
+        {
+          "question": "Do I pay tax on savings interest?",
+          "answer": "Yes, outside a registered account. Interest is added to your income and taxed at your full rate. Inside a TFSA you keep all of it."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Park your savings inside a TFSA",
+          "text": "Many banks offer a savings account or GIC inside a TFSA. Same boring safety, no tax on the interest."
+        },
+        {
+          "title": "Build a GIC ladder",
+          "text": "Split the money into GICs that end in different years. Something is always about to unlock, and you are never stuck with a single rate."
+        }
+      ],
+      "traps": [
+        "Falling for a teaser rate. Check what it drops to once the promotion ends.",
+        "Leaving a big balance in chequing that pays nothing."
+      ],
+      "sources": [
+        {
+          "name": "CDIC: what's covered",
+          "url": "https://www.cdic.ca/depositors/whats-covered/"
+        },
+        {
+          "name": "GetSmarterAboutMoney: how investments are taxed",
+          "url": "https://www.getsmarteraboutmoney.ca/learning-path/understanding-tax/investors-and-tax/"
+        }
+      ]
+    },
+    {
+      "id": "taxable",
+      "group": "accounts",
+      "title": "Regular investment accounts",
+      "hook": "No limits, no magic, a few good tricks.",
+      "summary": "Often called a non-registered or cash account. You can put in as much as you like, but you pay tax on what it earns, and different kinds of earnings are taxed very differently.",
+      "words": [
+        "non-registered",
+        "taxable account",
+        "capital gain",
+        "capital gains",
+        "dividend",
+        "dividends",
+        "capital loss",
+        "stocks",
+        "invest",
+        "investing",
+        "etf",
+        "superficial loss",
+        "cash account"
+      ],
+      "numbers": [
+        {
+          "label": "Share of a capital gain that is taxed",
+          "value": "Half"
+        },
+        {
+          "label": "Wait before buying back after a loss",
+          "value": "More than 30 days"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How are capital gains taxed in Canada?",
+          "answer": "Only half of the gain is added to your income. Make $1,000 selling an investment and $500 is taxed at your usual rate. The plan to raise that share was cancelled in March 2025."
+        },
+        {
+          "question": "Which investment income is taxed least?",
+          "answer": "Interest is taxed the most: all of it, at your full rate. Capital gains are taxed on only half. Dividends from Canadian companies come with a tax credit that softens the bill, and foreign dividends do not."
+        },
+        {
+          "question": "What can I do with an investment loss?",
+          "answer": "Use it to cancel out gains. If you have none this year, you can carry a loss back up to three years or forward for as long as you need."
+        },
+        {
+          "question": "What is an ETF?",
+          "answer": "A basket of many investments that you buy like a single stock. One purchase can spread your money over hundreds of companies, usually for a low fee. It can still fall in value, so it suits money you won't need for years."
+        },
+        {
+          "question": "When do I need a regular investment account?",
+          "answer": "Usually once your TFSA, RRSP and any FHSA are full. Until then, the registered accounts save you tax for free."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Harvest your losers",
+          "text": "Selling something at a loss can cancel tax on your winners. This is often called tax-loss harvesting."
+        },
+        {
+          "title": "Put each thing in the right account",
+          "text": "Keep interest earners in registered accounts first, since interest is taxed the hardest. Leave the gently taxed things outside."
+        }
+      ],
+      "traps": [
+        "The superficial loss rule. Buy the same investment within 30 days before or after selling, still hold it at the end, and you can't claim the loss now. Your spouse buying it counts too.",
+        "Forgetting to track what you paid, fees and reinvested payouts included. You need it to work out the gain."
+      ],
+      "sources": [
+        {
+          "name": "CRA: capital gains guide",
+          "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/t4037/capital-gains.html"
+        },
+        {
+          "name": "Prime Minister: capital gains increase cancelled",
+          "url": "https://www.pm.gc.ca/en/news/news-releases/2025/03/21/prime-minister-mark-carney-cancels-proposed-capital-gains-tax-increase"
+        },
+        {
+          "name": "GetSmarterAboutMoney: how investments are taxed",
+          "url": "https://www.getsmarteraboutmoney.ca/learning-path/understanding-tax/investors-and-tax/"
+        }
+      ]
+    },
+    {
+      "id": "mortgages",
+      "group": "home",
+      "title": "How mortgages work",
+      "hook": "The biggest loan of your life, minus the fog.",
+      "summary": "A mortgage is a loan backed by the home. Each payment covers interest first, and the rest chips away at what you owe. Early on it is mostly interest, which is why small extra payments do so much.",
+      "words": [
+        "mortgage",
+        "mortgages",
+        "amortization",
+        "fixed",
+        "variable",
+        "prepayment",
+        "penalty",
+        "renew",
+        "renewal",
+        "term",
+        "refinance"
+      ],
+      "numbers": [
+        {
+          "label": "Interest on $300,000 at 5% over 20 years",
+          "value": "$173,130"
+        },
+        {
+          "label": "The same loan over 30 years",
+          "value": "$276,386"
+        },
+        {
+          "label": "Accelerated payments each year",
+          "value": "One extra monthly payment"
+        }
+      ],
+      "questions": [
+        {
+          "question": "What is the difference between term and amortization?",
+          "answer": "The term is how long your current deal and rate last, often a few years. The amortization is how long it takes to pay the whole thing off, often 25 years. You renew at the end of each term until the loan is gone."
+        },
+        {
+          "question": "Should I get a fixed or a variable rate?",
+          "answer": "Fixed stays the same for the whole term, so you can plan and sleep. Variable usually starts lower and moves with interest rates. Ask yourself whether your budget could take a jump. If not, fixed buys calm."
+        },
+        {
+          "question": "How much does a longer mortgage cost?",
+          "answer": "Lower payments, much more interest. On $300,000 at 5%, stretching from 20 to 30 years takes the interest from $173,130 to $276,386."
+        },
+        {
+          "question": "What does it cost to break a mortgage early?",
+          "answer": "On a closed fixed mortgage, usually the higher of three months' interest or the interest rate differential, which is roughly what the lender loses. It can be thousands. Variable mortgages often charge three months' interest, but your contract has the final word."
+        },
+        {
+          "question": "How do I pay my mortgage off faster?",
+          "answer": "Choose accelerated payments, which add up to one extra monthly payment a year. Use your prepayment allowance, which often lets you pay some extra each year with no penalty. Put a raise or a bonus on it."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Go accelerated",
+          "text": "Accelerated biweekly payments barely feel different and can save you thousands in interest."
+        },
+        {
+          "title": "Treat renewal like shopping",
+          "text": "Your lender's first offer is an opening bid. Compare others a few months before your term ends, when you can switch without a penalty."
+        },
+        {
+          "title": "Ask to take it with you",
+          "text": "Moving? Some mortgages can be moved to the new home, which can save you the penalty."
+        }
+      ],
+      "traps": [
+        "Choosing only by the rate. Penalty rules and prepayment limits can cost more than a tiny rate difference saves.",
+        "Signing a renewal without reading it. Convenient for them, pricey for you."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: choosing a mortgage",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/choose-mortgage.html"
+        },
+        {
+          "name": "FCAC: terms and amortization",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/mortgage-terms-amortization.html"
+        },
+        {
+          "name": "FCAC: interest on mortgages",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/interest-on-mortgages.html"
+        },
+        {
+          "name": "FCAC: prepayment penalties",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/reduce-prepayment-penalties.html"
+        }
+      ]
+    },
+    {
+      "id": "first-home",
+      "group": "home",
+      "title": "Buying your first home",
+      "hook": "The down payment is only the opening act.",
+      "summary": "You need a down payment, cash for closing costs, and a lender who agrees you can handle the payments. Here is what they check, and the help on offer for first-time buyers.",
+      "words": [
+        "down payment",
+        "first home",
+        "buy a house",
+        "buying a home",
+        "house",
+        "home",
+        "condo",
+        "stress test",
+        "closing costs",
+        "mortgage insurance",
+        "cmhc",
+        "first-time buyer",
+        "home buyers amount"
+      ],
+      "numbers": [
+        {
+          "label": "Smallest down payment",
+          "value": "5% of the first $500,000, 10% of the rest"
+        },
+        {
+          "label": "Homes at $1,500,000 or more",
+          "value": "20% down"
+        },
+        {
+          "label": "Closing costs",
+          "value": "1.5% to 4% of the price"
+        },
+        {
+          "label": "Stress test",
+          "value": "Your rate plus 2 points, or 5.25% if higher"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How much down payment do I need?",
+          "answer": "5% of the first $500,000 and 10% of the rest. On a $700,000 home that is $45,000. Homes at $1,500,000 or more need 20%."
+        },
+        {
+          "question": "What is mortgage insurance?",
+          "answer": "With less than 20% down you pay for insurance that protects the lender, not you. It is 4.00% of the loan with 5% down, 3.10% with 10% and 2.80% with 15%, and it is usually added to the mortgage."
+        },
+        {
+          "question": "What is the mortgage stress test?",
+          "answer": "Lenders check that you could still pay if your rate were 2 points higher, or 5.25%, whichever is higher. It is annoying, and it has saved a lot of people."
+        },
+        {
+          "question": "How much can I borrow for a home?",
+          "answer": "For insured loans, housing costs can take up to 39% of your income before tax, and housing plus other debt up to 44%. Our House planner works this out with your own numbers."
+        },
+        {
+          "question": "What help is there for first-time buyers?",
+          "answer": "The FHSA, up to $60,000 from your RRSP through the Home Buyers' Plan, and the home buyers' amount: a $10,000 credit worth up to $1,400 off your tax. First-time buyers can also spread an insured mortgage over 30 years instead of 25. Some provinces give back part of the land transfer tax."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Stack the accounts",
+          "text": "The FHSA and the Home Buyers' Plan work together on the same home. For a couple who both qualify, that is up to $200,000 of contributions."
+        },
+        {
+          "title": "Claim the home buyers' amount",
+          "text": "People forget this one. It goes on your tax return for the year you bought."
+        },
+        {
+          "title": "Clear small debts first",
+          "text": "A car loan or card balance eats into what a lender will let you borrow, often by more than you would guess."
+        }
+      ],
+      "traps": [
+        "Spending every dollar on the down payment. Closing costs come in cash, and so does the first broken furnace.",
+        "Borrowing the most you are allowed. The limit is what a bank will risk, not what you will enjoy."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: down payments",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/mortgages/down-payment.html"
+        },
+        {
+          "name": "CMHC: mortgage insurance",
+          "url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/mortgage-loan-insurance-homeownership-programs/purchase"
+        },
+        {
+          "name": "CMHC: debt limits",
+          "url": "https://www.cmhc-schl.gc.ca/professionals/project-funding-and-mortgage-financing/mortgage-loan-insurance/calculating-gds-tds"
+        },
+        {
+          "name": "CRA: taxes and housing",
+          "url": "https://www.canada.ca/en/revenue-agency/campaigns/cra-guide-taxes-housing-benefits.html"
+        }
+      ]
+    },
+    {
+      "id": "tax-basics",
+      "group": "taxes",
+      "title": "How income tax works",
+      "hook": "No, a raise will not leave you with less money.",
+      "summary": "Canada taxes income in slices. Each slice has its own rate, and a higher rate only touches the money inside that slice. Your province adds its own slices on top.",
+      "words": [
+        "tax",
+        "taxes",
+        "bracket",
+        "brackets",
+        "marginal",
+        "income tax",
+        "tax return",
+        "deadline",
+        "file",
+        "filing",
+        "refund",
+        "raise",
+        "late"
+      ],
+      "numbers": [
+        {
+          "label": "Lowest federal rate",
+          "value": "14%"
+        },
+        {
+          "label": "First slice for 2026",
+          "value": "Up to $58,523"
+        },
+        {
+          "label": "First slice for 2027",
+          "value": "Up to $60,044"
+        },
+        {
+          "label": "Federal tax-free amount for 2026",
+          "value": "Up to $16,452"
+        },
+        {
+          "label": "File and pay 2026 taxes by",
+          "value": "April 30, 2027"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How do tax brackets work?",
+          "answer": "Your income is filled in slices. For 2027 the federal rate is 14% up to $60,044, 20.5% up to $120,088, 26% up to $186,157, 29% up to $265,203 and 33% above that. Earn $61,000 and only the last $956 is taxed at 20.5%. Your province adds its own rates."
+        },
+        {
+          "question": "Will a raise push me into a higher tax bracket and cost me money?",
+          "answer": "Only the part above the line is taxed at the higher rate, so tax never eats the whole raise. Some benefits do shrink as income grows, but take the raise."
+        },
+        {
+          "question": "What is the difference between a deduction and a credit?",
+          "answer": "A deduction, such as an RRSP contribution, lowers the income you are taxed on, so it is worth more if you earn more. Most credits, such as medical expenses or donations, come straight off the tax itself."
+        },
+        {
+          "question": "When are taxes due?",
+          "answer": "File and pay by April 30, 2027 for 2026. If you or your spouse are self-employed you have until June 15 to file, but anything you owe is still due April 30. Budget 2026 proposes moving both dates to May 15, starting with the 2027 tax year."
+        },
+        {
+          "question": "What happens if I file late?",
+          "answer": "If you owe, the penalty is 5% of the balance plus 1% for each full month, up to 12 months, with interest on top. Can't pay? File on time anyway and you skip the penalty."
+        }
+      ],
+      "moves": [
+        {
+          "title": "File even with no income",
+          "text": "It is how you get benefits such as the Canada child benefit, and the Canada Groceries and Essentials Benefit, which used to be the GST credit."
+        },
+        {
+          "title": "Fix a giant refund",
+          "text": "A big refund means you lent the government money for free. If you put money in an RRSP regularly, form T1213 asks the CRA to let your employer take less tax off each paycheque."
+        }
+      ],
+      "traps": [
+        "Thinking the self-employed deadline covers payment. It only covers the paperwork.",
+        "Skipping side income. The CRA gets slips and reports from banks and platforms too."
+      ],
+      "sources": [
+        {
+          "name": "CRA: tax rates and brackets",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/tax-rates-brackets/current-year.html"
+        },
+        {
+          "name": "MoneySense: 2027 tax brackets",
+          "url": "https://www.moneysense.ca/save/2027-tax-brackets-canada/"
+        },
+        {
+          "name": "CRA: due dates",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/important-dates-individuals.html"
+        },
+        {
+          "name": "CRA: late-filing penalty",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/interest-penalties/late-filing-penalty.html"
+        }
+      ]
+    },
+    {
+      "id": "tax-savers",
+      "group": "taxes",
+      "title": "Credits people forget",
+      "hook": "Perfectly legal, weirdly easy to miss.",
+      "summary": "Most so-called tax loopholes for regular people are credits and deductions the government wants you to use. They just don't knock on your door.",
+      "words": [
+        "loophole",
+        "loopholes",
+        "tax credit",
+        "deduction",
+        "deductions",
+        "write off",
+        "write-off",
+        "medical",
+        "donation",
+        "donations",
+        "moving",
+        "save tax",
+        "pay less tax",
+        "student"
+      ],
+      "numbers": [
+        {
+          "label": "Home buyers' amount",
+          "value": "$10,000"
+        },
+        {
+          "label": "Years to carry donations forward",
+          "value": "5"
+        },
+        {
+          "label": "Medical expenses",
+          "value": "Any 12 months in a row"
+        }
+      ],
+      "questions": [
+        {
+          "question": "What tax credits do people miss?",
+          "answer": "Medical expenses, moving costs for work or school, the home buyers' amount, the disability tax credit, the Canada workers benefit, and home office costs if your employer makes you work from home. Your province has its own list."
+        },
+        {
+          "question": "How do I claim medical expenses?",
+          "answer": "You can claim costs above a threshold, which is 3% of your net income, or $2,890 for 2026 if that is lower. Pick any 12 months in a row that end in the tax year. For a couple, putting them all on the lower earner's return often beats the threshold by more."
+        },
+        {
+          "question": "Can I claim moving expenses?",
+          "answer": "Often yes, if you moved for a new job, to run a business or for full-time school, and the new home is at least 40 km closer to it. Movers, travel and some costs of selling can count."
+        },
+        {
+          "question": "Are tax loopholes legal?",
+          "answer": "Using the rules as written is legal and normal: that is all an RRSP is. Hiding income or making up expenses is not. If someone sells you a scheme that sounds like magic, it usually ends with a reassessment and a bill."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Bunch your donations",
+          "text": "Credits are bigger above a small first slice. Couples can combine gifts on one return, or save them for up to 5 years and claim them together."
+        },
+        {
+          "title": "Time your medical year",
+          "text": "Big dental bill in January? Choose the 12 months that catch the most receipts."
+        },
+        {
+          "title": "Go back for what you missed",
+          "text": "Found a credit you forgot on an old return? You can ask the CRA to change it, online through your CRA account."
+        }
+      ],
+      "traps": [
+        "Tossing receipts. The CRA can ask for them long after you file.",
+        "Paying for a shelter you can't explain to a friend in two sentences."
+      ],
+      "sources": [
+        {
+          "name": "CRA: deductions, credits and expenses",
+          "url": "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/deductions-credits-expenses.html"
+        },
+        {
+          "name": "CRA: medical expenses",
+          "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/rc4065/medical-expenses.html"
+        },
+        {
+          "name": "CRA: gifts and income tax",
+          "url": "https://www.canada.ca/en/revenue-agency/services/forms-publications/publications/p113/p113-gifts-income-tax.html"
+        }
+      ]
+    },
+    {
+      "id": "credit",
+      "group": "everyday",
+      "title": "Credit scores",
+      "hook": "A report card for borrowing. You can absolutely raise your mark.",
+      "summary": "Lenders use your score to guess how likely you are to pay them back. A better score can mean a better rate, or simply a yes.",
+      "words": [
+        "credit",
+        "credit score",
+        "credit report",
+        "credit rating",
+        "credit history",
+        "equifax",
+        "transunion",
+        "score"
+      ],
+      "numbers": [
+        {
+          "label": "Try to use less than",
+          "value": "30% of your limit"
+        },
+        {
+          "label": "Checking your own report",
+          "value": "Free, no effect on your score"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How do I raise my credit score?",
+          "answer": "Pay on time, every time: that matters most. Use less than 30% of your total limit, keep old accounts open if they are free, and don't apply for lots of credit at once."
+        },
+        {
+          "question": "Does checking my credit score hurt it?",
+          "answer": "No. Looking at your own report has no effect. A lender checking because you applied can lower it a little for a while."
+        },
+        {
+          "question": "How do I see my credit report for free?",
+          "answer": "Ask both Equifax and TransUnion, because they don't share what they know. It is free, and once a year is a good habit. Look for accounts you don't recognize."
+        },
+        {
+          "question": "Do I need to carry a balance to build credit?",
+          "answer": "No! This myth has made card companies very happy. Use the card, pay it all off, and you build credit for free."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Set the minimum to pay itself",
+          "text": "An automatic minimum payment means a busy week can never become a late payment. Then pay the rest yourself."
+        },
+        {
+          "title": "Ask for a higher limit, then ignore it",
+          "text": "The same spending on a bigger limit is a smaller share. Only do this if the extra room won't tempt you."
+        }
+      ],
+      "traps": [
+        "Closing your oldest card to tidy up. You may shorten your history and raise the share you use.",
+        "Paying a company to fix your credit. Mistakes are free to fix, and nobody can erase true ones."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: improving your credit score",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/credit-reports-score/improve-credit-score.html"
+        },
+        {
+          "name": "FCAC: getting your credit report",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/credit-reports-score/order-credit-report.html"
+        }
+      ]
+    },
+    {
+      "id": "debt",
+      "group": "everyday",
+      "title": "Credit cards and debt",
+      "hook": "Used well, a free loan. Used badly, a very clingy one.",
+      "summary": "A credit card costs nothing in interest if you pay the whole balance each month. Carry a balance and it becomes one of the most expensive ways to borrow.",
+      "words": [
+        "credit card",
+        "debt",
+        "loan",
+        "interest",
+        "owe",
+        "minimum payment",
+        "line of credit",
+        "cash advance",
+        "payday loan",
+        "consolidate",
+        "pay off"
+      ],
+      "numbers": [
+        {
+          "label": "Interest-free time on purchases",
+          "value": "At least 21 days"
+        },
+        {
+          "label": "Interest-free time on cash advances",
+          "value": "None"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How does credit card interest work?",
+          "answer": "Pay the full balance by the due date and purchases cost no interest, with at least 21 days to pay after your statement. Cash advances and balance transfers get no free time: interest starts the same day."
+        },
+        {
+          "question": "What is the best way to pay off debt?",
+          "answer": "Pay the minimum on everything, then throw every spare dollar at the debt with the highest rate. That costs you the least. If you need quick wins to stay with it, start with the smallest balance instead. The best plan is the one you finish."
+        },
+        {
+          "question": "Should I pay off debt or invest?",
+          "answer": "Expensive debt first, nearly always. Paying off a card at 20% is like earning 20% with no risk. With a low-rate loan it is closer, and doing some of each is fine."
+        },
+        {
+          "question": "What if I can't keep up with payments?",
+          "answer": "Call your lender before you miss one: they have more options then. A non-profit credit counsellor can help for free or close to it. For bigger trouble, a licensed insolvency trustee can explain every legal option."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Ask for a lower rate",
+          "text": "One slightly awkward phone call. If you have paid on time, the answer is yes more often than you would think."
+        },
+        {
+          "title": "Move it somewhere cheaper",
+          "text": "A line of credit or a balance transfer offer can cut the interest while you pay it down. Check the fee and when the offer ends."
+        }
+      ],
+      "traps": [
+        "Paying only the minimum. It is designed to feel fine and take years.",
+        "Payday loans. Among the most expensive ways to borrow in Canada, so try almost anything else first."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: how credit cards work",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/credit-cards/credit-card-work.html"
+        },
+        {
+          "name": "Office of Consumer Affairs: six steps out of debt",
+          "url": "https://ised-isde.canada.ca/site/office-consumer-affairs/en/money-debt-and-giving/six-steps-get-out-debt"
+        }
+      ]
+    },
+    {
+      "id": "emergency-fund",
+      "group": "everyday",
+      "title": "Emergency funds",
+      "hook": "For when the car makes That Noise.",
+      "summary": "Cash set aside for the surprises: a lost job, a broken furnace, a vet bill. It keeps a bad week from turning into years of debt.",
+      "words": [
+        "emergency",
+        "emergency fund",
+        "rainy day",
+        "cushion",
+        "lost job",
+        "unexpected",
+        "safety net"
+      ],
+      "numbers": [
+        {
+          "label": "Usual target",
+          "value": "3 to 6 months of living costs"
+        }
+      ],
+      "questions": [
+        {
+          "question": "How big should my emergency fund be?",
+          "answer": "Aim for 3 to 6 months of living costs. If that sounds impossible, start with one month's groceries. Any cushion beats no cushion. If your pay goes up and down, lean towards the bigger end."
+        },
+        {
+          "question": "Where should I keep my emergency fund?",
+          "answer": "Somewhere safe, separate and quick to reach, such as a savings account with no fees. Not in stocks, which love to drop at the same time as layoffs."
+        },
+        {
+          "question": "Can I use my TFSA as an emergency fund?",
+          "answer": "Yes. A savings account inside a TFSA works well: no tax on the interest and no tax when you take it out. The room comes back the next January."
+        }
+      ],
+      "moves": [
+        {
+          "title": "Give it a boring name",
+          "text": "Call it something like Do Not Touch. A different bank from your chequing helps too: out of sight, out of the food delivery app."
+        },
+        {
+          "title": "Refill it first",
+          "text": "Used some? That is what it was for. Send your next spare dollars back there before anything else."
+        }
+      ],
+      "traps": [
+        "Counting your credit card as the plan. That turns one emergency into two.",
+        "Saving far more than you need in cash, for years, while the TFSA sits empty."
+      ],
+      "sources": [
+        {
+          "name": "FCAC: setting up an emergency fund",
+          "url": "https://www.canada.ca/en/financial-consumer-agency/services/savings-investments/setting-up-emergency-funds.html"
+        }
+      ]
+    }
+  ],
+  "tips": [
+    {
+      "text": "Thinking of buying a home one day? Open an FHSA before December 31, even with a few dollars. The room only starts growing once it exists.",
+      "lesson": "fhsa",
+      "months": [
+        11,
+        12
+      ]
+    },
+    {
+      "text": "Planning to take money out of your TFSA soon? Do it before New Year's and the room comes back in days, not a year.",
+      "lesson": "tfsa",
+      "months": [
+        12
+      ]
+    },
+    {
+      "text": "Fresh TFSA room just landed: $7,500 for 2027. Happy New Year from the only party that pays you.",
+      "lesson": "tfsa",
+      "months": [
+        1
+      ],
+      "until": "2027-12-31"
+    },
+    {
+      "text": "RRSP season! You have until March 1, 2027 to put money in and claim it for 2026.",
+      "lesson": "rrsp",
+      "months": [
+        1,
+        2
+      ],
+      "until": "2027-03-01"
+    },
+    {
+      "text": "Tax time. File by April 30, even if you can't pay it all: you will dodge the late-filing penalty.",
+      "lesson": "tax-basics",
+      "months": [
+        3,
+        4
+      ]
+    },
+    {
+      "text": "Got a tax refund? Send it to your TFSA before it hears about the patio set.",
+      "lesson": "rrsp",
+      "months": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "text": "A raise can never leave you with less after tax. Only the money above the line gets the higher rate. Go ask for it.",
+      "lesson": "tax-basics"
+    },
+    {
+      "text": "The RESP grant is 20% on up to $2,500 a year. That is $500 for being organized.",
+      "lesson": "resp"
+    },
+    {
+      "text": "You don't need to carry a card balance to build credit. Pay it all off. Your score won't miss the interest, and neither will you.",
+      "lesson": "credit"
+    },
+    {
+      "text": "Accelerated mortgage payments sneak in one extra monthly payment a year. Future you, mortgage-free, says hi.",
+      "lesson": "mortgages"
+    },
+    {
+      "text": "Workplace match on your retirement plan? Take all of it. It is the easiest raise you will ever get.",
+      "lesson": "next-dollar"
+    },
+    {
+      "text": "A TFSA isn't only for savings. It can hold GICs, ETFs and stocks too. Whoever named it owes us an apology.",
+      "lesson": "tfsa"
+    },
+    {
+      "text": "Cash advances have no free days at all: interest starts that same day. The ATM is not your friend here.",
+      "lesson": "debt"
+    },
+    {
+      "text": "Only half of a capital gain is taxed. The other half waves as it walks past.",
+      "lesson": "taxable"
+    },
+    {
+      "text": "Medical bills can be claimed over any 12 months in a row, so pick the 12 with the most receipts.",
+      "lesson": "tax-savers"
+    },
+    {
+      "text": "Your bank's first renewal offer is an opening bid, not a verdict. Shop around before you sign.",
+      "lesson": "mortgages"
+    }
+  ]
+}

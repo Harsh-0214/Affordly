@@ -1,14 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, expectNoSidewaysScroll, signUp, startDemo } from "./helpers";
-
-async function turnOnAi(page: Page) {
-  await page.goto("/settings");
-  const saved = page.waitForResponse(
-    (r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH",
-  );
-  await page.getByLabel("Use the AI helper").check();
-  await saved;
-}
+import { expectAccessible, expectNoSidewaysScroll, signUp, startDemo, turnOnAi } from "./helpers";
 
 async function ask(page: Page, question: string) {
   await page.getByLabel("Your question").fill(question);

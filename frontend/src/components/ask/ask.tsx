@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, useRef, useState } from "react";
 import { apiLines, messageFrom, type Schemas } from "@/lib/api";
 import { parseMoney } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { LearnLink } from "../learn/learn-link";
 import { ProfileForm } from "../profile-form";
 import { Button, buttonClass } from "../ui/button";
 import { EmptyState, ErrorNote } from "../ui/feedback";
@@ -27,7 +29,7 @@ const PARTS = ["pay", "payday", "cash"] as const;
 export function Ask() {
   const { data: me } = useApi<Schemas["Me"]>("/me");
   const profile = useApi<Schemas["ProfileRead"]>("/profile");
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState(useSearchParams().get("question")?.slice(0, 300) ?? "");
   const [asked, setAsked] = useState<Question>();
   const [tools, setTools] = useState<string[]>([]);
   const [reply, setReply] = useState<Exclude<Line, Schemas["AskProgress"]>>();
@@ -82,9 +84,10 @@ export function Ask() {
   const parts = PARTS.filter((part) => missing.includes(part));
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <PageHeader title="Ask Affordly">
         <p>Ask about your own money in your own words. You can see how each answer was found.</p>
+        <LearnLink>For how accounts, taxes and mortgages work, ask in Learn</LearnLink>
       </PageHeader>
 
       <form
@@ -117,7 +120,7 @@ export function Ask() {
           <h2 id="examples" className="text-xl">
             Try one of these
           </h2>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {EXAMPLES.map((example) => (
               <li key={example}>
                 <button
