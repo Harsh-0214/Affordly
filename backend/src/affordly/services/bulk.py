@@ -8,7 +8,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categories import Category, CategorySource, is_about_deposits
 from affordly.errors import AppError, not_found
 from affordly.models import MerchantRule, TextRuleRow, Transaction
 from affordly.services.categories import check_category
@@ -16,6 +16,7 @@ from affordly.services.ledger import TransactionFilter, matching
 from affordly.services.sorting import BATCH, lock_sorting, resort
 
 MAX_IDS = 1_000
+UNSORTED = Category.UNCATEGORIZED
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,8 @@ class Everything:
 @dataclass(frozen=True)
 class BulkChange:
     updated: int
+    by_hand: int
+    """How many of them the person had already put somewhere else themselves."""
     change_id: uuid.UUID
 
 
@@ -74,12 +77,26 @@ async def assign(
         await check_own_rows(session, user_id, picked)
         conditions = [Transaction.user_id == user_id, Transaction.id.in_(picked)]
 
-    shops = await _set_by_hand(session, category, change_id, conditions)
-    updated = len(shops)
+    rows = await _set_by_hand(session, category, change_id, conditions)
+    updated = len(rows)
     if remember_shops:
-        updated += await _remember(session, user_id, category, change_id, sorted(set(shops)))
+        answers = {(row.shop, is_about_deposits(category, row.amount_cents)) for row in rows}
+        for is_money_in in (False, True):
+            shops = sorted(shop for shop, deposits in answers if deposits is is_money_in)
+            updated += await _remember(
+                session, user_id, category, change_id, shops, is_money_in=is_money_in
+            )
     changed = await resort(session, user_id)
-    return BulkChange(updated + (changed if remember_shops else 0), change_id)
+    by_hand = sum(row.was_by_hand and row.before not in (category, UNSORTED) for row in rows)
+    return BulkChange(updated + (changed if remember_shops else 0), by_hand, change_id)
+
+
+@dataclass(frozen=True)
+class _Changed:
+    shop: str
+    amount_cents: int
+    before: str
+    was_by_hand: bool
 
 
 async def _set_by_hand(
@@ -87,9 +104,8 @@ async def _set_by_hand(
     category: str,
     change_id: uuid.UUID,
     conditions: Sequence[ColumnElement[bool]],
-) -> list[str]:
-    """Returns the shop of every row it set."""
-    changed = await session.scalars(
+) -> list[_Changed]:
+    changed = await session.execute(
         update(Transaction)
         .where(*conditions)
         .values(
@@ -99,10 +115,18 @@ async def _set_by_hand(
             category=category,
             category_source=CategorySource.HAND,
         )
-        .returning(Transaction.merchant_key)
+        .returning(
+            Transaction.merchant_key,
+            Transaction.amount_cents,
+            Transaction.before_category,
+            Transaction.before_source,
+        )
         .execution_options(synchronize_session=False)
     )
-    return list(changed)
+    return [
+        _Changed(shop, cents, before or "", source == CategorySource.HAND)
+        for shop, cents, before, source in changed
+    ]
 
 
 async def _remember(
@@ -111,8 +135,11 @@ async def _remember(
     category: str,
     change_id: uuid.UUID,
     shops: Sequence[str],
+    *,
+    is_money_in: bool,
 ) -> int:
     """Save the answer for every shop without one. Returns how many more rows were set by hand."""
+    covered = [Transaction.amount_cents > 0] if is_money_in else []
     more = 0
     for start in range(0, len(shops), BATCH):
         batch = shops[start : start + BATCH]
@@ -121,6 +148,7 @@ async def _remember(
                 {
                     "user_id": user_id,
                     "merchant_key": shop,
+                    "is_money_in": is_money_in,
                     "category": category,
                     "source": CategorySource.USER,
                     "change_id": change_id,
@@ -130,7 +158,7 @@ async def _remember(
         )
         await session.execute(
             answer.on_conflict_do_update(
-                index_elements=["user_id", "merchant_key"],
+                index_elements=["user_id", "merchant_key", "is_money_in"],
                 set_={
                     "category": category,
                     "source": CategorySource.USER,
@@ -155,6 +183,7 @@ async def _remember(
                     Transaction.category == Category.UNCATEGORIZED,
                     Transaction.category_source == CategorySource.HAND,
                     Transaction.change_id.is_distinct_from(change_id),
+                    *covered,
                 ],
             )
         )

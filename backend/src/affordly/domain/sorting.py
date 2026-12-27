@@ -7,7 +7,7 @@ repair old rows by themselves. A row set by hand is never decided here.
 from collections.abc import Mapping, Sequence, Set
 
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import MONEY_IN, NOT_SPENDING, Category, CategorySource
+from affordly.domain.categories import NOT_SPENDING, Category, CategorySource
 from affordly.domain.categorize import categorize
 from affordly.domain.pay import find_pay
 from affordly.domain.sorting_types import Row
@@ -26,21 +26,28 @@ def decide(
     shops: Mapping[str, str],
     ai_shops: Mapping[str, str],
     texts: Sequence[TextRule],
+    deposits: Mapping[str, str] | None = None,
 ) -> dict[str, Decision]:
-    """What the person said comes before anything we worked out ourselves."""
+    """What the person said comes before anything we worked out ourselves.
+
+    `deposits` holds their answers for money in from a shop, and `shops` those for everything else.
+    """
     moves = find_moves(rows)
     spending = {shop for shop, category in shops.items() if category not in NOT_SPENDING}
     pay = find_pay(rows, moves, spending)
     answers = {shop: (category, CategorySource.USER) for shop, category in shops.items()}
-    # Someone paid by Tim Hortons also buys coffee there, and the coffee is not pay.
-    answers_out = {shop: answer for shop, answer in answers.items() if answer[0] not in MONEY_IN}
+    # Someone paid by Tim Hortons also buys coffee there, and the coffee is not pay. A deposit
+    # without an answer of its own may be a refund, so it follows the shop.
+    answers_in = answers | {
+        shop: (category, CategorySource.USER) for shop, category in (deposits or {}).items()
+    }
 
     by_words: dict[tuple[str, int, AccountKind], Decision] = {}
 
     def pick(row: Row) -> Decision:
         if category := match_text(row.description, texts):
             return category, CategorySource.TEXT
-        remembered = answers_out if row.amount_cents < 0 else answers
+        remembered = answers if row.amount_cents < 0 else answers_in
         answer = remembered.get(row.merchant)
         # In the same way, their answer for the coffee does not cover the pay.
         if answer and (row.id not in pay or answer[0] in NOT_SPENDING):

@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import Category, CategorySource
+from affordly.domain.categories import NOT_SPENDING, Category, CategorySource, is_about_deposits
 from affordly.domain.categorize import merchant_key
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
@@ -400,6 +400,7 @@ async def set_category(
             CategorySource.USER,
         }
         scope = "one" if item.category_source in decided else "shop"
+    about_deposits = is_about_deposits(category, item.amount_cents)
     updated = int(item.category != category)
     item.category, item.category_source = category, CategorySource.HAND
     item.change_id = item.before_category = item.before_source = None
@@ -410,6 +411,10 @@ async def set_category(
         Transaction.id != item.id,
         Transaction.category != category,
     ]
+    if about_deposits:
+        rest_of_shop.append(Transaction.amount_cents > 0)
+    elif item.amount_cents < 0 and await _has_deposit_answer(session, user_id, item.merchant_key):
+        rest_of_shop.append(Transaction.amount_cents < 0)
     # Left alone by the person, but never sorted either.
     still_open = and_(
         Transaction.category_source == CategorySource.HAND,
@@ -424,12 +429,31 @@ async def set_category(
             .execution_options(synchronize_session=False)
         )
         updated += len(followed.all())
-        await apply_rule(session, user_id, item.merchant_key, category, CategorySource.USER)
+        if item.amount_cents > 0 and not about_deposits:
+            # The shop's answer now covers its deposits too, so an older one must not hide it.
+            await session.execute(
+                delete(MerchantRule).where(
+                    MerchantRule.user_id == user_id,
+                    MerchantRule.merchant_key == item.merchant_key,
+                    MerchantRule.is_money_in,
+                )
+            )
+        await apply_rule(
+            session,
+            user_id,
+            item.merchant_key,
+            category,
+            CategorySource.USER,
+            is_money_in=about_deposits,
+        )
     updated += await resort(session, user_id)
     others = 0
     if scope == "one":
         # Rows under a text rule are not counted, since that rule wins over the shop's answer.
         fixed = (CategorySource.HAND, CategorySource.TEXT)
+        if category not in NOT_SPENDING:
+            # Nor is pay, which an answer about purchases leaves alone.
+            rest_of_shop.append(Transaction.category != Category.PAY)
         others = (
             await session.scalar(
                 select(func.count())
@@ -441,20 +465,37 @@ async def set_category(
     return CategoryChange(updated, scope, others)
 
 
+async def _has_deposit_answer(session: AsyncSession, user_id: uuid.UUID, merchant: str) -> bool:
+    found = await session.scalar(
+        select(MerchantRule.category).where(
+            MerchantRule.user_id == user_id,
+            MerchantRule.merchant_key == merchant,
+            MerchantRule.is_money_in,
+        )
+    )
+    return found is not None
+
+
 async def apply_rule(
     session: AsyncSession,
     user_id: uuid.UUID,
     merchant: str,
     category: str,
     source: CategorySource,
+    *,
+    is_money_in: bool = False,
 ) -> None:
     """Remember the answer for a shop. Call `resort` after, so its rows follow."""
     rule = insert(MerchantRule).values(
-        user_id=user_id, merchant_key=merchant, category=category, source=source
+        user_id=user_id,
+        merchant_key=merchant,
+        is_money_in=is_money_in,
+        category=category,
+        source=source,
     )
     await session.execute(
         rule.on_conflict_do_update(
-            index_elements=["user_id", "merchant_key"],
+            index_elements=["user_id", "merchant_key", "is_money_in"],
             set_={"category": category, "source": source, "change_id": None},
         )
     )

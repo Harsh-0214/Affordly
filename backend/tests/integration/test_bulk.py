@@ -63,6 +63,9 @@ async def test_everything_that_matches_moves_and_one_undo_restores_it(alice: Asy
     assert set(await looks(alice, "paydirect")) == {(gambling, "hand")}
     assert (await looks(alice, "tim"))[0] == ("dining", "rule")
 
+    # The one they had set themselves came along, so say so.
+    assert changed.json()["by_hand"] == 1
+
     undone = await undo(alice, changed.json()["change_id"])
     assert undone.json() == {"updated": 36}
     assert await looks(alice) == before

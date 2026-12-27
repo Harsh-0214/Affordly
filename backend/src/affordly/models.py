@@ -15,6 +15,7 @@ from sqlalchemy import (
     Numeric,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -169,6 +170,10 @@ class MerchantRule(Base):
 
     user_id: Mapped[uuid.UUID] = owner(primary_key=True)
     merchant_key: Mapped[str] = mapped_column(String(80), primary_key=True)
+    is_money_in: Mapped[bool] = mapped_column(
+        primary_key=True, default=False, server_default=false()
+    )
+    """An answer for deposits only. The other one is for purchases, and for refunds as well."""
     category: Mapped[str] = mapped_column(String(24))
     source: Mapped[CategorySource] = mapped_column(String(8))
     change_id: Mapped[uuid.UUID | None]

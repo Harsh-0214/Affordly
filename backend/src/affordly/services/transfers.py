@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.categories import Category, CategorySource
@@ -111,11 +111,13 @@ async def _forget_answers(
         for doubt in doubts
         if doubt.source == CategorySource.USER
     )
-    unused = [shop for (shop, category), count in moved.items() if in_use[shop, category] == count]
+    unused = [answer for answer, count in moved.items() if in_use[answer] == count]
     for start in range(0, len(unused), BATCH):
         await session.execute(
             delete(MerchantRule).where(
                 MerchantRule.user_id == user_id,
-                MerchantRule.merchant_key.in_(unused[start : start + BATCH]),
+                tuple_(MerchantRule.merchant_key, MerchantRule.category).in_(
+                    unused[start : start + BATCH]
+                ),
             )
         )

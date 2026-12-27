@@ -34,7 +34,7 @@ def test_an_answer_for_money_in_never_covers_a_purchase(answer: Category) -> Non
         row("unknown in", "KESTREL & CO QUEEN ST", 90_000),
     ]
     answers = {"TIM HORTONS": str(answer), "KESTREL & CO": str(answer)}
-    decided = decide(rows, set(), answers, {}, [])
+    decided = decide(rows, set(), {}, {}, [], answers)
     assert decided["pay"] == (answer, CategorySource.USER)
     assert decided["coffee"] == (Category.DINING, CategorySource.RULE)
     # The same goes for a shop with nearly the same name.
@@ -60,3 +60,22 @@ def test_an_answer_for_purchases_never_covers_pay(monkeypatch: pytest.MonkeyPatc
     for answer in (Category.INCOME, Category.TRANSFERS):
         decided = decide(rows, set(), {"TIM HORTONS": answer}, {}, [])
         assert decided["pay"] == (answer, CategorySource.USER)
+
+
+def test_a_shop_can_have_an_answer_each_way() -> None:
+    rows = [
+        row("shift", "BOSS KAFE", 5_000),
+        row("lunch", "BOSS KAFE", -500),
+        row("branch shift", "BOSS KAFE QUEEN ST", 5_000),
+        row("branch lunch", "BOSS KAFE QUEEN ST", -500),
+        row("refund", "KESTREL & CO", 900),
+    ]
+    shops = {"BOSS KAFE": "dining", "KESTREL & CO": "shopping"}
+    decided = decide(rows, set(), shops, {}, [], {"BOSS KAFE": "income"})
+    assert {key: category for key, (category, _) in decided.items()} == {
+        "shift": "income",
+        "lunch": "dining",
+        "branch shift": "income",
+        "branch lunch": "dining",
+        "refund": "shopping",
+    }

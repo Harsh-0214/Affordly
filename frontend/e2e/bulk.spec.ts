@@ -139,6 +139,14 @@ test("the second change to a shop asks before it takes the others along", async 
   await page.getByRole("button", { name: "Do the same for the other 28" }).click();
   await expect(rows.nth(2)).toHaveValue("giving");
   await expect(rows.first()).toHaveValue("entertainment");
+
+  // Everything means everything, but we say so when that includes their own choices.
+  await page.getByLabel("Select all 30").check();
+  await bar(page).getByLabel("Category for everything you picked").selectOption("shopping");
+  await bar(page).getByRole("button", { name: "Assign" }).click();
+  await expect(
+    page.getByText("30 transactions now count as Shopping, including 2 you set yourself."),
+  ).toBeVisible();
 });
 
 test("sort the rest takes many shops at once, by keyboard too", async ({ page }) => {

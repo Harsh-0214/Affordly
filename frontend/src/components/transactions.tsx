@@ -234,7 +234,7 @@ export function Transactions() {
       return;
     }
     await bulk.run(async () => {
-      const { updated, change_id } = await api<Schemas["BulkUpdated"]>(
+      const { updated, by_hand, change_id } = await api<Schemas["BulkUpdated"]>(
         "/transactions/bulk",
         "POST",
         {
@@ -258,7 +258,7 @@ export function Transactions() {
       });
       clearPick();
       setNotice({
-        text: `${plural(updated, "transaction")} now ${updated === 1 ? "counts" : "count"} as ${name}.`,
+        text: `${plural(updated, "transaction")} now ${updated === 1 ? "counts" : "count"} as ${name}${by_hand > 0 && updated > 1 ? `, including ${by_hand} you set yourself` : ""}.`,
         action: undoAction(change_id),
       });
     });

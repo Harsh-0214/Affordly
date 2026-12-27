@@ -90,7 +90,10 @@ async def sort_merchants(
     choices = check_choices(await assistant.sort_merchants(merchants), len(merchants))
     # The person may have sorted some of these while the AI was working. Their choice wins.
     await lock_sorting(session, user_id)
-    rules = await session.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id))
+    # The AI only sees purchases, so an answer for deposits does not settle them.
+    rules = await session.scalars(
+        select(MerchantRule).where(MerchantRule.user_id == user_id, ~MerchantRule.is_money_in)
+    )
     remembered = {rule.merchant_key for rule in rules if not is_old_ai_fee(rule)}
     for index, category in choices.items():
         if merchants[index] not in remembered:

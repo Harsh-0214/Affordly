@@ -71,3 +71,12 @@ ESSENTIAL = frozenset(
         Category.UNCATEGORIZED,
     }
 )
+
+
+def is_about_deposits(category: str, amount_cents: int) -> bool:
+    """Whether an answer for this row says nothing about what the person buys at the same shop.
+
+    Someone paid by a café also has coffee there. A refund that goes back to eating out is
+    different: that is an answer for the purchases too.
+    """
+    return amount_cents > 0 and category in MONEY_IN

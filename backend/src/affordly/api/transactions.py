@@ -244,6 +244,8 @@ class BulkUpdate(BaseModel):
 class BulkUpdated(CategoryUpdated):
     model_config = ConfigDict(from_attributes=True)
 
+    by_hand: int
+    """How many of them the person had already put somewhere else themselves."""
     change_id: uuid.UUID
 
 

@@ -72,16 +72,23 @@ async def resort(session: AsyncSession, user_id: uuid.UUID) -> int:
     rows = await load_rows(session, user_id)
     shops: dict[str, str] = {}
     ai_shops: dict[str, str] = {}
+    deposits: dict[str, str] = {}
     for rule in await session.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id)):
         if is_old_ai_fee(rule):
             continue
-        (ai_shops if rule.source == CategorySource.AI else shops)[rule.merchant_key] = rule.category
+        if rule.is_money_in:
+            deposits[rule.merchant_key] = rule.category
+        elif rule.source == CategorySource.AI:
+            ai_shops[rule.merchant_key] = rule.category
+        else:
+            shops[rule.merchant_key] = rule.category
     decisions = decide(
         [row for row, _, _ in rows.values()],
         {key for key, (_, _, source) in rows.items() if source == CategorySource.HAND},
         shops,
         ai_shops,
         await load_texts(session, user_id),
+        deposits,
     )
     groups: dict[tuple[str, CategorySource], list[uuid.UUID]] = defaultdict(list)
     changed = 0

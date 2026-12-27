@@ -8,6 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from affordly.domain.categories import MONEY_IN
 from affordly.models import MerchantRule, Transaction, User
 from affordly.services.assistant import unsorted_merchants
 from tests.integration.conftest import SignUp
@@ -75,7 +76,15 @@ async def stored_as(
                 select(Transaction.user_id).where(Transaction.merchant_key == merchant).distinct()
             )
         ).all()
-        db.add(MerchantRule(user_id=owner, merchant_key=merchant, category=category, source=source))
+        db.add(
+            MerchantRule(
+                user_id=owner,
+                merchant_key=merchant,
+                is_money_in=category in MONEY_IN,
+                category=category,
+                source=source,
+            )
+        )
     await db.execute(update(User).values(sorted_version=0))
     await db.commit()
 
