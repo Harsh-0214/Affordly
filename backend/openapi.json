@@ -719,6 +719,58 @@
         }
       }
     },
+    "/api/accounts/{account_id}/balances/{day}": {
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Remove Balance",
+        "description": "Forget a balance that was wrong, so the days around it are worked out without it.",
+        "operationId": "remove_balance_api_accounts__account_id__balances__day__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "day",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/investments": {
       "get": {
         "tags": [

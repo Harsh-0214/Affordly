@@ -99,16 +99,6 @@ async def find_or_create_account(
     return created.one()
 
 
-async def days_by_account(session: AsyncSession, user_id: uuid.UUID) -> dict[uuid.UUID, list[date]]:
-    rows = await session.execute(
-        select(Transaction.account_id, Transaction.posted_on).where(Transaction.user_id == user_id)
-    )
-    days: dict[uuid.UUID, list[date]] = defaultdict(list)
-    for account_id, day in rows:
-        days[account_id].append(day)
-    return days
-
-
 async def remove_account(session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID) -> None:
     """Its transactions go with it, through the foreign key."""
     await lock_sorting(session, user_id)
