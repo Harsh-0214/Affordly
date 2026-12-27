@@ -97,7 +97,7 @@ async def test_one_answer_sorts_every_branch_of_a_shop(alice: AsyncClient) -> No
     changed = await alice.patch(
         f"/api/transactions/{kestrel['transaction_id']}/category", json={"category": "shopping"}
     )
-    assert changed.json() == {"updated": 2, "scope": "shop", "others": 0}
+    assert changed.json() == {"updated": 2, "scope": "shop", "others": 0, "had_rule": False}
     left = (await alice.get("/api/transactions/unsorted")).json()["shops"]
     assert [shop["description"] for shop in left] == ["LUMEN STUDIO"]
 

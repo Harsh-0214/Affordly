@@ -48,7 +48,12 @@ async def test_an_exception_stays_put_and_nothing_follows_it(alice: AsyncClient)
     rule = await add(alice, "paydirect", gambling)
     odd = (await rows(alice, "paydirect"))[1]
     # The rule still covers the rest, so there is no offer to move them.
-    assert await set_one(alice, odd, "giving") == {"updated": 1, "scope": "one", "others": 0}
+    assert await set_one(alice, odd, "giving") == {
+        "updated": 1,
+        "scope": "one",
+        "others": 0,
+        "had_rule": True,
+    }
 
     async def check(rest: tuple[str, str], count: int) -> None:
         expected = [rest] * count

@@ -3965,13 +3965,18 @@
           "others": {
             "type": "integer",
             "title": "Others"
+          },
+          "had_rule": {
+            "type": "boolean",
+            "title": "Had Rule"
           }
         },
         "type": "object",
         "required": [
           "updated",
           "scope",
-          "others"
+          "others",
+          "had_rule"
         ],
         "title": "CategoryChanged"
       },

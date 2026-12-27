@@ -1286,6 +1286,8 @@ export interface components {
             scope: "one" | "shop";
             /** Others */
             others: number;
+            /** Had Rule */
+            had_rule: boolean;
         };
         /**
          * CategorySource

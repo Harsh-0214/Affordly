@@ -372,6 +372,8 @@ class CategoryChange:
     scope: Scope
     others: int
     """After changing only one: how many more from the same shop could follow."""
+    had_rule: bool
+    """A text rule had sorted it, and still sorts the rest."""
 
 
 async def set_category(
@@ -401,6 +403,7 @@ async def set_category(
         }
         scope = "one" if item.category_source in decided else "shop"
     about_deposits = is_about_deposits(category, item.amount_cents)
+    had_rule = item.category_source == CategorySource.TEXT
     updated = int(item.category != category)
     item.category, item.category_source = category, CategorySource.HAND
     item.change_id = item.before_category = item.before_source = None
@@ -462,7 +465,7 @@ async def set_category(
             )
             or 0
         )
-    return CategoryChange(updated, scope, others)
+    return CategoryChange(updated, scope, others, had_rule)
 
 
 async def _has_deposit_answer(session: AsyncSession, user_id: uuid.UUID, merchant: str) -> bool:

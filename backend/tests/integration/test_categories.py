@@ -23,7 +23,7 @@ async def test_an_own_category_works_everywhere(alice: AsyncClient) -> None:
     key = await make(alice)
     path = f"/api/transactions/{(await coffee(alice))['id']}/category"
     changed = (await alice.patch(path, json={"category": key})).json()
-    assert changed == {"updated": 3, "scope": "shop", "others": 0}
+    assert changed == {"updated": 3, "scope": "shop", "others": 0, "had_rule": False}
 
     # Remembered for the next import.
     more = "Date,Description,Amount\n2026-03-20,TIM HORTONS,-3.00\n"

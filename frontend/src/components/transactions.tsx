@@ -287,9 +287,7 @@ export function Transactions() {
     if (changed.scope === "one") {
       return {
         text: `It now counts as ${name}. ${
-          item.category_source === "text"
-            ? "Just this one: the rest still follow your rule."
-            : "Just this one."
+          changed.had_rule ? "Just this one: the rest still follow your rule." : "Just this one."
         }`,
         action:
           others > 0

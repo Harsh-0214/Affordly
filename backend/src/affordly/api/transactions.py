@@ -206,6 +206,8 @@ class CategoryChanged(CategoryUpdated):
     scope: Literal["one", "shop"]
     others: int
     """After changing only one: how many more from the same shop could follow."""
+    had_rule: bool
+    """A text rule had sorted it, and still sorts the rest."""
 
 
 type SearchText = Annotated[str, Field(max_length=80, pattern=r"^[^\x00]*$")]

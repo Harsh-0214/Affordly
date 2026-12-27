@@ -92,11 +92,11 @@ async def test_the_offer_counts_only_rows_that_would_follow(alice: AsyncClient) 
     one = await alice.patch(
         f"/api/transactions/{items[3]['id']}/category", json={"category": "giving"}
     )
-    assert one.json() == {"updated": 1, "scope": "one", "others": 2}
+    assert one.json() == {"updated": 1, "scope": "one", "others": 2, "had_rule": False}
     one = await alice.patch(
         f"/api/transactions/{items[1]['id']}/category", json={"category": "pay"}
     )
-    assert one.json() == {"updated": 1, "scope": "one", "others": 0}
+    assert one.json() == {"updated": 1, "scope": "one", "others": 0, "had_rule": False}
 
 
 async def test_the_migration_goes_up_and_down(alice: AsyncClient) -> None:

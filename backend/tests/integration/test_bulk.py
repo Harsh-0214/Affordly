@@ -178,17 +178,17 @@ async def test_the_second_change_to_a_shop_is_for_one_row(alice: AsyncClient) ->
     first, second, _ = await rows(alice, "lucky")
     path = "/api/transactions/{}/category"
     all_of_it = await alice.patch(path.format(first["id"]), json={"category": "fees"})
-    assert all_of_it.json() == {"updated": 3, "scope": "shop", "others": 0}
+    assert all_of_it.json() == {"updated": 3, "scope": "shop", "others": 0, "had_rule": False}
 
     only_one = await alice.patch(path.format(second["id"]), json={"category": "giving"})
     # The first was set by hand, so only the third could follow.
-    assert only_one.json() == {"updated": 1, "scope": "one", "others": 1}
+    assert only_one.json() == {"updated": 1, "scope": "one", "others": 1, "had_rule": False}
     assert [category for category, _ in await looks(alice, "lucky")] == ["fees", "giving", "fees"]
 
     rest = await alice.patch(
         path.format(second["id"]), json={"category": "giving", "scope": "shop"}
     )
-    assert rest.json() == {"updated": 1, "scope": "shop", "others": 0}
+    assert rest.json() == {"updated": 1, "scope": "shop", "others": 0, "had_rule": False}
     assert await looks(alice, "lucky") == [("fees", "hand"), ("giving", "hand"), ("giving", "user")]
 
 
@@ -197,7 +197,7 @@ async def test_one_row_can_be_picked_from_the_start(alice: AsyncClient) -> None:
     first = (await rows(alice, "tim"))[0]
     path = f"/api/transactions/{first['id']}/category"
     changed = await alice.patch(path, json={"category": "giving", "scope": "one"})
-    assert changed.json() == {"updated": 1, "scope": "one", "others": 0}
+    assert changed.json() == {"updated": 1, "scope": "one", "others": 0, "had_rule": False}
     assert (await alice.get("/api/me/export")).json()["merchant_choices"] == []
 
 
