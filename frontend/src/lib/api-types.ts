@@ -224,7 +224,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Read Account */
+        get: operations["read_account_api_accounts__account_id__get"];
         /** Update Account */
         put: operations["update_account_api_accounts__account_id__put"];
         post?: never;
@@ -434,6 +435,24 @@ export interface paths {
         head?: never;
         /** Set Category */
         patch: operations["set_category_api_transactions__transaction_id__category_patch"];
+        trace?: never;
+    };
+    "/api/transfers/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Review */
+        get: operations["read_review_api_transfers_review_get"];
+        put?: never;
+        /** Answer Review */
+        post: operations["answer_review_api_transfers_review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/categories": {
@@ -796,6 +815,41 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccountDetailRead */
+        AccountDetailRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["AccountKind"];
+            /** Is Owed */
+            is_owed: boolean;
+            /** Is Spendable */
+            is_spendable: boolean;
+            /** Balance Cents */
+            balance_cents: number | null;
+            /** Balance Updated On */
+            balance_updated_on: string | null;
+            /** Transaction Count */
+            transaction_count: number;
+            /** Gaps */
+            gaps: components["schemas"]["GapRead"][];
+            progress: components["schemas"]["ProgressRead"] | null;
+            history: components["schemas"]["HistoryRead"];
+            /** Months */
+            months: components["schemas"]["MonthFlowRead"][];
+            /** Categories */
+            categories: components["schemas"]["CategorySpendingRead"][];
+            /** First Day */
+            first_day: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Holdings */
+            holdings: components["schemas"]["HeldRead"][];
+        };
         /**
          * AccountInput
          * @description For a card or a loan, the balance is what is owed.
@@ -852,6 +906,7 @@ export interface components {
             transaction_count: number;
             /** Gaps */
             gaps: components["schemas"]["GapRead"][];
+            progress: components["schemas"]["ProgressRead"] | null;
         };
         AffordabilityResponse: components["schemas"]["NeedsPrice"] | components["schemas"]["NeedsDetails"] | components["schemas"]["AnswerRead"];
         /** AiExplanationRead */
@@ -1042,6 +1097,12 @@ export interface components {
          * @enum {string}
          */
         CategorySource: "hand" | "text" | "user" | "move" | "rule" | "ai" | "none";
+        /** CategorySpendingRead */
+        CategorySpendingRead: {
+            category: components["schemas"]["AnyCategory"];
+            /** Cents */
+            cents: number;
+        };
         /** CategoryUpdate */
         CategoryUpdate: {
             category: components["schemas"]["AnyCategory"];
@@ -1302,6 +1363,29 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeldRead */
+        HeldRead: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Value Cents */
+            value_cents: number;
+            /** Cost Cents */
+            cost_cents: number | null;
+            /** Gain Cents */
+            gain_cents: number | null;
+        };
+        /** HistoryRead */
+        HistoryRead: {
+            /** Known */
+            known: components["schemas"]["PointRead"][];
+            /** Lines */
+            lines: components["schemas"]["PointRead"][][];
+            reason: components["schemas"]["NoLine"] | null;
         };
         /**
          * HoldingInput
@@ -1638,6 +1722,14 @@ export interface components {
          * @enum {string}
          */
         Missing: "spending" | "pay" | "payday" | "cash";
+        /** MonthFlowRead */
+        MonthFlowRead: {
+            month: components["schemas"]["MonthText"];
+            /** In Cents */
+            in_cents: number;
+            /** Out Cents */
+            out_cents: number;
+        };
         /**
          * MonthGridRead
          * @description One number for each month, oldest first, in every list.
@@ -1716,6 +1808,11 @@ export interface components {
              */
             status: "needs_price";
         };
+        /**
+         * NoLine
+         * @enum {string}
+         */
+        NoLine: "no_balance" | "no_history" | "gap" | "out_of_date";
         /**
          * Opinion
          * @enum {string}
@@ -1817,6 +1914,19 @@ export interface components {
             /** In Statements */
             in_statements: boolean;
         };
+        /**
+         * PointRead
+         * @description The balance at the end of a day.
+         */
+        PointRead: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Cents */
+            cents: number;
+        };
         PositiveCents: number;
         /** Preview */
         Preview: {
@@ -1875,6 +1985,18 @@ export interface components {
             next_pay_date?: components["schemas"]["RecentDate"] | null;
             cash_cents?: components["schemas"]["Cents"] | null;
             cushion_cents?: components["schemas"]["Cents"] | null;
+        };
+        /**
+         * ProgressRead
+         * @description How the balance moved lately. Without a line, only balances the person gave us.
+         */
+        ProgressRead: {
+            /** Points */
+            points: components["schemas"]["PointRead"][];
+            /** Is Line */
+            is_line: boolean;
+            /** Change Cents */
+            change_cents: number;
         };
         /**
          * Province
@@ -1939,6 +2061,34 @@ export interface components {
          * @enum {string}
          */
         ReplyStatus: "answered" | "needs_price" | "off_topic";
+        /** ReviewAnswer */
+        ReviewAnswer: {
+            /** Accept */
+            accept: boolean;
+        };
+        /** ReviewAnswered */
+        ReviewAnswered: {
+            /** Updated */
+            updated: number;
+        };
+        /** ReviewItem */
+        ReviewItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Description */
+            description: string;
+            /** Amount Cents */
+            amount_cents: number;
+            category: components["schemas"]["AnyCategory"];
+        };
         /**
          * ReviewRead
          * @description Every amount is for a usual month.
@@ -2161,6 +2311,18 @@ export interface components {
             category_source: components["schemas"]["CategorySource"];
             /** Is Manual */
             is_manual: boolean;
+        };
+        /**
+         * TransferReview
+         * @description What looks like a move between own accounts, but counts as something else right now.
+         */
+        TransferReview: {
+            /** Count */
+            count: number;
+            /** Total Cents */
+            total_cents: number;
+            /** Items */
+            items: components["schemas"]["ReviewItem"][];
         };
         /** UnsortedList */
         UnsortedList: {
@@ -2794,6 +2956,37 @@ export interface operations {
             };
         };
     };
+    read_account_api_accounts__account_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     update_account_api_accounts__account_id__put: {
         parameters: {
             query?: never;
@@ -3314,6 +3507,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CategoryUpdated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_review_api_transfers_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferReview"];
+                };
+            };
+        };
+    };
+    answer_review_api_transfers_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewAnswered"];
                 };
             };
             /** @description Validation Error */

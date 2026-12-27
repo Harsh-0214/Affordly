@@ -583,6 +583,52 @@
       }
     },
     "/api/accounts/{account_id}": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Read Account",
+        "operationId": "read_account_api_accounts__account_id__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetailRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "put": {
         "tags": [
           "accounts"
@@ -1407,6 +1453,76 @@
             }
           }
         }
+      }
+    },
+    "/api/transfers/review": {
+      "get": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Read Review",
+        "operationId": "read_review_api_transfers_review_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferReview"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "transfers"
+        ],
+        "summary": "Answer Review",
+        "operationId": "answer_review_api_transfers_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewAnswered"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/categories": {
@@ -2447,6 +2563,142 @@
   },
   "components": {
     "schemas": {
+      "AccountDetailRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "is_owed": {
+            "type": "boolean",
+            "title": "Is Owed"
+          },
+          "is_spendable": {
+            "type": "boolean",
+            "title": "Is Spendable"
+          },
+          "balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Cents"
+          },
+          "balance_updated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Updated On"
+          },
+          "transaction_count": {
+            "type": "integer",
+            "title": "Transaction Count"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/GapRead"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "$ref": "#/components/schemas/HistoryRead"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthFlowRead"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategorySpendingRead"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "first_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Day"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Day"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HeldRead"
+            },
+            "type": "array",
+            "title": "Holdings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "is_owed",
+          "is_spendable",
+          "balance_cents",
+          "balance_updated_on",
+          "transaction_count",
+          "gaps",
+          "progress",
+          "history",
+          "months",
+          "categories",
+          "first_day",
+          "last_day",
+          "holdings"
+        ],
+        "title": "AccountDetailRead"
+      },
       "AccountInput": {
         "properties": {
           "name": {
@@ -2583,6 +2835,16 @@
             },
             "type": "array",
             "title": "Gaps"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProgressRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2595,7 +2857,8 @@
           "balance_cents",
           "balance_updated_on",
           "transaction_count",
-          "gaps"
+          "gaps",
+          "progress"
         ],
         "title": "AccountRead"
       },
@@ -3173,6 +3436,23 @@
         ],
         "title": "CategorySource",
         "description": "Where a category came from, strongest first."
+      },
+      "CategorySpendingRead": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "cents"
+        ],
+        "title": "CategorySpendingRead"
       },
       "CategoryUpdate": {
         "properties": {
@@ -3898,6 +4178,103 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HeldRead": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "value_cents": {
+            "type": "integer",
+            "title": "Value Cents"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cents"
+          },
+          "gain_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "quantity",
+          "value_cents",
+          "cost_cents",
+          "gain_cents"
+        ],
+        "title": "HeldRead"
+      },
+      "HistoryRead": {
+        "properties": {
+          "known": {
+            "items": {
+              "$ref": "#/components/schemas/PointRead"
+            },
+            "type": "array",
+            "title": "Known"
+          },
+          "lines": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/PointRead"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "known",
+          "lines",
+          "reason"
+        ],
+        "title": "HistoryRead"
       },
       "HoldingInput": {
         "properties": {
@@ -4936,6 +5313,28 @@
         ],
         "title": "Missing"
       },
+      "MonthFlowRead": {
+        "properties": {
+          "month": {
+            "$ref": "#/components/schemas/MonthText"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "in_cents",
+          "out_cents"
+        ],
+        "title": "MonthFlowRead"
+      },
       "MonthGridRead": {
         "properties": {
           "months": {
@@ -5129,6 +5528,16 @@
         },
         "type": "object",
         "title": "NeedsPrice"
+      },
+      "NoLine": {
+        "type": "string",
+        "enum": [
+          "no_balance",
+          "no_history",
+          "gap",
+          "out_of_date"
+        ],
+        "title": "NoLine"
       },
       "Opinion": {
         "type": "string",
@@ -5409,6 +5818,26 @@
           "in_statements"
         ],
         "title": "PaymentRead"
+      },
+      "PointRead": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "cents"
+        ],
+        "title": "PointRead",
+        "description": "The balance at the end of a day."
       },
       "PositiveCents": {
         "type": "integer",
@@ -5697,6 +6126,33 @@
         "title": "ProfileUpdate",
         "description": "Only the fields that are sent are changed. Null clears a field."
       },
+      "ProgressRead": {
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/PointRead"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "is_line": {
+            "type": "boolean",
+            "title": "Is Line"
+          },
+          "change_cents": {
+            "type": "integer",
+            "title": "Change Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "points",
+          "is_line",
+          "change_cents"
+        ],
+        "title": "ProgressRead",
+        "description": "How the balance moved lately. Without a line, only balances the person gave us."
+      },
       "Province": {
         "type": "string",
         "enum": [
@@ -5854,6 +6310,66 @@
           "off_topic"
         ],
         "title": "ReplyStatus"
+      },
+      "ReviewAnswer": {
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "title": "Accept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accept"
+        ],
+        "title": "ReviewAnswer"
+      },
+      "ReviewAnswered": {
+        "properties": {
+          "updated": {
+            "type": "integer",
+            "title": "Updated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "updated"
+        ],
+        "title": "ReviewAnswered"
+      },
+      "ReviewItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "posted_on",
+          "description",
+          "amount_cents",
+          "category"
+        ],
+        "title": "ReviewItem"
       },
       "ReviewRead": {
         "properties": {
@@ -6471,6 +6987,33 @@
           "is_manual"
         ],
         "title": "TransactionRead"
+      },
+      "TransferReview": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "total_cents",
+          "items"
+        ],
+        "title": "TransferReview",
+        "description": "What looks like a move between own accounts, but counts as something else right now."
       },
       "UnsortedList": {
         "properties": {
