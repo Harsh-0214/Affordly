@@ -5,8 +5,9 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
 
-from sqlalchemy import ColumnElement, delete, func, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -297,6 +298,8 @@ async def save_manual(
     item.description = entry.description
     item.merchant_key = merchant_key(entry.description)
     item.amount_cents = entry.amount_cents
+    # Undoing an earlier change to many rows must not touch what was typed since.
+    item.change_id = item.before_category = item.before_source = None
     if entry.category is None:
         item.category, item.category_source = Category.UNCATEGORIZED, CategorySource.NONE
     else:
@@ -370,20 +373,82 @@ async def list_transactions(
     return TransactionPage(items.all(), total, -int(out), int(into))
 
 
+type Scope = Literal["one", "shop"]
+
+
+@dataclass(frozen=True)
+class CategoryChange:
+    updated: int
+    scope: Scope
+    others: int
+    """After changing only one: how many more from the same shop could follow."""
+
+
 async def set_category(
-    session: AsyncSession, user_id: uuid.UUID, transaction_id: uuid.UUID, category: str
-) -> int:
-    """Change the category for a merchant everywhere, and remember it for later imports."""
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    transaction_id: uuid.UUID,
+    category: str,
+    scope: Scope | None = None,
+) -> CategoryChange:
+    """Set one row by hand. The first answer for a shop also counts for the rest of the shop.
+
+    Once the person has decided something about a row, another change is an exception, so it
+    stays with that row unless they ask for more.
+    """
     await lock_sorting(session, user_id)
     item = await session.scalar(
         select(Transaction).where(Transaction.id == transaction_id, Transaction.user_id == user_id)
     )
     if item is None:
         raise not_found("transaction")
-    changed = int(item.category != category)
+    if scope is None:
+        decided = {
+            CategorySource.TEXT,
+            CategorySource.MOVE,
+            CategorySource.HAND,
+            CategorySource.USER,
+        }
+        scope = "one" if item.category_source in decided else "shop"
+    updated = int(item.category != category)
     item.category, item.category_source = category, CategorySource.HAND
-    await apply_rule(session, user_id, item.merchant_key, category, CategorySource.USER)
-    return changed + await resort(session, user_id)
+    item.change_id = item.before_category = item.before_source = None
+    await session.flush()
+    rest_of_shop = [
+        Transaction.user_id == user_id,
+        Transaction.merchant_key == item.merchant_key,
+        Transaction.id != item.id,
+        Transaction.category != category,
+    ]
+    # Left alone by the person, but never sorted either.
+    still_open = and_(
+        Transaction.category_source == CategorySource.HAND,
+        Transaction.category == Category.UNCATEGORIZED,
+    )
+    if scope == "shop":
+        followed = await session.scalars(
+            update(Transaction)
+            .where(*rest_of_shop, still_open)
+            .values(category=category, change_id=None, before_category=None, before_source=None)
+            .returning(Transaction.id)
+            .execution_options(synchronize_session=False)
+        )
+        updated += len(followed.all())
+        await apply_rule(session, user_id, item.merchant_key, category, CategorySource.USER)
+    updated += await resort(session, user_id)
+    others = 0
+    if scope == "one":
+        # Rows under a text rule are not counted, since that rule wins over the shop's answer.
+        fixed = (CategorySource.HAND, CategorySource.TEXT)
+        others = (
+            await session.scalar(
+                select(func.count())
+                .select_from(Transaction)
+                .where(*rest_of_shop, or_(Transaction.category_source.not_in(fixed), still_open))
+            )
+            or 0
+        )
+    return CategoryChange(updated, scope, others)
 
 
 async def apply_rule(

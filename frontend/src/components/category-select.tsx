@@ -110,11 +110,13 @@ export function CategoryForm({
 
 export function CategoryDialog({
   forWhat,
+  submitLabel = "Add category",
   onSaved,
   close,
 }: {
   /** The shop that will move to the new category. */
   forWhat: string;
+  submitLabel?: string;
   onSaved: (saved: OwnCategory) => unknown;
   close: () => void;
 }) {
@@ -124,7 +126,7 @@ export function CategoryDialog({
       about={`${forWhat} will move to it. You can use it for anything else too.`}
       close={close}
     >
-      <CategoryForm submitLabel="Add category" onSaved={onSaved} close={close} />
+      <CategoryForm submitLabel={submitLabel} onSaved={onSaved} close={close} />
     </Dialog>
   );
 }

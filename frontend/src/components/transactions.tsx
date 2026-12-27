@@ -8,14 +8,16 @@ import { MONEY_GROUPS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { type OwnCategory, useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
-import { useApi, useRefresh } from "@/lib/hooks";
+import { useAction, useApi, useRefresh } from "@/lib/hooks";
 import { ALL, useMonths } from "@/lib/period";
+import { AssignBar, Floating, type Notice, PickBox, undoAction } from "./assign-bar";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { EntryDialog } from "./entry-form";
 import { PeriodBar } from "./period-bar";
+import { type Rule, RuleDialog, type RuleDraft } from "./rule-dialog";
 import { SortWithAi } from "./sort-with-ai";
 import { Button, buttonClass } from "./ui/button";
-import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
+import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
 import { Confirm } from "./ui/confirm";
 import { Dialog } from "./ui/dialog";
@@ -30,6 +32,8 @@ function TransactionRow({
   item,
   account,
   own,
+  picked,
+  onPick,
   onChange,
   onAdd,
   onEdit,
@@ -39,6 +43,8 @@ function TransactionRow({
   /** Named only when there is more than one account to tell apart. */
   account?: string;
   own: OwnCategory[];
+  picked: boolean;
+  onPick: (picked: boolean) => void;
   onChange: (category: string) => void;
   onAdd: () => void;
   onEdit: () => void;
@@ -46,8 +52,17 @@ function TransactionRow({
 }) {
   const name = readable(item.description);
   return (
-    <li className="flex items-start gap-4 py-3 sm:items-center">
-      <CategoryIcon category={item.category} />
+    <li
+      className={`-mx-4 flex items-start gap-2 px-4 py-3 transition-colors sm:-mx-7 sm:items-center sm:gap-4 sm:px-7 ${picked ? "bg-tint" : ""}`}
+    >
+      <PickBox
+        label={`Pick ${name}, ${shortDate(item.posted_on)}`}
+        checked={picked}
+        onChange={onPick}
+      />
+      <span className="hidden sm:block">
+        <CategoryIcon category={item.category} />
+      </span>
       <div className="min-w-0 grow sm:grid sm:grid-cols-[1fr_4rem_14rem_7.5rem_2.75rem] sm:items-center sm:gap-x-4">
         <div className="flex justify-between gap-4 sm:contents">
           <span className="min-w-0 font-semibold break-words sm:order-1">
@@ -113,6 +128,12 @@ function TransactionRow({
   );
 }
 
+/** What is chosen: single rows, or everything that matches apart from what was cleared. */
+type Pick = { list: string; all: boolean; on: Set<string>; off: Set<string> };
+
+const samePhrase = (one: string, other: string) =>
+  one.trim().toLowerCase() === other.trim().toLowerCase();
+
 export function Transactions() {
   const router = useRouter();
   const params = useSearchParams();
@@ -130,8 +151,12 @@ export function Transactions() {
   const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts ?? [];
   const page = Math.max(0, Number(params.get("page")) || 0);
   const [draft, setDraft] = useState(search);
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<Notice>();
   const [problem, setProblem] = useState<string>();
+  const rules = useApi<Schemas["RuleList"]>("/rules").data?.rules ?? [];
+  const [rule, setRule] = useState<RuleDraft>();
+  const [asRule, setAsRule] = useState(false);
+  const bulk = useAction();
 
   function show(next: {
     category?: string;
@@ -166,6 +191,121 @@ export function Transactions() {
   if (search) query.set("search", search);
   const { data, error, mutate } = useApi<Schemas["TransactionList"]>(`/transactions?${query}`);
 
+  // Another filter is another list, so whatever was chosen in the last one no longer counts.
+  const list = [category, month, accountId, search].join("|");
+  const [lastPick, setPick] = useState<Pick>();
+  const pick =
+    lastPick?.list === list
+      ? lastPick
+      : { list, all: false, on: new Set<string>(), off: new Set<string>() };
+  const isPicked = (id: string) => (pick.all ? !pick.off.has(id) : pick.on.has(id));
+  const pickCount = pick.all ? (data?.total ?? 0) - pick.off.size : pick.on.size;
+  const hasPick = pick.all || pick.on.size > 0;
+  const phrase = search.trim();
+  const ruleFor = phrase.length >= 3 && phrase.length <= 60 ? phrase : undefined;
+  const clearPick = () => {
+    setPick(undefined);
+    setAsRule(false);
+  };
+
+  function pickRows(ids: string[], picked: boolean) {
+    const [on, off] = [new Set(pick.on), new Set(pick.off)];
+    for (const id of ids) {
+      (picked ? on : off).add(id);
+      (picked ? off : on).delete(id);
+    }
+    setNotice(undefined);
+    setPick({ ...pick, on, off });
+  }
+
+  function pickAll(off = new Set<string>()) {
+    setNotice(undefined);
+    setPick({ list, all: true, on: new Set(), off });
+  }
+
+  async function assign(chosen: string, name: string) {
+    if (asRule && ruleFor) {
+      const same = rules.find(({ text }) => samePhrase(text, ruleFor));
+      setRule(
+        same
+          ? { ...same, category: chosen, was: label(same.category) }
+          : { text: ruleFor, category: chosen },
+      );
+      return;
+    }
+    await bulk.run(async () => {
+      const { updated, change_id } = await api<Schemas["BulkUpdated"]>(
+        "/transactions/bulk",
+        "POST",
+        {
+          category: chosen,
+          ...(pick.all
+            ? {
+                filter: {
+                  category: category || null,
+                  month: month || null,
+                  account_id: accountId || null,
+                  search: search || null,
+                },
+                except_ids: [...pick.off],
+                expected: data?.total,
+              }
+            : { ids: [...pick.on] }),
+        } satisfies Partial<Schemas["BulkUpdate"]>,
+      ).catch(async (caught) => {
+        await refresh();
+        throw caught;
+      });
+      clearPick();
+      setNotice({
+        text: `${plural(updated, "transaction")} now ${updated === 1 ? "counts" : "count"} as ${name}.`,
+        action: undoAction(change_id),
+      });
+    });
+  }
+
+  function ruleSaved({ id, text, count }: Rule, name: string) {
+    clearPick();
+    setNotice({
+      text: `Anything that says “${text}” now counts as ${name}, new ones too. ${plural(count, "transaction")} sorted.`,
+      action: rule?.id ? undefined : undoAction(id),
+    });
+  }
+
+  async function changeOne(
+    item: Schemas["TransactionRead"],
+    chosen: string,
+    name: string,
+    scope?: "shop",
+  ): Promise<Notice> {
+    const changed = await api<Schemas["CategoryChanged"]>(
+      `/transactions/${item.id}/category`,
+      "PATCH",
+      { category: chosen, scope },
+    );
+    const { updated, others } = changed;
+    if (changed.scope === "one") {
+      return {
+        text: `It now counts as ${name}. ${
+          item.category_source === "text"
+            ? "Just this one: the rest still follow your rule."
+            : "Just this one."
+        }`,
+        action:
+          others > 0
+            ? {
+                label: `Do the same for the other ${others}`,
+                run: () => changeOne(item, chosen, name, "shop"),
+              }
+            : undefined,
+      };
+    }
+    const many = updated > 1;
+    return {
+      text: `${many ? `${plural(updated, "purchase")} from this shop` : "It"} now ${many ? "count" : "counts"} as ${name}. We'll remember that for next time.`,
+    };
+  }
+
   async function setCategory(
     item: Schemas["TransactionRead"],
     chosen: string,
@@ -173,15 +313,7 @@ export function Transactions() {
   ) {
     setProblem(undefined);
     try {
-      const { updated } = await api<Schemas["CategoryUpdated"]>(
-        `/transactions/${item.id}/category`,
-        "PATCH",
-        { category: chosen },
-      );
-      const others = updated > 1 ? `${plural(updated, "purchase")} from this merchant` : "It";
-      setNotice(
-        `${others} now ${updated > 1 ? "count" : "counts"} as ${name}. We will remember this next time.`,
-      );
+      setNotice(await changeOne(item, chosen, name));
       await refresh();
     } catch (caught) {
       setNotice(undefined);
@@ -192,8 +324,11 @@ export function Transactions() {
   const filtered = Boolean(category || search || accountId || month);
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
+  const pageIds = data?.items.map(({ id }) => id) ?? [];
+  const wholePage = pageIds.length > 0 && pageIds.every(isPicked);
+
   return (
-    <>
+    <div>
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <PageHeader title="Transactions">
           Every purchase and deposit. A minus is money out. A green plus is money in.
@@ -270,7 +405,8 @@ export function Transactions() {
             action={async () => {
               await api(`/transactions/${removing.id}`, "DELETE");
               setRemoving(undefined);
-              setNotice(`${readable(removing.description)} is deleted.`);
+              clearPick();
+              setNotice({ text: `${readable(removing.description)} is deleted.` });
             }}
             close={() => setRemoving(undefined)}
           >
@@ -280,10 +416,14 @@ export function Transactions() {
           </Confirm>
         </Dialog>
       )}
-      <div className="mb-4 empty:hidden">
-        {notice && <SuccessNote>{notice}</SuccessNote>}
-        {problem && <ErrorNote>{problem}</ErrorNote>}
-      </div>
+      {rule && (
+        <RuleDialog
+          draft={rule}
+          leaveAlone={[...pick.off]}
+          onSaved={ruleSaved}
+          close={() => setRule(undefined)}
+        />
+      )}
 
       {error ? (
         <LoadFailed error={error} retry={() => mutate()} />
@@ -317,7 +457,7 @@ export function Transactions() {
         </EmptyState>
       ) : (
         <>
-          {category === "uncategorized" && <SortWithAi onDone={setNotice} />}
+          {category === "uncategorized" && <SortWithAi onDone={(text) => setNotice({ text })} />}
           <p className="mb-2 text-sm text-ink-soft">
             {plural(data.total, "transaction")}
             {filtered && (
@@ -327,26 +467,44 @@ export function Transactions() {
                 {data.in_cents > 0 && ` and ${money(data.in_cents)} in`}
               </>
             )}
-            . Change a category once and we remember it for that shop.
+            . Change one and we remember it for that shop, or tick a bunch and sort them in one go.
           </p>
-          <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-7">
-            {data.items.map((item) => (
-              <TransactionRow
-                key={item.id}
-                item={item}
-                account={
-                  accounts.length > 1 && !accountId
-                    ? accounts.find(({ id }) => id === item.account_id)?.name
-                    : undefined
-                }
-                own={own}
-                onChange={(chosen) => setCategory(item, chosen)}
-                onAdd={() => setAdding(item)}
-                onEdit={() => setEntry(item)}
-                onRemove={() => setRemoving(item)}
-              />
-            ))}
-          </ul>
+          <div className="overflow-hidden rounded-md bg-surface px-4 sm:px-7">
+            <div className="flex flex-wrap items-center gap-x-6 border-b border-line py-3">
+              <PickBox
+                checked={wholePage}
+                some={pageIds.some(isPicked)}
+                onChange={(on) => (on ? pickRows(pageIds, true) : clearPick())}
+              >
+                {pages > 1 ? "Select all on this page" : `Select all ${data.total}`}
+              </PickBox>
+              {filtered && pages > 1 && !hasPick && (
+                <Button look="quiet" className="-my-2 px-0! text-left!" onClick={() => pickAll()}>
+                  Select all {data.total} that match
+                </Button>
+              )}
+            </div>
+            <ul className="stagger divide-y divide-line">
+              {data.items.map((item) => (
+                <TransactionRow
+                  key={item.id}
+                  item={item}
+                  account={
+                    accounts.length > 1 && !accountId
+                      ? accounts.find(({ id }) => id === item.account_id)?.name
+                      : undefined
+                  }
+                  own={own}
+                  picked={isPicked(item.id)}
+                  onPick={(on) => pickRows([item.id], on)}
+                  onChange={(chosen) => setCategory(item, chosen)}
+                  onAdd={() => setAdding(item)}
+                  onEdit={() => setEntry(item)}
+                  onRemove={() => setRemoving(item)}
+                />
+              ))}
+            </ul>
+          </div>
           {pages > 1 && (
             <nav aria-label="Pages" className="mt-6 flex items-center justify-between gap-4">
               <Button
@@ -370,6 +528,26 @@ export function Transactions() {
           )}
         </>
       )}
-    </>
+      <Floating notice={notice} onNotice={setNotice} problem={bulk.error ?? problem}>
+        {hasPick && data && (
+          <AssignBar
+            count={pickCount}
+            all={filtered && pages > 1 && pickCount < data.total ? data.total : undefined}
+            onAll={() => pickAll()}
+            what="transaction"
+            busy={bulk.busy}
+            ruleFor={ruleFor}
+            asRule={asRule}
+            onAsRule={(on) => {
+              setAsRule(on);
+              // A rule is for everything that says it, apart from what was cleared.
+              if (on) pickAll(pick.off);
+            }}
+            onAssign={assign}
+            onClear={clearPick}
+          />
+        )}
+      </Floating>
+    </div>
   );
 }

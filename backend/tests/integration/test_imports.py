@@ -61,7 +61,7 @@ async def test_a_corrected_category_is_applied_everywhere_and_remembered(
     changed = await alice.patch(
         f"/api/transactions/{page['items'][0]['id']}/category", json={"category": "giving"}
     )
-    assert changed.json() == {"updated": 3}
+    assert changed.json() == {"updated": 3, "scope": "shop", "others": 0}
 
     new_file = "Date,Description,Amount\n2026-04-02,TIM HORTONS #7 OTTAWA ON,-3.00\n"
     await alice.post("/api/imports", json=request(new_file))

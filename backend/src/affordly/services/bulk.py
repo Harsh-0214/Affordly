@@ -1,0 +1,204 @@
+"""Puts many transactions in one category at once, and takes that back again."""
+
+import uuid
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass, field
+
+from sqlalchemy import ColumnElement, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from affordly.domain.categories import Category, CategorySource
+from affordly.errors import AppError, not_found
+from affordly.models import MerchantRule, TextRuleRow, Transaction
+from affordly.services.categories import check_category
+from affordly.services.ledger import TransactionFilter, matching
+from affordly.services.sorting import BATCH, lock_sorting, resort
+
+MAX_IDS = 1_000
+
+
+@dataclass(frozen=True)
+class Everything:
+    """All that fits a filter, apart from a few."""
+
+    wanted: TransactionFilter
+    expected: int
+    """How many the person saw. If that is no longer right, they should look again first."""
+    except_ids: Sequence[uuid.UUID] = field(default=())
+
+
+@dataclass(frozen=True)
+class BulkChange:
+    updated: int
+    change_id: uuid.UUID
+
+
+async def check_own_rows(
+    session: AsyncSession, user_id: uuid.UUID, ids: Collection[uuid.UUID]
+) -> None:
+    if not ids:
+        return
+    found = await session.scalar(
+        select(func.count())
+        .select_from(Transaction)
+        .where(Transaction.user_id == user_id, Transaction.id.in_(ids))
+    )
+    if found != len(set(ids)):
+        raise not_found("transaction")
+
+
+async def assign(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    category: str,
+    picked: Sequence[uuid.UUID] | Everything,
+    *,
+    remember_shops: bool = False,
+) -> BulkChange:
+    """Set these rows by hand. With `remember_shops`, the rest of each shop follows too."""
+    await lock_sorting(session, user_id)
+    await check_category(session, user_id, category)
+    change_id = uuid.uuid4()
+    if isinstance(picked, Everything):
+        conditions = matching(user_id, picked.wanted)
+        count = await session.scalar(
+            select(func.count()).select_from(Transaction).where(*conditions)
+        )
+        if count != picked.expected:
+            raise AppError(409, "list_changed", "Your list just changed. Have another look.")
+        await check_own_rows(session, user_id, picked.except_ids)
+        if picked.except_ids:
+            conditions.append(Transaction.id.not_in(picked.except_ids))
+    else:
+        await check_own_rows(session, user_id, picked)
+        conditions = [Transaction.user_id == user_id, Transaction.id.in_(picked)]
+
+    shops = await _set_by_hand(session, category, change_id, conditions)
+    updated = len(shops)
+    if remember_shops:
+        updated += await _remember(session, user_id, category, change_id, sorted(set(shops)))
+    changed = await resort(session, user_id)
+    return BulkChange(updated + (changed if remember_shops else 0), change_id)
+
+
+async def _set_by_hand(
+    session: AsyncSession,
+    category: str,
+    change_id: uuid.UUID,
+    conditions: Sequence[ColumnElement[bool]],
+) -> list[str]:
+    """Returns the shop of every row it set."""
+    changed = await session.scalars(
+        update(Transaction)
+        .where(*conditions)
+        .values(
+            before_category=Transaction.category,
+            before_source=Transaction.category_source,
+            change_id=change_id,
+            category=category,
+            category_source=CategorySource.HAND,
+        )
+        .returning(Transaction.merchant_key)
+        .execution_options(synchronize_session=False)
+    )
+    return list(changed)
+
+
+async def _remember(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    category: str,
+    change_id: uuid.UUID,
+    shops: Sequence[str],
+) -> int:
+    """Save the answer for every shop without one. Returns how many more rows were set by hand."""
+    more = 0
+    for start in range(0, len(shops), BATCH):
+        batch = shops[start : start + BATCH]
+        answer = insert(MerchantRule).values(
+            [
+                {
+                    "user_id": user_id,
+                    "merchant_key": shop,
+                    "category": category,
+                    "source": CategorySource.USER,
+                    "change_id": change_id,
+                }
+                for shop in batch
+            ]
+        )
+        await session.execute(
+            answer.on_conflict_do_update(
+                index_elements=["user_id", "merchant_key"],
+                set_={
+                    "category": category,
+                    "source": CategorySource.USER,
+                    "change_id": change_id,
+                },
+                # A guess by the AI, or "not sorted yet", is not an answer.
+                where=or_(
+                    MerchantRule.source == CategorySource.AI,
+                    MerchantRule.category == Category.UNCATEGORIZED,
+                ),
+            )
+        )
+        # Rows that were left alone while still unsorted belong to the shop as well.
+        more += len(
+            await _set_by_hand(
+                session,
+                category,
+                change_id,
+                [
+                    Transaction.user_id == user_id,
+                    Transaction.merchant_key.in_(batch),
+                    Transaction.category == Category.UNCATEGORIZED,
+                    Transaction.category_source == CategorySource.HAND,
+                    Transaction.change_id.is_distinct_from(change_id),
+                ],
+            )
+        )
+    return more
+
+
+async def undo(session: AsyncSession, user_id: uuid.UUID, change_id: uuid.UUID) -> int:
+    """Take back one change, and return how many rows it put back.
+
+    A rule's own ID is the ID of its change, so this also takes back a rule and the rows that were
+    left out of it. A row that was changed again since then stays as it is.
+    """
+    await lock_sorting(session, user_id)
+    rows = await session.scalars(
+        update(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.change_id == change_id,
+            Transaction.category_source == CategorySource.HAND,
+            Transaction.before_category.is_not(None),
+        )
+        .values(
+            category=Transaction.before_category,
+            category_source=Transaction.before_source,
+            change_id=None,
+            before_category=None,
+            before_source=None,
+        )
+        .returning(Transaction.id)
+        .execution_options(synchronize_session=False)
+    )
+    put_back = len(rows.all())
+    shops = await session.scalars(
+        delete(MerchantRule)
+        .where(MerchantRule.user_id == user_id, MerchantRule.change_id == change_id)
+        .returning(MerchantRule.merchant_key)
+        .execution_options(synchronize_session=False)
+    )
+    rules = await session.scalars(
+        delete(TextRuleRow)
+        .where(TextRuleRow.user_id == user_id, TextRuleRow.id == change_id)
+        .returning(TextRuleRow.id)
+        .execution_options(synchronize_session=False)
+    )
+    if not (put_back + len(shops.all()) + len(rules.all())):
+        raise not_found("change")
+    return put_back + await resort(session, user_id)

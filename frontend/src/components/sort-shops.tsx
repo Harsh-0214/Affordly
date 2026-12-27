@@ -7,13 +7,18 @@ import { useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
 import { CardPaymentsNote } from "./card-payments-note";
+import { AssignBar, Floating, type Notice, PickBox, undoAction } from "./assign-bar";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { SortWithAi } from "./sort-with-ai";
-import { buttonClass } from "./ui/button";
-import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
+import { Button, buttonClass } from "./ui/button";
+import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
+import { TextField } from "./ui/field";
 import { PageHeader } from "./ui/page";
 
 type Shop = Schemas["UnsortedShopRead"];
+
+/** The most one request takes. */
+const MAX_PICKED = 1000;
 
 /** The usual answers, one press each. Everything else is in the list beside them. */
 const QUICK = ["groceries", "dining", "shopping", "transport", "entertainment", "transfers"];
@@ -21,20 +26,25 @@ const QUICK = ["groceries", "dining", "shopping", "transport", "entertainment", 
 function ShopRow({
   shop,
   busy,
+  picked,
+  onTick,
   onPick,
   onAdd,
 }: {
   shop: Shop;
   busy: boolean;
+  picked: boolean;
+  onTick: (picked: boolean) => void;
   onPick: (category: string) => void;
   onAdd: () => void;
 }) {
   const { own, label } = useCategories();
   const name = readable(shop.description);
   return (
-    <li className="py-4">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="min-w-0 text-base break-words">
+    <li className={`-mx-4 px-4 py-4 transition-colors sm:-mx-6 sm:px-6 ${picked ? "bg-tint" : ""}`}>
+      <div className="mb-3 flex items-start gap-2">
+        <PickBox label={`Pick ${name}`} checked={picked} onChange={onTick} />
+        <h2 className="min-w-0 grow text-base break-words">
           {name}
           <span className="block text-sm font-normal text-ink-soft">
             {plural(shop.count, "time")}, last on {shortDate(shop.last_on)}
@@ -78,27 +88,60 @@ export function SortShops() {
   const { label } = useCategories();
   const { run, busy, error: problem } = useAction();
   const [adding, setAdding] = useState<Shop>();
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<Notice>();
+  const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState(new Set<string>());
   if (error) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!data) return <Loading what="shops to sort" />;
 
   const pick = (shop: Shop, category: string, name = label(category)) =>
     run(async () => {
-      await api(`/transactions/${shop.transaction_id}/category`, "PATCH", { category });
-      setNotice(`${readable(shop.description)} now counts as ${name}. We will remember it.`);
+      await api(`/transactions/${shop.transaction_id}/category`, "PATCH", {
+        category,
+        scope: "shop",
+      });
+      tick([shop.transaction_id], false);
+      setNotice({
+        text: `${readable(shop.description)} now counts as ${name}. We'll remember it.`,
+      });
+    });
+
+  const wanted = search.trim().toLowerCase();
+  const shown = data.shops.filter(({ description }) => description.toLowerCase().includes(wanted));
+  const shownIds = shown.slice(0, MAX_PICKED).map(({ transaction_id }) => transaction_id);
+
+  function tick(ids: string[], on: boolean) {
+    setPicked((before) => {
+      const after = new Set(before);
+      for (const id of ids)
+        if (on) after.add(id);
+        else after.delete(id);
+      return after;
+    });
+  }
+
+  const assign = (category: string, name: string) =>
+    run(async () => {
+      const { updated, change_id } = await api<Schemas["BulkUpdated"]>(
+        "/transactions/bulk",
+        "POST",
+        { category, ids: [...picked], remember_shops: true },
+      );
+      setNotice({
+        text: `${plural(picked.size, "shop")} (${plural(updated, "purchase")}) now ${picked.size === 1 ? "counts" : "count"} as ${name}. We'll remember ${picked.size === 1 ? "it" : "them"}.`,
+        action: undoAction(change_id),
+      });
+      setPicked(new Set());
+      setSearch("");
     });
 
   return (
     <div>
       <PageHeader title="Sort the rest">
         We sort purchases on our own. These are the shops we did not know. Answer once for each and
-        we remember it for every purchase there.
+        we remember it for every purchase there. Or tick a bunch and sort them in one go.
       </PageHeader>
       <CardPaymentsNote />
-      <div className="mb-4 space-y-3 empty:hidden">
-        {notice && <SuccessNote>{notice}</SuccessNote>}
-        {problem && <ErrorNote>{problem}</ErrorNote>}
-      </div>
       {data.shops.length === 0 ? (
         <EmptyState
           title="All sorted"
@@ -112,14 +155,54 @@ export function SortShops() {
         </EmptyState>
       ) : (
         <>
-          <SortWithAi onDone={setNotice} />
-          <p className="mb-2 text-sm text-ink-soft">{plural(data.shops.length, "shop")} left</p>
-          <ul className="divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
-            {data.shops.map((shop) => (
+          <SortWithAi onDone={(text) => setNotice({ text })} />
+          <div className="mb-4 sm:max-w-md">
+            <TextField
+              label="Search these shops"
+              type="search"
+              value={search}
+              maxLength={80}
+              onChange={({ target }) => {
+                setSearch(target.value);
+                setPicked(new Set());
+              }}
+            />
+          </div>
+          <p className="mb-2 text-sm text-ink-soft">
+            {wanted
+              ? `${shown.length} of ${plural(data.shops.length, "shop")} left`
+              : `${plural(data.shops.length, "shop")} left`}
+          </p>
+          {shown.length === 0 && (
+            <p className="rounded-md bg-surface p-6">
+              No shop here says that.{" "}
+              <Button look="quiet" onClick={() => setSearch("")}>
+                Show them all
+              </Button>
+            </p>
+          )}
+          <ul className="divide-y divide-line overflow-hidden rounded-md bg-surface px-4 empty:hidden sm:px-6">
+            {shown.length > 0 && (
+              <li className="py-3">
+                <PickBox
+                  checked={shownIds.every((id) => picked.has(id))}
+                  some={picked.size > 0}
+                  onChange={(on) => setPicked(new Set(on ? shownIds : []))}
+                >
+                  Select all {shownIds.length}
+                </PickBox>
+              </li>
+            )}
+            {shown.map((shop) => (
               <ShopRow
                 key={shop.transaction_id}
                 shop={shop}
                 busy={busy}
+                picked={picked.has(shop.transaction_id)}
+                onTick={(on) => {
+                  setNotice(undefined);
+                  tick([shop.transaction_id], on);
+                }}
                 onPick={(category) => pick(shop, category)}
                 onAdd={() => setAdding(shop)}
               />
@@ -137,6 +220,17 @@ export function SortShops() {
           }}
         />
       )}
+      <Floating notice={notice} onNotice={setNotice} problem={problem}>
+        {picked.size > 0 && (
+          <AssignBar
+            count={picked.size}
+            what="shop"
+            busy={busy}
+            onAssign={assign}
+            onClear={() => setPicked(new Set())}
+          />
+        )}
+      </Floating>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import asyncio
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from affordly.ai.assistant import AssistantFailed
 from affordly.api.assistant import AllowedAssistant
@@ -34,9 +34,10 @@ from affordly.domain.statements import (
 from affordly.errors import AppError
 from affordly.models import User
 from affordly.rate_limit import limit_by_person
-from affordly.services import ledger
+from affordly.services import bulk, ledger
 from affordly.services.accounts import use_statement_balance
 from affordly.services.assistant import sort_merchants, unsorted_merchants
+from affordly.services.bulk import MAX_IDS
 from affordly.services.categories import check_category
 from affordly.services.snapshot import today_for
 
@@ -191,10 +192,59 @@ class TransactionInput(BaseModel):
 
 class CategoryUpdate(BaseModel):
     category: AnyCategory
+    scope: Literal["one", "shop"] | None = None
+    """Leave this out to change the whole shop the first time, and only this one after that."""
 
 
 class CategoryUpdated(BaseModel):
     updated: int
+
+
+class CategoryChanged(CategoryUpdated):
+    model_config = ConfigDict(from_attributes=True)
+
+    scope: Literal["one", "shop"]
+    others: int
+    """After changing only one: how many more from the same shop could follow."""
+
+
+type SearchText = Annotated[str, Field(max_length=80, pattern=r"^[^\x00]*$")]
+
+
+class PickFilter(BaseModel):
+    """The same filters the list of transactions takes."""
+
+    month: MonthText | None = None
+    category: AnyCategory | None = None
+    account_id: uuid.UUID | None = None
+    search: SearchText | None = None
+
+
+class BulkUpdate(BaseModel):
+    """Either exact `ids`, or everything that fits a `filter` apart from `except_ids`."""
+
+    category: AnyCategory
+    ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=MAX_IDS)] | None = None
+    filter: PickFilter | None = None
+    except_ids: Annotated[list[uuid.UUID], Field(max_length=MAX_IDS)] = []
+    expected: Annotated[int, Field(ge=0)] | None = None
+    """How many fit the filter on the person's screen, before taking out `except_ids`."""
+    remember_shops: bool = False
+    """Also answer for the rest of each shop, now and later."""
+
+    @model_validator(mode="after")
+    def one_way_to_pick(self) -> Self:
+        if (self.ids is None) == (self.filter is None):
+            raise ValueError("Send either ids or a filter.")
+        if self.filter is not None and self.expected is None:
+            raise ValueError("Send how many you expect with a filter.")
+        return self
+
+
+class BulkUpdated(CategoryUpdated):
+    model_config = ConfigDict(from_attributes=True)
+
+    change_id: uuid.UUID
 
 
 def _preview(content: str) -> Suggestion:
@@ -388,8 +438,37 @@ async def sort_with_ai(
 @router.patch("/transactions/{transaction_id}/category", tags=["transactions"])
 async def set_category(
     transaction_id: uuid.UUID, body: CategoryUpdate, user: CurrentUser, session: Session
-) -> CategoryUpdated:
+) -> CategoryChanged:
     await check_category(session, user.id, body.category)
-    updated = await ledger.set_category(session, user.id, transaction_id, body.category)
+    changed = await ledger.set_category(session, user.id, transaction_id, body.category, body.scope)
+    await session.commit()
+    return CategoryChanged.model_validate(changed)
+
+
+@router.post("/transactions/bulk", tags=["transactions"])
+async def set_many(body: BulkUpdate, user: CurrentUser, session: Session) -> BulkUpdated:
+    picked: list[uuid.UUID] | bulk.Everything = body.ids or []
+    if body.filter is not None:
+        month = body.filter.month
+        picked = bulk.Everything(
+            ledger.TransactionFilter(
+                Month.parse(month) if month else None,
+                body.filter.category,
+                body.filter.account_id,
+                body.filter.search,
+            ),
+            expected=body.expected or 0,
+            except_ids=body.except_ids,
+        )
+    changed = await bulk.assign(
+        session, user.id, body.category, picked, remember_shops=body.remember_shops
+    )
+    await session.commit()
+    return BulkUpdated.model_validate(changed)
+
+
+@router.post("/transactions/bulk/{change_id}/undo", tags=["transactions"])
+async def undo_many(change_id: uuid.UUID, user: CurrentUser, session: Session) -> CategoryUpdated:
+    updated = await bulk.undo(session, user.id, change_id)
     await session.commit()
     return CategoryUpdated(updated=updated)
