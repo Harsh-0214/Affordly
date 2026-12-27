@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
 import type { StatementFile } from "@/lib/import";
+import { QuickBalances } from "../accounts/quick-balances";
 import { PayNote } from "../pay-note";
 import { Button, buttonClass } from "../ui/button";
 import { Icon } from "../ui/icon";
@@ -78,21 +79,11 @@ export function ImportDone({
           )}
         </p>
       )}
-      {needsBalance && (
-        <p className="mt-3">
-          <strong>Next, add your balances.</strong> Statements show what moved, not how much is in
-          each account today.
-        </p>
-      )}
-      <div className="mt-6 *:mb-0! empty:hidden">
+      <div className="mt-6 grid gap-4 *:mb-0! empty:hidden">
+        <QuickBalances accounts={accounts} />
         <PayNote />
       </div>
       <div className="mt-6 flex flex-wrap gap-4">
-        {needsBalance && (
-          <Link href="/accounts" className={buttonClass()}>
-            Add my balances
-          </Link>
-        )}
         <Link href="/overview" className={buttonClass(needsBalance ? "secondary" : "primary")}>
           See my overview
         </Link>

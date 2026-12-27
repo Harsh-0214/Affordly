@@ -81,7 +81,7 @@ async def test_bank_rows_cannot_be_edited_and_strangers_get_nothing(
     assert (await alice.put(path, json=coffee(account))).status_code == 404
     assert (await bob.delete(path)).status_code == 404
     assert (await bob.post("/api/transactions", json=coffee(account))).status_code == 404
-    assert (await bob.get("/api/transactions/unsorted")).json() == {"shops": []}
+    assert (await bob.get("/api/transactions/unsorted")).json()["shops"] == []
     assert (await bob.get("/api/insights/months")).json()["months"] == []
 
 

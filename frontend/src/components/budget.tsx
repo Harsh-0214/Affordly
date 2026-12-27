@@ -6,6 +6,7 @@ import { api, type Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, moneyInputValue, monthName, parseMoney, plural } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
+import { PayNote } from "./pay-note";
 import { FREQUENCY_LABELS, ProfileForm } from "./profile-form";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading } from "./ui/feedback";
@@ -110,6 +111,24 @@ function BudgetRow({ line }: { line: Line }) {
         <ProgressBar percent={used} tone={over ? "bg-stop" : undefined} />
       </div>
       {editing && <TargetForm line={line} close={() => setEditing(false)} />}
+    </li>
+  );
+}
+
+/** A target for "we don't know yet" helps nobody. Sorting it does. */
+function UnsortedRow({ line }: { line: Line }) {
+  return (
+    <li className="flex items-center justify-between gap-4 py-4">
+      <div className="min-w-0">
+        <h3 className="text-base">Not sorted yet</h3>
+        <p className="text-sm text-ink-soft">
+          <span className="figure font-bold text-ink">{money(line.spent_cents)}</span> so far, and
+          we can’t tell on what
+        </p>
+      </div>
+      <Link href="/sort" className="shrink-0 font-semibold underline underline-offset-4">
+        Sort these
+      </Link>
     </li>
   );
 }
@@ -286,6 +305,7 @@ export function Budget() {
       </>
     );
   }
+  const unsorted = budget.lines.find(({ category }) => category === "uncategorized");
   return (
     <>
       <PageHeader title={headline(budget)}>
@@ -301,6 +321,7 @@ export function Budget() {
               : " We trimmed the flexible ones to fit your pay, but never by more than half.")}
         </p>
       </PageHeader>
+      <PayNote />
       <div className="stagger grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
         <PayPanel profile={profileCall.data} budget={budget} />
         <Panel
@@ -313,9 +334,12 @@ export function Budget() {
           }
         >
           <ul className="divide-y divide-line border-t border-line">
-            {budget.lines.map((line) => (
-              <BudgetRow key={line.category} line={line} />
-            ))}
+            {budget.lines
+              .filter(({ category }) => category !== "uncategorized")
+              .map((line) => (
+                <BudgetRow key={line.category} line={line} />
+              ))}
+            {unsorted && <UnsortedRow line={unsorted} />}
           </ul>
         </Panel>
       </div>

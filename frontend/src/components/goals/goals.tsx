@@ -7,7 +7,7 @@ import { useApi } from "@/lib/hooks";
 import { Button } from "../ui/button";
 import { EmptyState, LoadFailed, Loading } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
-import { GoalForm } from "./goal-form";
+import { GoalForm, type GoalStart } from "./goal-form";
 import { GoalItem } from "./goal-item";
 
 function MonthlyCheck({ list }: { list: Schemas["GoalList"] }) {
@@ -49,15 +49,47 @@ function MonthlyCheck({ list }: { list: Schemas["GoalList"] }) {
   );
 }
 
+const ROUND_TO = 5_000;
+
+/** Ready-made goals, sized by what a month really costs this person. */
+function ideas(list: Schemas["GoalList"]): { title: string; about: string; start: GoalStart }[] {
+  const { usual_month_cents: month, monthly_available_cents: spare } = list;
+  // Half of what is left over, so there is still some for fun.
+  const monthly_cents = spare && spare > 2_000 ? Math.floor(spare / 1_000) * 500 : undefined;
+  const cushion = (months: number) => Math.ceil(((month ?? 0) * months) / ROUND_TO) * ROUND_TO;
+  const funds = month
+    ? [
+        {
+          title: "One month of breathing room",
+          about: `${money(cushion(1), { round: true })}, what a usual month costs you. The best first goal there is.`,
+          start: { name: "Breathing room", target_cents: cushion(1), monthly_cents },
+        },
+        {
+          title: "Rainy day fund",
+          about: `${money(cushion(3), { round: true })}, or three months. Lost job? Broken car? You've got you.`,
+          start: { name: "Rainy day fund", target_cents: cushion(3), monthly_cents },
+        },
+      ]
+    : [];
+  return [
+    ...funds,
+    {
+      title: "A trip",
+      about: "Pay for it before you pack, and come home to photos and no bill.",
+      start: { name: "Trip", monthly_cents },
+    },
+  ];
+}
+
 export function Goals() {
   const { data, error, mutate } = useApi<Schemas["GoalList"]>("/goals");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<GoalStart>();
   if (error) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!data) return <Loading what="your goals" />;
   const form = adding && (
     <div className="mb-6">
       <Panel title="New goal">
-        <GoalForm close={() => setAdding(false)} />
+        <GoalForm start={adding} close={() => setAdding(undefined)} />
       </Panel>
     </div>
   );
@@ -68,7 +100,7 @@ export function Goals() {
           <MonthlyCheck list={data} />
         </PageHeader>
         {data.goals.length > 0 && !adding && (
-          <Button className="mb-6" onClick={() => setAdding(true)}>
+          <Button className="mb-6" onClick={() => setAdding({})}>
             Add a goal
           </Button>
         )}
@@ -77,12 +109,26 @@ export function Goals() {
       {data.goals.length === 0 && !adding && (
         <EmptyState
           title="What are you saving for?"
-          action={<Button onClick={() => setAdding(true)}>Add your first goal</Button>}
+          action={<Button onClick={() => setAdding({})}>Add your first goal</Button>}
         >
           <p>
-            A trip, a rainy day fund, a new laptop. Tell us the amount and we work out how much a
-            month it takes and when you get there.
+            Tell us the amount and we work out how much a month it takes and when you get there. Not
+            sure? Start with one of these.
           </p>
+          <ul className="mt-5 grid gap-3 text-ink md:grid-cols-3">
+            {ideas(data).map(({ title, about, start }) => (
+              <li key={title}>
+                <button
+                  type="button"
+                  onClick={() => setAdding(start)}
+                  className="h-full w-full rounded-sm bg-tint p-4 text-left transition-colors hover:bg-tint-deep"
+                >
+                  <span className="block font-semibold">{title}</span>
+                  <span className="mt-1 block text-sm">{about}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </EmptyState>
       )}
       <ul className="stagger grid items-start gap-5 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]">

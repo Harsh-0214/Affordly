@@ -6,7 +6,7 @@ import { api, type Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
-import { RecurringList } from "./recurring-list";
+import { RecurringList, RHYTHMS } from "./recurring-list";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading } from "./ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
@@ -76,9 +76,17 @@ function LeakRow({ leak }: { leak: Leak }) {
         </p>
       </div>
       <p className="text-sm text-ink-soft">
-        About {plural(leak.times_a_month, "time")} a month,{" "}
-        {money(leak.each_cents, { round: true })} each. That is{" "}
-        {money(leak.monthly_cents * 12, { round: true })} a year.
+        {leak.rhythm ? (
+          <>
+            {money(leak.each_cents)} {RHYTHMS[leak.rhythm]}.
+          </>
+        ) : (
+          <>
+            About {plural(leak.times_a_month, "time")} a month,{" "}
+            {money(leak.each_cents, { round: true })} each.
+          </>
+        )}{" "}
+        That is {money(leak.monthly_cents * 12, { round: true })} a year.
       </p>
       <p className="mt-2 max-w-prose">
         <strong>{why}</strong> {tip}

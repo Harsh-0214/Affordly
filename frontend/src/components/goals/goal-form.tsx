@@ -10,7 +10,20 @@ import { MoneyField, TextField } from "../ui/field";
 
 const MONEY_ERROR = "Enter an amount such as 1,250 or 1250.50.";
 
-export function GoalForm({ goal, close }: { goal?: Schemas["GoalRead"]; close: () => void }) {
+/** What to fill in for a goal that does not exist yet. */
+export type GoalStart = Partial<
+  Pick<Schemas["GoalRead"], "name" | "target_cents" | "monthly_cents">
+>;
+
+export function GoalForm({
+  goal,
+  start = goal,
+  close,
+}: {
+  goal?: Schemas["GoalRead"];
+  start?: GoalStart;
+  close: () => void;
+}) {
   const { run, busy, error } = useAction();
   const [problems, setProblems] = useState<Record<string, string>>({});
 
@@ -46,7 +59,7 @@ export function GoalForm({ goal, close }: { goal?: Schemas["GoalRead"]; close: (
         label="What are you saving for?"
         name="name"
         maxLength={60}
-        defaultValue={goal?.name}
+        defaultValue={start?.name}
         required
         autoFocus
       />
@@ -54,7 +67,7 @@ export function GoalForm({ goal, close }: { goal?: Schemas["GoalRead"]; close: (
         <MoneyField
           label="How much do you need?"
           name="target"
-          defaultValue={moneyInputValue(goal?.target_cents)}
+          defaultValue={moneyInputValue(start?.target_cents)}
           error={problems.target}
           required
         />
@@ -67,7 +80,7 @@ export function GoalForm({ goal, close }: { goal?: Schemas["GoalRead"]; close: (
         <MoneyField
           label="Set aside each month"
           name="monthly"
-          defaultValue={moneyInputValue(goal?.monthly_cents)}
+          defaultValue={moneyInputValue(start?.monthly_cents)}
           error={problems.monthly}
         />
         <TextField

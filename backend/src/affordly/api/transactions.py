@@ -166,10 +166,20 @@ class UnsortedShopRead(BaseModel):
     count: int
     out_cents: int
     last_on: date
+    suggested: AnyCategory | None
+
+
+class SharedWordRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    text: str
+    shops: int
 
 
 class UnsortedList(BaseModel):
     shops: list[UnsortedShopRead]
+    shared_words: list[SharedWordRead]
+    """Words that several of these shops say, so one rule could sort them together."""
 
 
 class TransactionInput(BaseModel):
@@ -417,7 +427,13 @@ async def remove_transaction(
 @router.get("/transactions/unsorted", tags=["transactions"])
 async def list_unsorted(user: CurrentUser, session: Session) -> UnsortedList:
     shops = await ledger.unsorted_shops(session, user.id)
-    return UnsortedList(shops=[UnsortedShopRead.model_validate(shop) for shop in shops])
+    return UnsortedList(
+        shops=[UnsortedShopRead.model_validate(shop) for shop in shops],
+        shared_words=[
+            SharedWordRead.model_validate(word)
+            for word in await ledger.words_worth_a_rule(session, user.id, shops)
+        ],
+    )
 
 
 @router.post("/transactions/sort-with-ai", tags=["transactions"])

@@ -96,7 +96,8 @@ _MOVE_OFF_CARD = re.compile(
 )
 _NOT_MOVE = re.compile(r"\bTAX\b|\bTAXE\b|\bINSUR|\bAIRPORT\b|\bAEROPORT\b|\bSHUTTLE\b")
 
-# Money sent to a person could be rent, a gift or anything else, so we never guess.
+# Money sent to a person could be rent, a gift or anything else, so we never guess unless the note
+# says it is rent.
 _PERSON_TO_PERSON = re.compile(
     r"\bE[- ]?(TRANSFER|TRNSFR|TFR|TRF|TRSF|TFER|XFER)|"
     r"\bINTERAC( -)? (TRANSFER|TRNSFR|TFR|TRF|TRSF|XFER|VIREMENT)|\bVIREMENTS? (PAR )?INTERAC\b|"
@@ -107,6 +108,7 @@ _PERSON_TO_PERSON = re.compile(
     rf"({_BANK}\b|COMPTE|EPARGNE|CHEQUE|CELI|REER|FONDS|SOLDE|FOLIO|VISA|MASTERCARD|PRET|MARGE|CREDIT|CARTE))"
     r"[A-Z]"
 )
+_RENT = re.compile(r"(?<!CAR )\b(RENT|LOYER)\b(?! A CAR)")
 # Shop names are stored without "INTERAC" in front, so what is left may still name a person.
 _MAY_NAME_A_PERSON = re.compile(rf"^({_TRANSFER}|VIREMENT)")
 
@@ -162,6 +164,11 @@ def fold(text: str) -> str:
 
 def is_person_to_person(description: str) -> bool:
     return bool(_PERSON_TO_PERSON.search(fold(description)))
+
+
+def is_rent_to_a_person(description: str) -> bool:
+    """An e-transfer whose note says what it was for, as in "E-TRANSFER RENT M SINGH"."""
+    return is_person_to_person(description) and bool(_RENT.search(fold(description)))
 
 
 def is_fee(description: str, amount_cents: int) -> bool:

@@ -5,6 +5,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from affordly.domain.recurring import find_recurring
 from affordly.domain.worth import Decision, Opinion, Review, review_spending, shops
 from affordly.errors import not_found
 from affordly.models import MerchantOpinion
@@ -46,7 +47,9 @@ async def set_opinion(
             )
         )
         return
-    shop = shops(await load_entries(session, user_id)).get(merchant)
+    entries = await load_entries(session, user_id)
+    newest = max((entry.posted_on for entry in entries), default=today)
+    shop = shops(entries, find_recurring(entries, newest)).get(merchant)
     if shop is None:
         raise not_found("shop")
     values = {"opinion": opinion, "decided_on": today, "before_cents": shop.monthly_cents}

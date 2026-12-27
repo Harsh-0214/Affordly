@@ -13,6 +13,7 @@ from affordly.domain.bank_words import (
     is_card_payment,
     is_fee,
     is_move_wording,
+    is_rent_to_a_person,
     may_name_a_person,
     names_a_card,
     needs_other_half,
@@ -956,6 +957,8 @@ def categorize(
     if is_person_to_person(description):
         if amount_cents > 0 and not is_card:
             return Category.INCOME, CategorySource.RULE
+        if amount_cents < 0 and is_rent_to_a_person(description):
+            return Category.HOUSING, CategorySource.RULE
         return Category.UNCATEGORIZED, CategorySource.NONE
     text = f"{fold(description)} "
     if amount_cents > 0 and _BOUNCED.search(text):

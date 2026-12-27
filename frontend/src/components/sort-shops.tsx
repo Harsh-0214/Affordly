@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { api, type Schemas } from "@/lib/api";
-import { useCategories } from "@/lib/categories";
+import { type OwnCategory, useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
 import { CardPaymentsNote } from "./card-payments-note";
 import { AssignBar, Floating, type Notice, PickBox, undoAction } from "./assign-bar";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
+import { RuleDialog } from "./rule-dialog";
 import { SortWithAi } from "./sort-with-ai";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
@@ -21,7 +22,32 @@ type Shop = Schemas["UnsortedShopRead"];
 const MAX_PICKED = 1000;
 
 /** The usual answers, one press each. Everything else is in the list beside them. */
-const QUICK = ["groceries", "dining", "shopping", "transport", "entertainment", "transfers"];
+const QUICK = ["groceries", "dining", "shopping", "transport", "entertainment"];
+const QUICK_FOR_PEOPLE = ["housing", "giving", "dining", "transfers"];
+const TO_A_PERSON = /transfer|virement/i;
+const MOST_OWN = 3;
+
+/** Our guess first, then their own categories, then the usual ones. */
+function answers(shop: Shop, own: OwnCategory[]): string[] {
+  const usual = TO_A_PERSON.test(shop.description) ? QUICK_FOR_PEOPLE : QUICK;
+  const mine = own.slice(0, MOST_OWN).map(({ key }) => key);
+  return [...new Set([...(shop.suggested ? [shop.suggested] : []), ...mine, ...usual])];
+}
+
+/** A word that many of these shops share, so one rule can do all the work. */
+function SharedWord({ text, shops, onSort }: { text: string; shops: number; onSort: () => void }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-md bg-tint p-5 sm:px-7">
+      <p className="min-w-0">
+        <strong>{plural(shops, "shop")}</strong> here say &ldquo;{text}&rdquo;. Want to sort them
+        all in one go? You can leave any of them out.
+      </p>
+      <Button look="primary" onClick={onSort}>
+        Sort every &ldquo;{text}&rdquo;
+      </Button>
+    </li>
+  );
+}
 
 function ShopRow({
   shop,
@@ -53,15 +79,19 @@ function ShopRow({
         <span className="figure shrink-0 font-bold">{money(shop.out_cents)}</span>
       </div>
       <div role="group" aria-label={`Category for ${name}`} className="flex flex-wrap gap-2">
-        {QUICK.map((key) => (
+        {answers(shop, own).map((key) => (
           <button
             key={key}
             type="button"
             disabled={busy}
             onClick={() => onPick(key)}
-            className="min-h-11 rounded-sm border border-line-strong bg-surface px-3.5 text-sm font-semibold transition-colors hover:border-accent hover:bg-tint disabled:opacity-60"
+            className={`min-h-11 rounded-sm border px-3.5 text-sm font-semibold transition-colors hover:border-accent disabled:opacity-60 ${
+              key === shop.suggested
+                ? "border-accent bg-tint hover:bg-tint-deep"
+                : "border-line-strong bg-surface hover:bg-tint"
+            }`}
           >
-            {label(key)}
+            {key === shop.suggested ? `${label(key)}?` : label(key)}
           </button>
         ))}
         <select
@@ -88,6 +118,7 @@ export function SortShops() {
   const { label } = useCategories();
   const { run, busy, error: problem } = useAction();
   const [adding, setAdding] = useState<Shop>();
+  const [word, setWord] = useState<string>();
   const [notice, setNotice] = useState<Notice>();
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState(new Set<string>());
@@ -155,6 +186,11 @@ export function SortShops() {
         </EmptyState>
       ) : (
         <>
+          <ul className="mb-4 space-y-3 empty:hidden">
+            {data.shared_words.map(({ text, shops }) => (
+              <SharedWord key={text} text={text} shops={shops} onSort={() => setWord(text)} />
+            ))}
+          </ul>
           <SortWithAi onDone={(text) => setNotice({ text })} />
           <div className="mb-4 sm:max-w-md">
             <TextField
@@ -209,6 +245,18 @@ export function SortShops() {
             ))}
           </ul>
         </>
+      )}
+      {word && (
+        <RuleDialog
+          draft={{ text: word, category: "" }}
+          close={() => setWord(undefined)}
+          onSaved={(rule, name) => {
+            setPicked(new Set());
+            setNotice({
+              text: `Everything that says “${rule.text}” now counts as ${name}. New ones too.`,
+            });
+          }}
+        />
       )}
       {adding && (
         <CategoryDialog

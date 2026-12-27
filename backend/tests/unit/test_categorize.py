@@ -112,3 +112,21 @@ def test_a_choice_carries_over_to_nearly_the_same_name() -> None:
     assert categorize("ACE UNKNOWN PLACE", -100, short)[0] is Category.UNCATEGORIZED
     person = {"INTERAC E-TRANSFER": (Category.HOUSING, CategorySource.USER)}
     assert categorize("INTERAC E-TRANSFER SAM", -100, person)[0] is Category.UNCATEGORIZED
+
+
+@pytest.mark.parametrize(
+    ("description", "category"),
+    [
+        ("E-TRANSFER RENT M SINGH", Category.HOUSING),
+        ("INTERAC E-TRANSFER A SMITH MARCH RENT", Category.HOUSING),
+        ("E-TRANSFER RENT A SMITH", Category.HOUSING),
+        ("VIREMENT INTERAC LOYER", Category.HOUSING),
+        ("E-TRANSFER RENT A CAR", Category.UNCATEGORIZED),
+        ("E-TRANSFER CAR RENT", Category.UNCATEGORIZED),
+        ("E-TRANSFER BRENT", Category.UNCATEGORIZED),
+    ],
+)
+def test_an_e_transfer_that_says_rent_is_rent(description: str, category: Category) -> None:
+    assert categorize(description, -95_000, {})[0] is category
+    # A roommate paying their share is money in.
+    assert categorize(description, 95_000, {})[0] is Category.INCOME

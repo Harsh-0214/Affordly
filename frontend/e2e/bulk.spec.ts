@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { chooseFiles, expectAccessible, expectNoSidewaysScroll, signUp } from "./helpers";
+import { expectAccessible, expectNoSidewaysScroll, importCsv, signUp } from "./helpers";
 
 const day = (place: number) =>
   `2026-${String(1 + Math.floor(place / 28)).padStart(2, "0")}-${String(1 + (place % 28)).padStart(2, "0")}`;
@@ -13,13 +13,6 @@ const STATEMENT = [
   ),
   `${day(121)},TIM HORTONS #12,-4.50`,
 ].join("\n");
-
-async function importCsv(page: Page, content: string) {
-  await page.goto("/import");
-  await chooseFiles(page, { name: "chequing.csv", content });
-  await page.getByRole("button", { name: "Import 1 statement" }).click();
-  await expect(page.getByRole("heading", { name: /added$/ })).toBeVisible();
-}
 
 async function checkLooks(page: Page) {
   for (const scheme of ["dark", "light"] as const) {

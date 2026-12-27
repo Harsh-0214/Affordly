@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from affordly.api.fields import AnyCategory
 from affordly.auth import CurrentUser, Session
+from affordly.domain.recurring import Rhythm
 from affordly.domain.worth import Leak, LeakKind, Opinion
 from affordly.services.snapshot import load_snapshot, today_for
 from affordly.services.worth import load_review, set_opinion
@@ -21,6 +22,7 @@ class ShopRead(BaseModel):
     times_a_month: int
     monthly_cents: int
     each_cents: int
+    rhythm: Rhythm | None
 
 
 class LeakRead(ShopRead):

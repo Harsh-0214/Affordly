@@ -1520,6 +1520,8 @@ export interface components {
             house_monthly_cents: number;
             /** Monthly Available Cents */
             monthly_available_cents: number | null;
+            /** Usual Month Cents */
+            usual_month_cents: number | null;
             /** Has No Pay For Now */
             has_no_pay_for_now: boolean;
         };
@@ -1820,6 +1822,7 @@ export interface components {
             monthly_cents: number;
             /** Each Cents */
             each_cents: number;
+            rhythm: components["schemas"]["Rhythm"] | null;
             kind: components["schemas"]["LeakKind"];
         };
         /** LearnRead */
@@ -2517,6 +2520,13 @@ export interface components {
             /** Fact */
             fact: string | null;
         };
+        /** SharedWordRead */
+        SharedWordRead: {
+            /** Text */
+            text: string;
+            /** Shops */
+            shops: number;
+        };
         /** ShopRead */
         ShopRead: {
             /** Merchant */
@@ -2528,6 +2538,7 @@ export interface components {
             monthly_cents: number;
             /** Each Cents */
             each_cents: number;
+            rhythm: components["schemas"]["Rhythm"] | null;
         };
         ShortName: string;
         /** SoonerRead */
@@ -2671,6 +2682,8 @@ export interface components {
         UnsortedList: {
             /** Shops */
             shops: components["schemas"]["UnsortedShopRead"][];
+            /** Shared Words */
+            shared_words: components["schemas"]["SharedWordRead"][];
         };
         /**
          * UnsortedShopRead
@@ -2693,6 +2706,7 @@ export interface components {
              * Format: date
              */
             last_on: string;
+            suggested: components["schemas"]["AnyCategory"] | null;
         };
         /** Upcoming */
         Upcoming: {

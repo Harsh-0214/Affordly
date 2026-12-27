@@ -14,11 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import NOT_SPENDING, Category, CategorySource, is_about_deposits
 from affordly.domain.categorize import merchant_key
+from affordly.domain.hints import Bought, SharedWord, shared_words, suggest_category
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
 from affordly.domain.statements import StatementRow, fingerprints
 from affordly.errors import AppError, not_found
-from affordly.models import Account, MerchantRule, Transaction
+from affordly.models import Account, MerchantRule, TextRuleRow, Transaction
 from affordly.services.sorting import lock_sorting, resort
 
 MAX_TRANSACTIONS_PER_USER = 100_000
@@ -213,6 +214,8 @@ class UnsortedShop:
     count: int
     out_cents: int
     last_on: date
+    suggested: str | None
+    """Our guess, for the person to accept with one press."""
 
 
 async def unsorted_shops(session: AsyncSession, user_id: uuid.UUID) -> list[UnsortedShop]:
@@ -232,10 +235,21 @@ async def unsorted_shops(session: AsyncSession, user_id: uuid.UUID) -> list[Unso
             count=len(items),
             out_cents=-sum(item.amount_cents for item in items),
             last_on=items[0].posted_on,
+            suggested=suggest_category(
+                items[0].description,
+                [Bought(item.posted_on, item.amount_cents) for item in items],
+            ),
         )
         for items in shops.values()
     ]
     return sorted(grouped, key=lambda shop: (-abs(shop.out_cents), shop.description))
+
+
+async def words_worth_a_rule(
+    session: AsyncSession, user_id: uuid.UUID, shops: Sequence[UnsortedShop]
+) -> list[SharedWord]:
+    rules = await session.scalars(select(TextRuleRow.text).where(TextRuleRow.user_id == user_id))
+    return shared_words((shop.description for shop in shops), list(rules))
 
 
 @dataclass(frozen=True)

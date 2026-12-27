@@ -5,7 +5,7 @@ import pytest
 from affordly.domain.categories import ESSENTIAL, Category
 from affordly.domain.goals import Goal
 from affordly.domain.ledger import Entry
-from affordly.domain.recurring import find_recurring
+from affordly.domain.recurring import Rhythm, find_recurring
 from affordly.domain.worth import (
     Decision,
     GoalBoost,
@@ -104,6 +104,19 @@ def test_amounts_are_for_a_usual_month_and_refunds_count() -> None:
     # $240 over 90 days.
     assert leak.shop.monthly_cents == 8_111
     assert (leak.shop.times_a_month, leak.shop.each_cents) == (3, 3_000)
+
+
+def test_a_steady_bill_costs_what_it_says() -> None:
+    # Four of these fall in the ninety days, which is not $16 a month.
+    [fee] = review(spend("MONTHLY FEE", Category.FEES, 1_195, 4, every=30)).waste
+    assert (fee.shop.monthly_cents, fee.shop.each_cents) == (1_195, 1_195)
+    assert (fee.shop.times_a_month, fee.shop.rhythm) == (1, Rhythm.MONTHLY)
+
+
+def test_a_refund_still_counts_for_a_steady_bill() -> None:
+    fees = spend("MONTHLY FEE", Category.FEES, 1_195, 4, every=30)
+    [fee] = review([*fees, Entry("a", END, "MONTHLY FEE", 1_195, Category.FEES)]).waste
+    assert fee.shop.rhythm is None
 
 
 def test_a_few_days_are_not_stretched_to_a_month() -> None:

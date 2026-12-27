@@ -41,6 +41,8 @@ class GoalList(BaseModel):
     monthly_total_cents: int
     house_monthly_cents: int
     monthly_available_cents: int | None
+    usual_month_cents: int | None
+    """What a month costs, to size a rainy day fund by. None without statements."""
     has_no_pay_for_now: bool
     """Between jobs, so saving can wait."""
 
@@ -81,6 +83,7 @@ async def read_goals(user: CurrentUser, session: Session) -> GoalList:
         monthly_total_cents=money.goal_saving_cents,
         house_monthly_cents=money.house_goal.active_monthly_cents if money.house_goal else 0,
         monthly_available_cents=available,
+        usual_month_cents=money.typical.total_cents if money.data_through else None,
         has_no_pay_for_now=has_no_pay_for_now(money.profile),
     )
 

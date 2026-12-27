@@ -39,6 +39,13 @@ export async function chooseFiles(page: Page, ...files: Upload[]) {
   );
 }
 
+export async function importCsv(page: Page, content: string) {
+  await page.goto("/import");
+  await chooseFiles(page, { name: "chequing.csv", content });
+  await page.getByRole("button", { name: "Import 1 statement" }).click();
+  await expect(page.getByRole("heading", { name: /added$/ })).toBeVisible();
+}
+
 export async function expectAccessible(page: Page) {
   // Text that is still fading in has less contrast than the page a person reads.
   await page.evaluate(() =>

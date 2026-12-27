@@ -7,7 +7,7 @@ a shop always wins, and money spent on needs is never called a waste.
 import re
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from enum import StrEnum
@@ -17,7 +17,7 @@ from affordly.domain.goals import Goal, months_to_cover
 from affordly.domain.ledger import Entry
 from affordly.domain.money import round_cents
 from affordly.domain.periods import DAYS_PER_MONTH
-from affordly.domain.recurring import RecurringCharge
+from affordly.domain.recurring import RecurringCharge, Rhythm, charges_a_month
 from affordly.domain.spending import STALE_ACCOUNT_DAYS
 
 WINDOW_DAYS = 90
@@ -65,6 +65,8 @@ class ShopSpending:
     times_a_month: int
     monthly_cents: int
     each_cents: int
+    rhythm: Rhythm | None = None
+    """Set for a bill that comes at a steady pace, whose amounts are then exact."""
 
 
 @dataclass(frozen=True)
@@ -129,8 +131,23 @@ class Review:
         return sum(leak.shop.monthly_cents for leak in self.maybe)
 
 
-def shops(entries: Sequence[Entry]) -> dict[str, ShopSpending]:
+def _steady(shop: ShopSpending, charge: RecurringCharge) -> ShopSpending:
+    """An $11.95 bill is $11.95 a month, however many of them fall in the days we average over."""
+    return replace(
+        shop,
+        times_a_month=charges_a_month(charge.rhythm),
+        monthly_cents=charge.monthly_cents,
+        each_cents=charge.latest_cents,
+        rhythm=charge.rhythm,
+    )
+
+
+def shops(
+    entries: Sequence[Entry], recurring: Iterable[RecurringCharge] = ()
+) -> dict[str, ShopSpending]:
     """Usual monthly spending at each shop, over up to the last ninety days of each account."""
+    steady = {charge.merchant: charge for charge in recurring if charge.is_active}
+    refunded: set[str] = set()
     by_account: dict[str, list[Entry]] = defaultdict(list)
     for entry in entries:
         by_account[entry.account_id].append(entry)
@@ -154,7 +171,9 @@ def shops(entries: Sequence[Entry]) -> dict[str, ShopSpending]:
             if entry.amount_cents < 0:
                 rate[entry.merchant] += DAYS_PER_MONTH / days
                 charges[entry.merchant].append(entry)
-    return {
+            elif entry.amount_cents > 0:
+                refunded.add(entry.merchant)
+    found_shops = {
         merchant: ShopSpending(
             merchant=merchant,
             category=max(found, key=lambda entry: entry.posted_on).category,
@@ -165,6 +184,12 @@ def shops(entries: Sequence[Entry]) -> dict[str, ShopSpending]:
         )
         for merchant, found in charges.items()
         if (cents := round_cents(monthly[merchant])) > 0
+    }
+    return {
+        merchant: _steady(shop, steady[merchant])
+        if merchant in steady and merchant not in refunded
+        else shop
+        for merchant, shop in found_shops.items()
     }
 
 
@@ -244,7 +269,8 @@ def review_spending(
     goals: Iterable[Goal],
     decisions: Iterable[Decision],
 ) -> Review:
-    by_shop = shops(entries)
+    recurring = list(recurring)
+    by_shop = shops(entries, recurring)
     decided = {decision.merchant: decision for decision in decisions}
     leaks = [
         leak for leak in find_leaks(by_shop, recurring, needs) if leak.shop.merchant not in decided

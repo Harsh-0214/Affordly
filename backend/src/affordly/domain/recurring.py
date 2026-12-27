@@ -112,6 +112,11 @@ def _detect(merchant: str, charges: Sequence[Entry], as_of: date) -> RecurringCh
     )
 
 
+def charges_a_month(rhythm: Rhythm) -> int:
+    """At least one, so read it together with the rhythm for bills that come less often."""
+    return max(round(_WINDOWS[rhythm].per_year / 12), 1)
+
+
 def _per_month(cents: int, per_year: int) -> int:
     return round_cents(Decimal(cents) * per_year / 12)
 

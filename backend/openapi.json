@@ -4611,6 +4611,17 @@
             ],
             "title": "Monthly Available Cents"
           },
+          "usual_month_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Month Cents"
+          },
           "has_no_pay_for_now": {
             "type": "boolean",
             "title": "Has No Pay For Now"
@@ -4622,6 +4633,7 @@
           "monthly_total_cents",
           "house_monthly_cents",
           "monthly_available_cents",
+          "usual_month_cents",
           "has_no_pay_for_now"
         ],
         "title": "GoalList"
@@ -5531,6 +5543,16 @@
             "type": "integer",
             "title": "Each Cents"
           },
+          "rhythm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rhythm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kind": {
             "$ref": "#/components/schemas/LeakKind"
           }
@@ -5542,6 +5564,7 @@
           "times_a_month",
           "monthly_cents",
           "each_cents",
+          "rhythm",
           "kind"
         ],
         "title": "LeakRead"
@@ -7641,6 +7664,24 @@
         ],
         "title": "SegmentRead"
       },
+      "SharedWordRead": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "shops": {
+            "type": "integer",
+            "title": "Shops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "shops"
+        ],
+        "title": "SharedWordRead"
+      },
       "ShopRead": {
         "properties": {
           "merchant": {
@@ -7661,6 +7702,16 @@
           "each_cents": {
             "type": "integer",
             "title": "Each Cents"
+          },
+          "rhythm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Rhythm"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7669,7 +7720,8 @@
           "category",
           "times_a_month",
           "monthly_cents",
-          "each_cents"
+          "each_cents",
+          "rhythm"
         ],
         "title": "ShopRead"
       },
@@ -8034,11 +8086,19 @@
             },
             "type": "array",
             "title": "Shops"
+          },
+          "shared_words": {
+            "items": {
+              "$ref": "#/components/schemas/SharedWordRead"
+            },
+            "type": "array",
+            "title": "Shared Words"
           }
         },
         "type": "object",
         "required": [
-          "shops"
+          "shops",
+          "shared_words"
         ],
         "title": "UnsortedList"
       },
@@ -8065,6 +8125,16 @@
             "type": "string",
             "format": "date",
             "title": "Last On"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8073,7 +8143,8 @@
           "description",
           "count",
           "out_cents",
-          "last_on"
+          "last_on",
+          "suggested"
         ],
         "title": "UnsortedShopRead",
         "description": "A shop we do not know. Setting the category of the one transaction settles all of them."

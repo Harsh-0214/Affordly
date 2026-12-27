@@ -153,7 +153,7 @@ async def test_sorting_shops_remembers_them_until_undone(alice: AsyncClient) -> 
     assert len(ids) == 2
     change = (await bulk(alice, "entertainment", ids=ids, remember_shops=True)).json()
     assert change["updated"] == 4
-    assert (await alice.get("/api/transactions/unsorted")).json() == {"shops": []}
+    assert (await alice.get("/api/transactions/unsorted")).json()["shops"] == []
     await load(alice, [("PAYDIRECT*TICKETS", "-9.00")], start=40)
     assert (await looks(alice, "tickets"))[-1] == ("entertainment", "user")
 
@@ -228,3 +228,21 @@ async def test_bad_or_borrowed_picks_are_refused(alice: AsyncClient, bob: AsyncC
         assert (await bulk(bob, "fees", **wrong)).status_code == 422
     assert (await bulk(bob, "fees", **everything)).json()["updated"] == 5
     assert (await looks(alice))[1] == ("uncategorized", "none")
+
+
+async def test_unknown_shops_come_with_guesses_and_a_word_to_make_a_rule_of(
+    alice: AsyncClient,
+) -> None:
+    rows = [
+        ("2026-03-01", "PAYDIRECT*KESTREL", "-20.00"),
+        ("2026-03-02", "PAYDIRECT*LUMEN", "-10.00"),
+        ("2026-03-03", "PAYDIRECT*OAKEN", "-5.00"),
+        ("2026-03-04", "KABOB HUT", "-14.00"),
+    ]
+    csv = "Date,Description,Amount\n" + "\n".join(map(",".join, rows)) + "\n"
+    assert (await alice.post("/api/imports", json=request(csv))).status_code == 200
+    found = (await alice.get("/api/transactions/unsorted")).json()
+    assert found["shared_words"] == [{"text": "paydirect", "shops": 3}]
+    assert {shop["description"]: shop["suggested"] for shop in found["shops"]}["KABOB HUT"] == (
+        "dining"
+    )

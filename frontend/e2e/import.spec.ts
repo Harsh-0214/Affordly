@@ -77,8 +77,19 @@ test("several statements for a bank account, savings and a card go in together",
   await expect(page.getByRole("heading", { name: "8 transactions added" })).toBeVisible();
   await expectAccessible(page);
 
-  await page.getByRole("link", { name: "Add my balances" }).click();
-  await expect(page.getByRole("region", { name: "Savings" })).toContainText("TFSA");
+  const balances = page.getByRole("region", { name: "How much is in each one today?" });
+  await balances.getByLabel("TFSA").fill("lots");
+  await balances.getByRole("button", { name: "Save balances" }).click();
+  await expect(balances.getByLabel("TFSA")).toHaveAccessibleDescription(/Enter an amount such as/);
+  await balances.getByLabel("TFSA").fill("1,200");
+  await balances.getByLabel("Visa, what you owe").fill("80");
+  await balances.getByRole("button", { name: "Save balances" }).click();
+  await expect(balances.getByLabel("TFSA")).toHaveCount(0);
+  await page.goto("/accounts");
+  await expect(page.getByRole("region", { name: "Savings" })).toContainText("$1,200.00");
+  await expect(page.getByRole("region", { name: "Credit cards and loans" })).toContainText(
+    "$80.00 owed",
+  );
   await page.goto("/spending");
   await page.getByLabel("Account", { exact: true }).selectOption({ label: "Visa" });
   await expect(page.getByText("3 transactions")).toBeVisible();

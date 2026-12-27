@@ -81,7 +81,7 @@ async def test_money_in_picked_for_a_purchase_still_settles_the_shop(
     await load(alice, KAFE)
     assert (await answer(alice, 2, "income", route))["updated"] == 4
     assert await found(alice) == ["income"] * 6
-    assert (await alice.get("/api/transactions/unsorted")).json() == {"shops": []}
+    assert (await alice.get("/api/transactions/unsorted")).json()["shops"] == []
 
 
 async def test_the_offer_counts_only_rows_that_would_follow(alice: AsyncClient) -> None:

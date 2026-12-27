@@ -14,7 +14,7 @@ from affordly.domain.sorting_types import Row
 from affordly.domain.text_rules import TextRule, match_text
 from affordly.domain.transfers import find_moves
 
-SORTER_VERSION = 1
+SORTER_VERSION = 2
 """Raise this when the same rows would now sort differently. Everyone is then sorted again."""
 
 type Decision = tuple[str, CategorySource]
