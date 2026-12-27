@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["iad1"],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "claude/pensive-noether-3ggf0v": true
+    }
+  },
   "services": {
     "web": {
       "root": "frontend/",

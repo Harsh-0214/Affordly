@@ -143,7 +143,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 1. Create a Vercel project from this repository, with the framework preset **Services**.
 2. Under **Storage**, add a Neon Postgres database in Washington, D.C. (`iad1`) and connect it to the project's Production environment. This sets `DATABASE_URL`.
 3. Set these for Production: `ENVIRONMENT=production`, `COOKIE_SECURE=true`, `TRUSTED_PROXY_HOPS=1`, and `APP_ORIGIN` as the exact site address, such as `https://example.vercel.app`. Logging in and saving fail if `APP_ORIGIN` is wrong.
-4. Turn off preview deployments, or give them their own database. Otherwise a preview would migrate the live one.
+4. Only the default branch deploys, as set under `git` in vercel.json. If you rename that branch, change it there too. A preview of another branch would migrate the live database, so give previews their own before you allow them.
 5. Deploy.
 
 ### Anywhere else
