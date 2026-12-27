@@ -4,11 +4,13 @@ from datetime import date
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
 
-from affordly.api.fields import Cents, ShortName
+from affordly.api.fields import AnyCategory, Cents, MonthText, ShortName
+from affordly.api.investments import HoldingRead
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import OWED, AccountKind, total_owed, total_owned, total_spendable
-from affordly.domain.gaps import find_gaps
+from affordly.domain.balance_history import NoLine
 from affordly.services import ledger
+from affordly.services.account_detail import AccountSummary, account_detail, summaries
 from affordly.services.accounts import AccountDetails, balances, save_account
 from affordly.services.snapshot import today_for
 
@@ -33,6 +35,25 @@ class GapRead(BaseModel):
     last_day: date
 
 
+class PointRead(BaseModel):
+    """The balance at the end of a day."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    cents: int
+
+
+class ProgressRead(BaseModel):
+    """How the balance moved lately. Without a line, only balances the person gave us."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    points: list[PointRead]
+    is_line: bool
+    change_cents: int
+
+
 class AccountRead(BaseModel):
     id: uuid.UUID
     name: str
@@ -43,6 +64,39 @@ class AccountRead(BaseModel):
     balance_updated_on: date | None
     transaction_count: int
     gaps: list[GapRead]
+    progress: ProgressRead | None
+
+
+class HistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    known: list[PointRead]
+    lines: list[list[PointRead]]
+    reason: NoLine | None
+
+
+class MonthFlowRead(BaseModel):
+    month: MonthText
+    in_cents: int
+    out_cents: int
+
+
+class CategorySpendingRead(BaseModel):
+    category: AnyCategory
+    cents: int
+
+
+class HeldRead(HoldingRead):
+    gain_cents: int | None
+
+
+class AccountDetailRead(AccountRead):
+    history: HistoryRead
+    months: list[MonthFlowRead]
+    categories: list[CategorySpendingRead]
+    first_day: date | None
+    last_day: date | None
+    holdings: list[HeldRead]
 
 
 class AccountList(BaseModel):
@@ -54,32 +108,62 @@ class AccountList(BaseModel):
     net_cents: int
 
 
+def _summary(summary: AccountSummary) -> AccountRead:
+    account = summary.account
+    return AccountRead(
+        id=account.id,
+        name=account.name,
+        kind=AccountKind(account.kind),
+        is_owed=account.kind in OWED,
+        is_spendable=account.is_spendable,
+        balance_cents=account.balance_cents,
+        balance_updated_on=account.balance_updated_on,
+        transaction_count=summary.transaction_count,
+        gaps=[GapRead.model_validate(gap) for gap in summary.gaps],
+        progress=summary.progress and ProgressRead.model_validate(summary.progress),
+    )
+
+
 @router.get("")
 async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
-    accounts = await ledger.list_accounts(session, user.id)
-    days = await ledger.days_by_account(session, user.id)
-    known = balances(accounts)
+    found = await summaries(session, user.id)
+    known = balances([summary.account for summary in found])
     owned, owed, spendable = total_owned(known), total_owed(known), total_spendable(known)
     return AccountList(
-        accounts=[
-            AccountRead(
-                id=account.id,
-                name=account.name,
-                kind=AccountKind(account.kind),
-                is_owed=account.kind in OWED,
-                is_spendable=account.is_spendable,
-                balance_cents=account.balance_cents,
-                balance_updated_on=account.balance_updated_on,
-                transaction_count=len(days.get(account.id, [])),
-                gaps=[GapRead.model_validate(gap) for gap in find_gaps(days.get(account.id, []))],
-            )
-            for account in accounts
-        ],
+        accounts=[_summary(summary) for summary in found],
         owned_cents=owned,
         spendable_cents=spendable,
         put_away_cents=owned - spendable,
         owed_cents=owed,
         net_cents=owned - owed,
+    )
+
+
+@router.get("/{account_id}")
+async def read_account(
+    account_id: uuid.UUID, user: CurrentUser, session: Session
+) -> AccountDetailRead:
+    detail = await account_detail(session, user.id, account_id)
+    return AccountDetailRead(
+        **_summary(detail.summary).model_dump(),
+        history=HistoryRead.model_validate(detail.history),
+        months=[
+            MonthFlowRead(month=str(m.month), in_cents=m.in_cents, out_cents=m.out_cents)
+            for m in detail.months
+        ],
+        categories=[
+            CategorySpendingRead(category=category, cents=cents)
+            for category, cents in detail.categories
+        ],
+        first_day=detail.first_day,
+        last_day=detail.last_day,
+        holdings=[
+            HeldRead(
+                **HoldingRead.model_validate(item).model_dump(),
+                gain_cents=None if item.cost_cents is None else item.value_cents - item.cost_cents,
+            )
+            for item in detail.holdings
+        ],
     )
 
 

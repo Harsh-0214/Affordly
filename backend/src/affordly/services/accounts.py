@@ -5,11 +5,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly.domain.accounts import AccountKind, Balance
+from affordly.domain.accounts import OWED, AccountKind, Balance
 from affordly.errors import AppError, not_found
 from affordly.models import Account, BalanceRecord
 from affordly.services.ledger import check_room_for_account, list_accounts
@@ -83,16 +84,34 @@ async def save_account(
     )
     if any(a.name.lower() == details.name.lower() and a.id != account.id for a in existing):
         raise name_taken
+    # A new name says nothing about the balance, so an old one is not passed off as today's.
+    # Saving with no change at all does: it is how a person says that it is still right.
+    renamed = (account.name, account.kind, account.is_spendable) != (
+        details.name,
+        details.kind,
+        details.is_spendable,
+    )
+    # What was held says nothing about what is owed, so those balances would only mislead.
+    turned = account.kind is not None and (account.kind in OWED) != (details.kind in OWED)
+    is_new_balance = account.balance_cents != details.balance_cents or turned or not renamed
     account.name = details.name
     account.kind = details.kind
-    account.balance_cents = details.balance_cents
-    account.balance_updated_on = today
     account.is_spendable = details.is_spendable
+    if is_new_balance:
+        account.balance_cents = details.balance_cents
+        account.balance_updated_on = today
     try:
         await session.flush()
     except IntegrityError as exc:
         # The same name was saved by another request at the same moment.
         raise name_taken from exc
-    await record_balance(session, account, details.balance_cents, today)
+    if turned:
+        await session.execute(
+            delete(BalanceRecord).where(
+                BalanceRecord.account_id == account.id, BalanceRecord.user_id == user_id
+            )
+        )
+    if is_new_balance:
+        await record_balance(session, account, details.balance_cents, today)
     # What a row means depends on the kind of account it is in.
     await resort(session, user_id)

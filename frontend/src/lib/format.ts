@@ -45,6 +45,7 @@ function dateFormat(options: Intl.DateTimeFormatOptions): (isoDate: string) => s
 
 export const shortDate = dateFormat({ month: "short", day: "numeric" });
 export const longDate = dateFormat({ month: "long", day: "numeric", year: "numeric" });
+const monthAndDay = dateFormat({ month: "long", day: "numeric" });
 export const monthName = dateFormat({ month: "long" });
 export const monthAndYear = dateFormat({ month: "long", year: "numeric" });
 export const monthShort = dateFormat({ month: "short" });
@@ -53,6 +54,12 @@ export const monthShortYear = dateFormat({ month: "short", year: "2-digit" });
 /** Today where this person is, as year-month-day. */
 export function today(): string {
   return new Intl.DateTimeFormat("sv-SE").format(new Date());
+}
+
+/** Leaves the year out when there is no doubt which one it is. */
+export function nearDate(isoDate: string, now = today()): string {
+  const days = (Date.parse(now) - Date.parse(isoDate)) / 86_400_000;
+  return Math.abs(days) < 300 ? monthAndDay(isoDate) : longDate(isoDate);
 }
 
 export function daysInMonth(month: string): number {

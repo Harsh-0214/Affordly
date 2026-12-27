@@ -14,26 +14,12 @@ import { ErrorNote, LoadFailed, Loading, SuccessNote } from "../ui/feedback";
 import { LearnLink } from "../learn/learn-link";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { shade, ShareBar } from "../ui/shares";
+import { Change, HoldingList, isKnown } from "./holding-list";
 import { HoldingsEditor } from "./holdings-editor";
 import { PictureReview } from "./picture-review";
 
 type Account = Schemas["InvestmentAccount"];
 type Holding = Schemas["HoldingRead"];
-type Known = Holding & { cost_cents: number };
-
-const shares = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 4 });
-const isKnown = (holding: Holding): holding is Known => holding.cost_cents !== null;
-
-function Change({ value, cost }: { value: number; cost: number }) {
-  const change = value - cost;
-  const percent = cost > 0 ? ` (${Math.abs(Math.round((change / cost) * 1000) / 10)}%)` : "";
-  return (
-    <span className={`figure ${change < 0 ? "text-stop" : "text-go"}`}>
-      {change < 0 ? "Down" : "Up"} {money(Math.abs(change), { round: true })}
-      {percent}
-    </span>
-  );
-}
 
 function AccountPanel({ account, onEdit }: { account: Account; onEdit: () => void }) {
   return (
@@ -52,33 +38,7 @@ function AccountPanel({ account, onEdit }: { account: Account; onEdit: () => voi
       {account.holdings.length === 0 ? (
         <p className="text-ink-soft">We know the balance, but not what is in it.</p>
       ) : (
-        <ul className="divide-y divide-line">
-          {account.holdings.map((holding) => (
-            <li key={holding.symbol} className="flex justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <p>
-                  <strong>{holding.symbol}</strong>{" "}
-                  {holding.name.toUpperCase() !== holding.symbol && (
-                    <span className="break-words text-ink-soft">{holding.name}</span>
-                  )}
-                </p>
-                {holding.quantity !== null && (
-                  <p className="figure text-sm text-ink-soft">
-                    {shares.format(holding.quantity)} {holding.quantity === 1 ? "share" : "shares"}
-                  </p>
-                )}
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="figure font-bold">{money(holding.value_cents)}</p>
-                {isKnown(holding) && holding.cost_cents !== holding.value_cents && (
-                  <p className="text-sm">
-                    <Change value={holding.value_cents} cost={holding.cost_cents} />
-                  </p>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <HoldingList holdings={account.holdings} />
       )}
       <Button
         look="secondary"

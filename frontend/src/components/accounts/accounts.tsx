@@ -2,17 +2,18 @@
 
 import { useState } from "react";
 import { type GroupId, KIND_LABELS, MONEY_GROUPS, type MoneyGroup } from "@/lib/accounts";
-import { api, type Schemas } from "@/lib/api";
-import { longDate, money, plural } from "@/lib/format";
+import type { Schemas } from "@/lib/api";
+import { longDate, money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { Button } from "../ui/button";
-import { Confirm } from "../ui/confirm";
 import { LoadFailed, Loading } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { Rolling } from "../ui/rolling";
 import { AccountForm } from "./account-form";
 import { Payments } from "./payments";
+import { RemoveAccount } from "./remove-account";
 import { Row } from "./row";
+import { Trend } from "./trend";
 
 type Account = Schemas["AccountRead"];
 type AccountList = Schemas["AccountList"];
@@ -24,10 +25,10 @@ const ADD_FIRST: Record<GroupId, string> = {
 };
 
 function AccountRow({ account }: { account: Account }) {
-  const count = account.transaction_count;
   return (
     <Row
       name={account.name}
+      href={`/accounts/${account.id}`}
       amount={
         account.balance_cents === null ? (
           <span className="text-wait">Add a balance</span>
@@ -41,21 +42,11 @@ function AccountRow({ account }: { account: Account }) {
             <p>{KIND_LABELS[account.kind]}</p>
           )}
           {account.balance_updated_on && <p>Updated {longDate(account.balance_updated_on)}</p>}
+          {account.progress && <Trend progress={account.progress} owed={account.is_owed} />}
         </>
       }
       editForm={(close, remove) => <AccountForm account={account} close={close} remove={remove} />}
-      confirm={(close) => (
-        <Confirm
-          title={`Remove ${account.name}`}
-          confirmLabel="Remove account"
-          action={() => api(`/accounts/${account.id}`, "DELETE")}
-          close={close}
-        >
-          {count > 0
-            ? `Remove this account and its ${plural(count, "transaction")}? You can import the file again later.`
-            : "Remove this account from Affordly? Nothing changes at your bank."}
-        </Confirm>
-      )}
+      confirm={(close) => <RemoveAccount account={account} close={close} />}
     />
   );
 }
@@ -176,8 +167,9 @@ export function Accounts() {
         <Payments />
       </div>
       <p className="mt-8 max-w-prose text-sm text-ink-soft">
-        Balances are what you typed in, so update them now and then. We save for yearly and
-        three-month bills in equal monthly parts, and start on a one-time bill a year ahead.
+        Balances are what you typed in or what your statement said, so update them now and then. We
+        save for yearly and three-month bills in equal monthly parts, and start on a one-time bill a
+        year ahead.
       </p>
       <Disclaimer />
     </>

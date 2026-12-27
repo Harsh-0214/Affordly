@@ -13,6 +13,7 @@ from affordly.domain.house import Province
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.domain.sorting import SORTER_VERSION
+from affordly.domain.statements import StatementRow
 from affordly.models import (
     AccessToken,
     Profile,
@@ -25,6 +26,26 @@ from affordly.models import (
 from affordly.services.accounts import AccountDetails, record_balance, save_account
 from affordly.services.investments import HoldingDetails, save_holdings
 from affordly.services.ledger import add_rows, find_or_create_account
+
+TO_SAVINGS_CENTS = 18_000
+TO_TFSA_CENTS = 45_000
+TFSA_BEFORE = (2_005_000, 1_845_000, 1_870_000, 1_731_000, 1_690_000, 1_542_000)
+"""What the TFSA was worth one month ago, two months ago and so on."""
+
+
+def money_moved(chequing: list[StatementRow]) -> tuple[list[StatementRow], list[StatementRow]]:
+    """A little goes to savings and the TFSA on each payday. Both sides of it, by account."""
+    paydays = [row.posted_on for row in chequing if row.amount_cents == PAY_CENTS]
+    out = [
+        StatementRow(day, name, -cents)
+        for day in paydays
+        for name, cents in (
+            ("TRANSFER TO SAVINGS", TO_SAVINGS_CENTS),
+            ("TRANSFER TO TFSA", TO_TFSA_CENTS),
+        )
+    ]
+    into = [StatementRow(day, "TRANSFER FROM CHEQUING", TO_SAVINGS_CENTS) for day in paydays]
+    return out, into
 
 
 async def create_demo_user(
@@ -44,8 +65,9 @@ async def create_demo_user(
 
     today = today_in(time_zone, now)
     demo = build_demo(today)
+    moved_out, moved_in = money_moved(demo.chequing)
     for name, kind, rows, balance in (
-        ("Everyday chequing", AccountKind.CHEQUING, demo.chequing, 449_000),
+        ("Everyday chequing", AccountKind.CHEQUING, [*demo.chequing, *moved_out], 449_000),
         ("Visa card", AccountKind.CREDIT_CARD, demo.card, 63_000),
     ):
         account = await find_or_create_account(session, user.id, name, kind)
@@ -66,6 +88,11 @@ async def create_demo_user(
         AccountDetails("Savings", AccountKind.SAVINGS, 270_000, is_spendable=False),
     ):
         await save_account(session, user.id, details, today)
+    savings = await find_or_create_account(session, user.id, "Savings", AccountKind.SAVINGS)
+    await add_rows(session, user.id, savings, moved_in)
+    tfsa = await find_or_create_account(session, user.id, "TFSA", AccountKind.TFSA)
+    for months, cents in enumerate(TFSA_BEFORE, start=1):
+        await record_balance(session, tfsa, cents, add_months(today, -months))
     await save_holdings(
         session,
         user.id,
