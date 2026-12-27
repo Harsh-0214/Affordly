@@ -1516,6 +1516,8 @@ export interface components {
             house_monthly_cents: number;
             /** Monthly Available Cents */
             monthly_available_cents: number | null;
+            /** Has No Pay For Now */
+            has_no_pay_for_now: boolean;
         };
         /** GoalRead */
         GoalRead: {
@@ -2061,6 +2063,8 @@ export interface components {
         /** PayDecline */
         PayDecline: {
             amount_cents: components["schemas"]["PositiveCents"];
+            /** Name */
+            name?: string | null;
         };
         /**
          * PayFrequency

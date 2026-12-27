@@ -4600,6 +4600,10 @@
               }
             ],
             "title": "Monthly Available Cents"
+          },
+          "has_no_pay_for_now": {
+            "type": "boolean",
+            "title": "Has No Pay For Now"
           }
         },
         "type": "object",
@@ -4607,7 +4611,8 @@
           "goals",
           "monthly_total_cents",
           "house_monthly_cents",
-          "monthly_available_cents"
+          "monthly_available_cents",
+          "has_no_pay_for_now"
         ],
         "title": "GoalList"
       },
@@ -6251,6 +6256,18 @@
         "properties": {
           "amount_cents": {
             "$ref": "#/components/schemas/PositiveCents"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "type": "object",
