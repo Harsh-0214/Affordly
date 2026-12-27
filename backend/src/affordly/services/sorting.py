@@ -7,7 +7,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import CategorySource
+from affordly.domain.categories import Category, CategorySource
 from affordly.domain.sorting import SORTER_VERSION, decide
 from affordly.domain.sorting_types import Row
 from affordly.domain.text_rules import TextRule
@@ -58,6 +58,11 @@ async def load_texts(session: AsyncSession, user_id: uuid.UUID) -> list[TextRule
     return [TextRule(rule.text, rule.category, rule.except_text) for rule in rules]
 
 
+def is_old_ai_fee(rule: MerchantRule) -> bool:
+    """The AI could once answer "fees", and did so for card payments. Those answers are ignored."""
+    return rule.source == CategorySource.AI and rule.category == Category.FEES
+
+
 async def resort(session: AsyncSession, user_id: uuid.UUID) -> int:
     """Decide every category again, and return how many changed. Hold the lock first.
 
@@ -68,6 +73,8 @@ async def resort(session: AsyncSession, user_id: uuid.UUID) -> int:
     shops: dict[str, str] = {}
     ai_shops: dict[str, str] = {}
     for rule in await session.scalars(select(MerchantRule).where(MerchantRule.user_id == user_id)):
+        if is_old_ai_fee(rule):
+            continue
         (ai_shops if rule.source == CategorySource.AI else shops)[rule.merchant_key] = rule.category
     decisions = decide(
         [row for row, _, _ in rows.values()],

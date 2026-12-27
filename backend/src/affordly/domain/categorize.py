@@ -1,13 +1,19 @@
 """Sort transactions by merchant.
 
-Order: the person's choice, a built-in rule, their choice for a shop with nearly the same name,
-then unsorted.
+Order: the person's choice, bank wording for fees, card payments and transfers, a built-in rule,
+their choice for a shop with nearly the same name, then unsorted.
 """
 
 import re
-import unicodedata
 from collections.abc import Mapping
 
+from affordly.domain.bank_words import (
+    fold,
+    is_card_payment,
+    is_fee,
+    is_move_wording,
+)
+from affordly.domain.bank_words import is_person_to_person as is_person_to_person
 from affordly.domain.categories import Category, CategorySource
 
 _PREFIXES = re.compile(
@@ -43,23 +49,6 @@ RULES: tuple[tuple[Category, tuple[str, ...]], ...] = (
             "GST CREDIT",
             "CRA ",
             "EI CANADA",
-        ),
-    ),
-    (
-        Category.TRANSFERS,
-        (
-            "TRANSFER",
-            "TFR-",
-            "PAYMENT RECEIVED",
-            "PAYMENT - THANK YOU",
-            "PAYMENT THANK YOU",
-            "PAIEMENT MERCI",
-            "VISA PAYMENT",
-            "MASTERCARD PAYMENT",
-            "AMEX PAYMENT",
-            "CREDIT CARD PAYMENT",
-            "WEALTHSIMPLE",
-            "QUESTRADE",
         ),
     ),
     (
@@ -883,22 +872,8 @@ _PATTERNS = tuple(
 )
 
 
-# Money sent to a person could be rent, a gift or anything else, so we never guess.
-_PERSON_TO_PERSON = re.compile(r"\bE-?(TRANSFER|TFR)|VIREMENT INTERAC")
-
-
 # A payment that bounced comes back. It undoes money sent, so it is neither pay nor a refund.
 _BOUNCED = re.compile(r"\bITEM RETURNED\b|\bRETURNED (ITEM|PAYMENT|CHEQUE)\b|\bNSF RETURN")
-
-
-def _fold(text: str) -> str:
-    """Upper case without accents, so "Métro" and "METRO" match."""
-    decomposed = unicodedata.normalize("NFKD", text.upper())
-    return " ".join("".join(ch for ch in decomposed if not unicodedata.combining(ch)).split())
-
-
-def is_person_to_person(description: str) -> bool:
-    return bool(_PERSON_TO_PERSON.search(_fold(description)))
 
 
 def _is_code(word: str) -> bool:
@@ -909,12 +884,20 @@ def _is_code(word: str) -> bool:
 
 def merchant_key(description: str) -> str:
     """A stable name for a merchant: "TIM HORTONS #1234 TORONTO ON" becomes "TIM HORTONS"."""
-    text = _PREFIXES.sub("", _fold(description))
+    text = _PREFIXES.sub("", fold(description))
     text = " ".join(word for word in _NOISE.sub(" ", text).split() if not _is_code(word))
     while (shorter := _PLACES.sub("", text).strip()) and shorter != text:
         text = shorter
     text = text.lstrip("- ")
-    return (text or _fold(description))[:80]
+    return (text or fold(description))[:80]
+
+
+def known_shop(description: str) -> bool:
+    """Whether the built-in words place this as something bought, or a charge."""
+    text = f"{fold(description)} "
+    return any(
+        pattern.search(text) for category, pattern in _PATTERNS if category is not Category.INCOME
+    )
 
 
 def similar_choice(
@@ -951,10 +934,17 @@ def categorize(
     known = remembered.get(merchant_key(description))
     if known is not None:
         return known
+    if is_fee(description, amount_cents):
+        return Category.FEES, CategorySource.RULE
     if amount_cents < 0 and is_person_to_person(description):
         return Category.UNCATEGORIZED, CategorySource.NONE
-    text = f"{_fold(description)} "
+    text = f"{fold(description)} "
     if amount_cents > 0 and _BOUNCED.search(text):
+        return Category.TRANSFERS, CategorySource.RULE
+    # Before the shops, or paying a store's own card would look like shopping there.
+    if is_card_payment(description, amount_cents, on_card=is_card) or is_move_wording(
+        description, amount_cents
+    ):
         return Category.TRANSFERS, CategorySource.RULE
     for category, pattern in _PATTERNS:
         # Nobody is paid onto a credit card. Money in there is a refund or a payment.

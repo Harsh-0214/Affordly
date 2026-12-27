@@ -62,8 +62,12 @@ def _check_words(text: str) -> None:
 
 
 def check_choices(choices: Mapping[int, str], count: int) -> dict[int, Category]:
-    """Keep answers about merchants we asked about, in categories that hold spending."""
-    allowed = {str(c): c for c in Category if c not in NOT_SPENDING | {Category.UNCATEGORIZED}}
+    """Keep answers about merchants we asked about, in categories that hold spending.
+
+    Bank fees are left to the built-in words. A guess there once turned card payments into fees.
+    """
+    refused = NOT_SPENDING | {Category.UNCATEGORIZED, Category.FEES}
+    allowed = {str(c): c for c in Category if c not in refused}
     return {
         index: allowed[choice]
         for index, choice in choices.items()

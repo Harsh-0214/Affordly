@@ -130,8 +130,7 @@ async def test_an_unreachable_api_fails_cleanly(api: FakeApi) -> None:
         await assistant(api).explain(REQUEST)
 
 
-def test_the_schema_offers_every_spending_category() -> None:
+def test_the_schema_offers_every_spending_category_but_bank_fees() -> None:
     offered = set(get_args(SpendingChoice.__value__))
-    assert offered == {str(c) for c in set(Category) - NOT_SPENDING - {Category.UNCATEGORIZED}} | {
-        "unsure"
-    }
+    left_out = NOT_SPENDING | {Category.UNCATEGORIZED, Category.FEES}
+    assert offered == {str(c) for c in set(Category) - left_out} | {"unsure"}
