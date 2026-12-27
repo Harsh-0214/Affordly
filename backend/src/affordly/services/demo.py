@@ -14,6 +14,7 @@ from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.domain.sorting import SORTER_VERSION
 from affordly.domain.statements import StatementRow
+from affordly.domain.work import WorkStatus
 from affordly.models import (
     AccessToken,
     Profile,
@@ -81,6 +82,7 @@ async def create_demo_user(
             pay_frequency=PayFrequency.BIWEEKLY,
             next_pay_date=demo.next_pay_date,
             cushion_cents=150_000,
+            work_status=WorkStatus.FULL_TIME,
         )
     )
     for details in (

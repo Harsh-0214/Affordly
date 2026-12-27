@@ -151,11 +151,13 @@ class MoneyTools:
                     _money("safe_to_spend", free, "Safe to spend now")
                     if free >= 0
                     else _money("short_now", -free, "Short right now"),
-                    _date("next_payday", money.next_payday, "Next payday"),
+                    _date("next_payday", money.through, "Next payday")
+                    if money.has_payday
+                    else _date("through", money.through, "No regular pay, so looking ahead to"),
                     _money(
                         "held_for_bills_and_spending",
-                        answer.until_payday_cents,
-                        "Held for bills and spending until payday",
+                        answer.needed_cents,
+                        "Held for bills and spending until then",
                     ),
                     _money("safety_cushion", money.cushion_cents, "Safety cushion"),
                     _money("owed_on_cards", money.card_debt_cents, "Owed on cards"),
@@ -313,9 +315,9 @@ _TOOLS: dict[str, tuple[str, type[_Input], _Function]] = {
         MoneyTools.monthly_surplus,
     ),
     "get_safe_to_spend": (
-        "What the person can spend right now, after bills and usual spending until payday, card"
-        " debt, bigger bills to come and their safety cushion. Use it for questions with no"
-        " particular purchase.",
+        "What the person can spend right now, after bills and usual spending until payday (or for"
+        " 30 days if they have no pay right now), card debt, bigger bills to come and their safety"
+        " cushion. Use it for questions with no particular purchase.",
         NoInput,
         MoneyTools.safe_to_spend,
     ),

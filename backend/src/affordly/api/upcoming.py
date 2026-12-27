@@ -23,10 +23,12 @@ class BillRead(BaseModel):
 
 
 class SafeToSpend(BaseModel):
-    """What is left after bills, usual spending until payday, card debt and the cushion."""
+    """What is left after bills, usual spending, card debt and the cushion."""
 
     cents: int
-    next_payday: date
+    through: date
+    next_payday: date | None
+    """None when there is no regular pay. We then look 30 days ahead."""
 
 
 class Upcoming(BaseModel):
@@ -49,7 +51,11 @@ async def read_upcoming(user: CurrentUser, session: Session) -> Upcoming:
         through=through,
         bills=[BillRead.model_validate(bill) for bill in bills],
         total_cents=sum(bill.amount_cents for bill in bills),
-        safe=SafeToSpend(cents=result.answer.spare_now_cents, next_payday=result.money.next_payday)
+        safe=SafeToSpend(
+            cents=result.answer.spare_now_cents,
+            through=result.money.through,
+            next_payday=result.money.through if result.money.has_payday else None,
+        )
         if result
         else None,
         missing=missing_details(snapshot),

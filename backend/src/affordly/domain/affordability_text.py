@@ -12,9 +12,19 @@ def affordability_facts(answer: Answer, money: MoneyNow) -> list[Fact]:
         cash("price", answer.price_cents, "price of the item"),
         cash("cash", money.cash_cents, "money in the bank now"),
         cash("cushion", money.cushion_cents, "safety cushion that stays untouched"),
-        cash("until_payday", answer.until_payday_cents, "bills and spending before next payday"),
-        Fact("next_payday", FactKind.DATE, money.next_payday.isoformat(), "next payday"),
-        cash("income", money.income_cents, "average monthly take-home pay"),
+        *(
+            [
+                cash("until_payday", answer.needed_cents, "bills and spending before next payday"),
+                Fact("next_payday", FactKind.DATE, money.through.isoformat(), "next payday"),
+                cash("income", money.income_cents, "average monthly take-home pay"),
+            ]
+            if money.has_payday
+            else [
+                cash("month_ahead", answer.needed_cents, "bills and spending in the next 30 days"),
+                Fact("through", FactKind.DATE, money.through.isoformat(), "last of those 30 days"),
+                cash("income", money.income_cents, "regular pay a month, as they have no job now"),
+            ]
+        ),
         cash("typical_spending", money.typical_spending_cents, "usual monthly spending"),
     ]
     if answer.card_debt_cents:
@@ -80,11 +90,18 @@ def _held_back(answer: Answer) -> list[str]:
     return [f"That already allows for {' and '.join(held)}."] if held else []
 
 
+_NEEDS = {
+    True: "your bills until payday",
+    False: "your bills and usual spending for the next 30 days",
+}
+
+
 def affordability_text(answer: Answer) -> str:
     if answer.reason is Reason.COVERED:
         parts = [
-            "You have {spare_now} free to spend after your bills until payday and your safety"
-            " cushion. Buying this leaves {left_after}."
+            "You have {spare_now} free to spend after"
+            f" {_NEEDS[answer.has_payday]} and your safety cushion. Buying this leaves"
+            " {left_after}."
         ]
         parts += _held_back(answer)
         if answer.goal_saving_cents:
@@ -93,14 +110,17 @@ def affordability_text(answer: Answer) -> str:
             parts.append(
                 "One thing to watch: your usual spending and goals add up to {monthly_short} more"
                 " than your pay each month."
+                if answer.has_payday
+                else "With no regular pay right now, a usual month takes about {monthly_short} out"
+                " of what you have. Keep that much in mind before you say yes."
             )
         return " ".join(parts)
 
     have = (
         "You have {spare_now} free to spend right now, so you are {gap} short."
         if answer.spare_now_cents > 0
-        else "After bills until payday and your safety cushion, nothing is free to spend right now."
-        " You are {gap} short."
+        else f"After {_NEEDS[answer.has_payday]} and your safety cushion, nothing is free to spend"
+        " right now. You are {gap} short."
     )
     match answer.reason:
         case Reason.SAVE_FIRST:
@@ -114,6 +134,11 @@ def affordability_text(answer: Answer) -> str:
             then = (
                 "With {monthly_free} left over each month, saving for it would take more than two"
                 " years."
+            )
+        case _ if not answer.has_payday:
+            then = (
+                "While there is no regular pay coming in, your savings have a bigger job: looking"
+                " after you. Let this one wait, and ask again once pay starts."
             )
         case _:
             then = (

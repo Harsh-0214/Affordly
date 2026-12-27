@@ -45,7 +45,7 @@ def test_one_cent_more_is_not_yet() -> None:
 def test_bills_and_everyday_spending_until_payday_are_held_back() -> None:
     answer = can_afford(100_000, money(recurring=160_000, bills=150_000, payday_in=14), [], TODAY)
     # $1,400 of everyday spending a month, 14 of 30.42 days, rounded up, plus the bills.
-    assert answer.until_payday_cents == 150_000 + 64_439
+    assert answer.needed_cents == 150_000 + 64_439
     assert answer.spare_now_cents == 300_000 - 100_000 - 214_439
     assert answer.gap_cents == 114_439
 

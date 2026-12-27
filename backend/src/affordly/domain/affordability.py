@@ -42,11 +42,13 @@ class MoneyNow:
     income_cents: int
     typical_spending_cents: int
     recurring_monthly_cents: int
-    bills_before_payday_cents: int
-    next_payday: date
+    bills_due_cents: int
+    through: date
+    """The next payday. Without one, a day far enough ahead to be safe."""
     card_debt_cents: int = 0
     set_aside_cents: int = 0
     scheduled_monthly_cents: int = 0
+    has_payday: bool = True
 
 
 @dataclass(frozen=True)
@@ -77,7 +79,9 @@ class Answer:
     verdict: Verdict
     reason: Reason
     price_cents: int
-    until_payday_cents: int
+    needed_cents: int
+    """Bills and everyday spending to cover first, until the next payday if there is one."""
+    has_payday: bool
     card_debt_cents: int
     set_aside_cents: int
     spare_now_cents: int
@@ -103,11 +107,11 @@ def find_price(text: str) -> int | None:
     return cents if 0 < cents <= MAX_CENTS else None
 
 
-def needed_until_payday(money: MoneyNow, today: date) -> int:
-    """Known bills due by payday, plus a share of everyday spending for the days left."""
-    days = max((money.next_payday - today).days, 0)
+def needed_first(money: MoneyNow, today: date) -> int:
+    """Known bills due by then, plus a share of everyday spending for the days left."""
+    days = max((money.through - today).days, 0)
     everyday = max(money.typical_spending_cents - money.recurring_monthly_cents, 0)
-    return money.bills_before_payday_cents + ceil_cents(Decimal(everyday) * days / DAYS_PER_MONTH)
+    return money.bills_due_cents + ceil_cents(Decimal(everyday) * days / DAYS_PER_MONTH)
 
 
 def monthly_surplus(money: MoneyNow, goals: Sequence[Goal]) -> MonthlySurplus:
@@ -118,12 +122,12 @@ def monthly_surplus(money: MoneyNow, goals: Sequence[Goal]) -> MonthlySurplus:
 
 
 def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: date) -> Answer:
-    until_payday = needed_until_payday(money, today)
+    needed = needed_first(money, today)
     spare_now = (
         money.cash_cents
         - money.card_debt_cents
         - money.cushion_cents
-        - until_payday
+        - needed
         - money.set_aside_cents
     )
     surplus = monthly_surplus(money, goals)
@@ -144,7 +148,8 @@ def can_afford(price_cents: int, money: MoneyNow, goals: Sequence[Goal], today: 
         verdict=verdict,
         reason=reason,
         price_cents=price_cents,
-        until_payday_cents=until_payday,
+        needed_cents=needed,
+        has_payday=money.has_payday,
         card_debt_cents=money.card_debt_cents,
         set_aside_cents=money.set_aside_cents,
         spare_now_cents=spare_now,

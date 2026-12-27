@@ -84,7 +84,9 @@ export function ImportDone({
           each account today.
         </p>
       )}
-      <PayNote />
+      <div className="mt-6 *:mb-0! empty:hidden">
+        <PayNote />
+      </div>
       <div className="mt-6 flex flex-wrap gap-4">
         {needsBalance && (
           <Link href="/accounts" className={buttonClass()}>

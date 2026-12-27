@@ -72,7 +72,9 @@ export function Afford() {
     ? PARTS.filter((part) => part !== "cash" || accountsCash === null)
     : PARTS.filter((part) => missing.some((name) => name === part));
   const balance = accountsCash ?? profile.data.cash_cents;
-  const hasDetails = balance !== null && profile.data.next_pay_date !== null;
+  const hasDetails =
+    balance !== null &&
+    (profile.data.next_pay_date !== null || profile.data.monthly_income_cents === 0);
 
   return (
     <div>

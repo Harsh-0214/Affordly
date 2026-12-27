@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.periods import PayFrequency, monthly_pay
+from affordly.domain.work import WorkStatus
 from affordly.models import Profile
 
 
@@ -23,7 +24,16 @@ async def save_profile(
         )
 
 
+def has_no_pay_for_now(profile: Profile) -> bool:
+    """Between jobs, with no other regular money typed in. That is an answer, not a gap."""
+    has_pay = profile.pay_cents is not None and profile.pay_frequency is not None
+    return profile.work_status == WorkStatus.BETWEEN_JOBS and not has_pay
+
+
 def monthly_income(profile: Profile) -> int | None:
+    """None means we have to ask."""
+    if has_no_pay_for_now(profile):
+        return 0
     if profile.pay_cents is None or profile.pay_frequency is None:
         return None
     return monthly_pay(profile.pay_cents, PayFrequency(profile.pay_frequency))

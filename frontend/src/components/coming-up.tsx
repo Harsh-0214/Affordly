@@ -84,8 +84,10 @@ export function SafeToSpend() {
       <p className="max-w-prose text-white/80">
         {safe ? (
           <>
-            Until payday on {longDate(safe.next_payday)}, after your bills, usual spending, card
-            debt and safety cushion.{" "}
+            {safe.next_payday
+              ? `Until payday on ${longDate(safe.next_payday)}`
+              : `For the next 30 days, until ${longDate(safe.through)}`}
+            , after your bills, usual spending, card debt and safety cushion.{" "}
           </>
         ) : (
           "Tell us your pay and balances to see what you can spend without worrying. "

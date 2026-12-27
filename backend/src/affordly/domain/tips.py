@@ -194,7 +194,8 @@ def _old_balance(data: TipInput) -> Tip | None:
 
 
 def _left_over(data: TipInput) -> int | None:
-    if data.income_cents is None:
+    # With no pay at all, saying that more goes out than comes in would only rub it in.
+    if not data.income_cents:
         return None
     return data.income_cents - sum(data.typical.values())
 

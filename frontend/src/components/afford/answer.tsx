@@ -35,7 +35,7 @@ function Working({ working }: { working: Schemas["Working"] }) {
             )}
             <Row label="Safety cushion" cents={-working.cushion_cents} />
             <Row
-              label={`Bills and everyday spending until ${longDate(working.next_payday)}`}
+              label={`Bills and everyday spending until ${longDate(working.through)}`}
               cents={-working.until_payday_cents}
             />
             <Row label="Free now" cents={working.spare_now_cents} strong />
@@ -44,7 +44,10 @@ function Working({ working }: { working: Schemas["Working"] }) {
         <section>
           <h3 className="mb-1 text-base">Left over each month</h3>
           <dl>
-            <Row label="Average monthly pay" cents={working.income_cents} />
+            <Row
+              label={working.next_payday ? "Average monthly pay" : "Regular pay, for now"}
+              cents={working.income_cents}
+            />
             <Row label="Usual spending" cents={-working.typical_spending_cents} />
             {working.scheduled_monthly_cents > 0 && (
               <Row label="Scheduled payments" cents={-working.scheduled_monthly_cents} />
@@ -70,7 +73,9 @@ function Working({ working }: { working: Schemas["Working"] }) {
           </li>
         )}
         <li>
-          Your pay and spending stay about the same.{" "}
+          {working.next_payday
+            ? "Your pay and spending stay about the same."
+            : "You have no regular pay for now, so we look 30 days ahead and count on what you have."}{" "}
           {working.typical_months_used > 0
             ? `Usual spending is the average of your last ${plural(working.typical_months_used, "full month")}.`
             : "Usual spending is estimated from only a few weeks, so treat this as rough."}

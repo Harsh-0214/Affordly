@@ -62,7 +62,10 @@ class Working(BaseModel):
     cushion_cents: int
     cushion_is_default: bool
     until_payday_cents: int
-    next_payday: date
+    """Bills and everyday spending up to `through`."""
+    through: date
+    next_payday: date | None
+    """None when there is no regular pay. We then look 30 days ahead."""
     spare_now_cents: int
     income_cents: int
     typical_spending_cents: int
@@ -110,8 +113,9 @@ def _to_answer(item: str, snapshot: Snapshot, assessment: Assessment) -> AnswerR
             set_aside_cents=money.set_aside_cents,
             cushion_cents=money.cushion_cents,
             cushion_is_default=snapshot.profile.cushion_cents is None,
-            until_payday_cents=answer.until_payday_cents,
-            next_payday=money.next_payday,
+            until_payday_cents=answer.needed_cents,
+            through=money.through,
+            next_payday=money.through if money.has_payday else None,
             spare_now_cents=answer.spare_now_cents,
             income_cents=money.income_cents,
             typical_spending_cents=money.typical_spending_cents,

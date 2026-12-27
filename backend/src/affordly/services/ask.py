@@ -103,7 +103,11 @@ def built_in_answer(snapshot: Snapshot, asked: Asked, why: WhyBuiltIn) -> Reply:
     result = tools.run(tool, tool_input)
     if not text:
         said = {fact.id: fact_text(fact) for section in result.sections for fact in section.facts}
-        until = f"until your next payday on {said['next_payday']}"
+        until = (
+            f"until your next payday on {said['next_payday']}"
+            if "next_payday" in said
+            else f"for the next 30 days, until {said['through']}"
+        )
         text = (
             f"You have {said['safe_to_spend']} safe to spend {until}."
             if "safe_to_spend" in said
