@@ -4,6 +4,10 @@ import { expectAccessible, expectNoSidewaysScroll, startDemo } from "./helpers";
 const PUBLIC_PAGES = ["/", "/login", "/signup"];
 const PRIVATE_PAGES = [
   "/overview",
+  "/overview?month=all",
+  "/months",
+  "/sort",
+  "/investments",
   "/spending",
   "/worth-it",
   "/ask",

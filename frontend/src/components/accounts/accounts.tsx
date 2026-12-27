@@ -119,11 +119,11 @@ function Split({ list }: { list: AccountList }) {
         className="flex h-3.5 w-full animate-grow gap-1 overflow-hidden rounded-full"
       >
         <span className="bg-accent" style={{ flexGrow: list.spendable_cents }} />
-        <span className="bg-mint-deep" style={{ flexGrow: list.put_away_cents }} />
+        <span className="bg-tint-deep" style={{ flexGrow: list.put_away_cents }} />
       </div>
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-1">
         <Part label="To spend" cents={list.spendable_cents} dot="bg-accent" />
-        <Part label="Put away" cents={list.put_away_cents} dot="bg-mint-deep" />
+        <Part label="Put away" cents={list.put_away_cents} dot="bg-tint-deep" />
         {list.owed_cents > 0 && <Part label="Owed" cents={list.owed_cents} dot="bg-stop" />}
       </dl>
     </div>

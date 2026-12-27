@@ -19,9 +19,9 @@ export async function signUp(page: Page) {
 
 type Upload = { name: string; content: string | Buffer };
 
-/** Adds files under an account on the import page. */
-export async function chooseFiles(page: Page, account: string, ...files: Upload[]) {
-  await page.getByLabel(new RegExp(`files for ${account}$`)).setInputFiles(
+/** Puts files on the import page, which works out the account of each. */
+export async function chooseFiles(page: Page, ...files: Upload[]) {
+  await page.getByLabel(/^(Choose|Add more) files$/).setInputFiles(
     files.map(({ name, content }) => ({
       name,
       mimeType: name.endsWith(".pdf") ? "application/pdf" : "text/csv",

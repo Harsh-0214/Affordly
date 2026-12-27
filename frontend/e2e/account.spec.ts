@@ -29,7 +29,7 @@ test("a wrong password gets a clear message", async ({ page }) => {
 test("a new user sees where to start", async ({ page }) => {
   await signUp(page);
   await page.goto("/overview");
-  await expect(page.getByRole("link", { name: "Import statements" }).last()).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Import files" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Welcome to Affordly" })).toBeVisible();
 });
 
@@ -43,9 +43,11 @@ test("the server sends a strict security policy and no browser errors appear", a
   expect(errors).toEqual([]);
 });
 
-test("the demo gets three tips from its own numbers", async ({ page }) => {
+test("the demo gets warnings and next steps from its own numbers", async ({ page }) => {
   await startDemo(page);
-  const tips = page.getByRole("region", { name: "Worth a look" });
-  await expect(tips.getByText("goes to things that give you little back")).toBeVisible();
-  await expect(tips.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Watch out for" })).toContainText("Netflix");
+  const next = page.getByRole("region", { name: "Next steps" });
+  await expect(next.getByText("goes to things that give you little back")).toBeVisible();
+  await next.getByRole("link", { name: "Sort them now" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sort the rest" })).toBeVisible();
 });

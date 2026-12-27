@@ -107,7 +107,10 @@ function GoalEffects({ answer }: { answer: Answer }) {
 
 export function AnswerPanel({ answer }: { answer: Answer }) {
   return (
-    <section aria-label="Answer" className="animate-rise rounded-md bg-surface p-6 sm:p-10">
+    <section
+      aria-label="Answer"
+      className="animate-rise rounded-md border border-line bg-surface p-6 sm:p-10"
+    >
       <h2 className="text-xl break-words text-ink-soft">
         {answer.item}, <span className="figure">{money(answer.price_cents)}</span>
       </h2>

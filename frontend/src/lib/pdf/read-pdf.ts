@@ -2,6 +2,7 @@ import type { Word } from "./page-text";
 import { PdfProblem, type PdfStatement, readStatement } from "./statement";
 
 const MAX_PAGES = 60;
+const HEADING_WORDS = 150;
 
 /** Pieces can hold several words, so each word's place is worked out from its share of the width. */
 function splitWords(text: string, left: number, width: number, bottom: number, size: number) {
@@ -15,8 +16,14 @@ function splitWords(text: string, left: number, width: number, bottom: number, s
   }));
 }
 
-/** Reads a PDF inside the browser. The file itself is never sent anywhere. */
-export async function readPdf(bytes: ArrayBuffer, today: string): Promise<PdfStatement> {
+/**
+ * Reads a PDF inside the browser. The file itself is never sent anywhere, and neither is its
+ * heading, which only helps to tell what sort of account it is about.
+ */
+export async function readPdf(
+  bytes: ArrayBuffer,
+  today: string,
+): Promise<PdfStatement & { heading: string }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   pdfjs.GlobalWorkerOptions.workerSrc = new URL(
     "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
@@ -44,7 +51,8 @@ export async function readPdf(bytes: ArrayBuffer, today: string): Promise<PdfSta
         }),
       );
     }
-    return readStatement(pages, today);
+    const heading = (pages[0] ?? []).slice(0, HEADING_WORDS).map(({ text }) => text);
+    return { ...readStatement(pages, today), heading: heading.join(" ") };
   } catch (error) {
     if (error instanceof PdfProblem) throw error;
     if (error instanceof Error && error.name === "PasswordException") {

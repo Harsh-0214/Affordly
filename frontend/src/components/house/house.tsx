@@ -225,7 +225,7 @@ export function House() {
           Change my numbers
         </Button>
       </div>
-      <div className="mb-6 animate-rise rounded-md bg-mint p-5 sm:p-7">
+      <div className="mb-6 animate-rise rounded-md bg-tint p-5 sm:p-7">
         <Explanation explanation={result.explanation} round />
         <AiExplanation path="/house/explain" round />
       </div>

@@ -1,4 +1,4 @@
-import type { GroupId } from "./accounts";
+import { type GroupId, MONEY_GROUPS } from "./accounts";
 import type { Schemas } from "./api";
 import type { PdfStatement } from "./pdf/statement";
 
@@ -11,11 +11,19 @@ export type Slot = {
   name: string;
   kind: Schemas["AccountKind"];
   isNew: boolean;
+  /** What we called it. The person may rename it, and the next file still finds it. */
+  guessed?: string;
 };
+
+/** Comes before a kind of account in the list of places a file can go. */
+export const NEW_ACCOUNT = "new:";
 
 export type StatementFile = {
   id: string;
-  slot: string;
+  /** Missing until the file has been read. */
+  slot?: string;
+  /** False when we had little to go by and the person should check the account. */
+  sure?: boolean;
   fileName: string;
   content?: string;
   preview?: Schemas["Preview"];
@@ -47,6 +55,19 @@ export function firstMapping(preview: Schemas["Preview"], group: GroupId): Mappi
     in_column: isSplit ? preview.in_column : null,
     positive_is_spending: !isSplit && group === "owed" && preview.positive_is_spending,
   };
+}
+
+export const groupOf = (kind: Schemas["AccountKind"]) =>
+  MONEY_GROUPS.find(({ kinds }) => kinds.includes(kind))!;
+
+/** The same columns read for another kind of account. Plus and minus may mean something else. */
+export function moveMapping(
+  mapping: Mapping,
+  preview: Schemas["Preview"],
+  group: GroupId,
+): Mapping {
+  if (mapping.amount_column == null) return mapping;
+  return { ...mapping, positive_is_spending: group === "owed" && preview.positive_is_spending };
 }
 
 /** Turns money out into money in, and the other way round. */

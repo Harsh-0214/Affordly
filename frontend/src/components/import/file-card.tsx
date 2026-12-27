@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { MoneyGroup } from "@/lib/accounts";
 import type { Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
@@ -27,7 +28,7 @@ function Rows({ check, group }: { check: Schemas["ImportCheck"]; group: MoneyGro
         className="mt-3 max-h-96 overflow-auto rounded-sm bg-surface"
       >
         <table className="w-full text-left text-sm">
-          <thead className="sticky top-0 bg-mint">
+          <thead className="sticky top-0 bg-tint">
             <tr>
               <th scope="col" className={heading}>
                 Date
@@ -110,11 +111,14 @@ export function FileCard({
   group,
   onMapping,
   onRemove,
+  children,
 }: {
   file: StatementFile;
-  group: MoneyGroup;
-  onMapping: (mapping: Mapping) => void;
+  /** Settles what plus and minus mean. Missing until we know which account the file is for. */
+  group?: MoneyGroup;
+  onMapping?: (mapping: Mapping) => void;
   onRemove: () => void;
+  children?: ReactNode;
 }) {
   const { mapping, preview, check, error, balanceCheck, missed = [] } = file;
   const datesUnclear = preview && preview.date_formats.length > 1;
@@ -132,13 +136,14 @@ export function FileCard({
           Remove
         </Button>
       </div>
+      {children}
       {isReading && (
         <p role="status" className="text-ink-soft">
           Reading this file
         </p>
       )}
       {error && <ErrorNote>{error}</ErrorNote>}
-      {mapping && datesUnclear && (
+      {mapping && onMapping && datesUnclear && (
         <div className="max-w-md">
           <SelectField
             label="Date style"
@@ -156,7 +161,7 @@ export function FileCard({
           </SelectField>
         </div>
       )}
-      {check && mapping && (
+      {check && mapping && group && onMapping && (
         <>
           <Totals
             check={check}
@@ -190,7 +195,7 @@ export function FileCard({
           <Rows check={check} group={group} />
         </>
       )}
-      {mapping && preview && !file.isPdf && (
+      {mapping && onMapping && preview && !file.isPdf && (
         <ColumnPicker
           preview={preview}
           mapping={mapping}

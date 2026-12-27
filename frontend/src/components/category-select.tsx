@@ -1,11 +1,11 @@
 "use client";
 
-import { Dialog } from "radix-ui";
 import { type FormEvent, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { BUILT_IN, type OwnCategory } from "@/lib/categories";
 import { useAction } from "@/lib/hooks";
 import { Button } from "./ui/button";
+import { Dialog } from "./ui/dialog";
 import { ErrorNote } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
 
@@ -119,17 +119,12 @@ export function CategoryDialog({
   close: () => void;
 }) {
   return (
-    <Dialog.Root open onOpenChange={(open) => !open && close()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-30 animate-fade bg-black/60" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-40 max-h-dvh animate-sheet-in overflow-y-auto rounded-t-[2rem] bg-surface p-6 pb-8 sm:inset-0 sm:m-auto sm:h-fit sm:max-w-lg sm:animate-rise sm:rounded-md sm:p-8">
-          <Dialog.Title className="text-2xl">Add your own category</Dialog.Title>
-          <Dialog.Description className="mt-2 mb-5 text-ink-soft">
-            {forWhat} will move to it. You can use it for anything else too.
-          </Dialog.Description>
-          <CategoryForm submitLabel="Add category" onSaved={onSaved} close={close} />
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog
+      title="Add your own category"
+      about={`${forWhat} will move to it. You can use it for anything else too.`}
+      close={close}
+    >
+      <CategoryForm submitLabel="Add category" onSaved={onSaved} close={close} />
+    </Dialog>
   );
 }

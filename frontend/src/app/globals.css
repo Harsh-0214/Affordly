@@ -1,37 +1,38 @@
 @import "tailwindcss";
 
-/* Money green on calm neutrals. Each colour names its light value, then its dark one. */
+/* Ink on ledger paper. Blue is the app, green is money in, red is trouble, and the yellow marker
+   picks out the one figure that matters. Each colour names its light value, then its dark one. */
 @theme {
-  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
 
-  --color-canvas: light-dark(#f2f7f1, #08120d);
-  --color-surface: light-dark(#ffffff, #111f18);
-  --color-ink: light-dark(#0d2419, #e9f4ed);
-  --color-ink-soft: light-dark(#4a6054, #a4b9ad);
-  --color-line: light-dark(#dbe7dd, #24382e);
-  --color-line-strong: light-dark(#6a8375, #6d8a7b);
-  --color-accent: light-dark(#0b7a47, #43d98a);
-  --color-mint: light-dark(#d6f3df, #17382a);
-  --color-mint-deep: light-dark(#b1e6c4, #22513c);
-  --color-action: light-dark(#0b3d28, #43d98a);
-  --color-action-deep: light-dark(#0b7a47, #7cebb0);
-  --color-on-action: light-dark(#ffffff, #06170e);
-  --color-go: light-dark(#0b7a47, #43d98a);
-  --color-go-pale: light-dark(#d6f3df, #17382a);
+  --color-canvas: light-dark(#f3f4f7, #0c0e14);
+  --color-surface: light-dark(#ffffff, #151822);
+  --color-ink: light-dark(#12151f, #eceef5);
+  --color-ink-soft: light-dark(#545b6e, #a3aabd);
+  --color-line: light-dark(#dfe2ea, #282d3b);
+  --color-line-strong: light-dark(#737b90, #747d94);
+  --color-accent: light-dark(#2743d6, #9dadff);
+  --color-tint: light-dark(#e8ecfd, #1f2645);
+  --color-tint-deep: light-dark(#cdd6fb, #2c3768);
+  --color-action: light-dark(#2743d6, #9dadff);
+  --color-action-deep: light-dark(#1b2f9e, #c0caff);
+  --color-on-action: light-dark(#ffffff, #0c0e14);
+  --color-go: light-dark(#0b7548, #4fd394);
+  --color-go-pale: light-dark(#dcf3e7, #14332a);
   --color-wait: light-dark(#8a5200, #f6c25b);
-  --color-wait-pale: light-dark(#fdeecd, #3a2c0d);
+  --color-wait-pale: light-dark(#fdeecd, #382b10);
   --color-stop: light-dark(#b3263e, #ff94a3);
-  --color-stop-pale: light-dark(#fce5e9, #40171f);
+  --color-stop-pale: light-dark(#fce5e9, #3d1a22);
   --color-on-stop: light-dark(#ffffff, #2c070e);
 
-  /* Deep green panels look the same in both themes. */
-  --color-night: #0b2e20;
-  --color-night-soft: #14573b;
-  --color-fresh: #8fe8b4;
+  /* Deep ink panels look the same in both themes. */
+  --color-night: #161c3d;
+  --color-night-soft: #2a3365;
+  --color-marker: #ffd94a;
   --color-stop-soft: #ffb3bf;
 
-  --radius-sm: 12px;
-  --radius-md: 24px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
 
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -149,7 +150,7 @@
   }
 
   .on-night :focus-visible {
-    outline-color: var(--color-fresh);
+    outline-color: var(--color-marker);
   }
 
   button:not(:disabled),
@@ -159,7 +160,7 @@
   }
 
   ::selection {
-    background: var(--color-fresh);
+    background: var(--color-marker);
     color: var(--color-night);
   }
 
@@ -237,7 +238,7 @@
 
 @utility chevron {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236d8a7b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23737b90' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-position: right 0.75rem center;
   background-repeat: no-repeat;
   background-size: 1rem;

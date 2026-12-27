@@ -6,7 +6,7 @@ Affordly is a personal finance web app for everyday people in Canada. It turns b
 
 In scope: CSV and PDF import, built-in and own categories, spending worth cutting, coming bills, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
 
-Out of scope: bank connections, investments, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
+Out of scope: bank connections, live investment prices, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
 
 ## Assumptions
 
@@ -52,6 +52,7 @@ Backend layers, with dependencies pointing inward only:
 | SWR | Caching and revalidation for client data. |
 | radix-ui | Accessible dialog behaviour (focus trap, escape, labelling). |
 | openapi-typescript (dev) | Frontend types come from the API schema, so they cannot drift. |
+| tesseract.js | Reads portfolio screenshots in the browser, so the picture never leaves the device. |
 | Hypothesis (dev) | Property-based tests for money and dates. |
 
 No queue, cache server or extra service is needed.
@@ -60,11 +61,12 @@ No queue, cache server or extra service is needed.
 
 | Table | Main columns |
 |---|---|
-| `user` | id, email, hashed_password, is_demo, expires_at, time_zone, ai_enabled |
+| `user` | id, email, hashed_password, is_demo, expires_at, time_zone, ai_enabled, overview_layout |
 | `access_token` | token digest, user_id, created_at |
 | `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cash_updated_on, cushion_cents |
 | `account` | id, user_id, name, kind, balance_cents, balance_updated_on, is_spendable |
-| `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint |
+| `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint, is_manual |
+| `holding` | id, user_id, account_id, symbol, name, quantity, value_cents, cost_cents |
 | `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
 | `custom_category` | key, user_id, name, is_need |
 | `merchant_opinion` | user_id, merchant_key, opinion (keep or cut), decided_on, before_cents |

@@ -61,7 +61,7 @@ export function EmptyState({
   action: ReactNode;
 }) {
   return (
-    <section className="max-w-xl animate-rise rounded-md bg-surface p-7 sm:p-10">
+    <section className="max-w-xl animate-rise rounded-md border border-line bg-surface p-7 sm:p-10">
       <h2 className="text-2xl">{title}</h2>
       <div className="mt-2 text-ink-soft">{children}</div>
       <div className="mt-6">{action}</div>

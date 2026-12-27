@@ -1,7 +1,7 @@
 import { type ComponentProps, type ReactNode, useId } from "react";
 
 const CONTROL =
-  "min-h-12 w-full rounded-sm border border-line-strong bg-surface px-4 py-2 text-ink transition-colors placeholder:text-ink-soft hover:border-ink aria-invalid:border-2 aria-invalid:border-stop";
+  "min-h-11 w-full rounded-sm border border-line-strong bg-surface px-3.5 py-2 text-ink transition-colors placeholder:text-ink-soft hover:border-ink aria-invalid:border-2 aria-invalid:border-stop";
 
 type FieldProps = {
   label: string;

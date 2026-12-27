@@ -16,6 +16,8 @@ export function factText(
       return plural(Number(value), "month");
     case "days":
       return plural(Number(value), "day");
+    case "purchases":
+      return plural(Number(value), "purchase");
     case "merchant":
       return readable(String(value));
     case "category":

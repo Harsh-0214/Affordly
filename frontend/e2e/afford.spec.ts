@@ -45,7 +45,7 @@ test("a new person is asked only for what is missing", async ({ page }) => {
   await expect(page.getByText("First we need to see your spending")).toBeVisible();
 
   await page.goto("/import");
-  await chooseFiles(page, "Chequing", {
+  await chooseFiles(page, {
     name: "march.csv",
     content: "Date,Description,Amount\n2026-03-15,TIM HORTONS,-4.50\n2026-03-16,RENT,-900",
   });

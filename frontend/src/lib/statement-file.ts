@@ -4,6 +4,10 @@ const MAX_PDF_BYTES = 15_000_000;
 
 export const isPdf = (file: { name: string }) => /\.pdf$/i.test(file.name);
 
+/** A picture of a broker's app, which holds investments and not transactions. */
+export const isPicture = (file: { name: string }) =>
+  /\.(png|jpe?g|webp|heic|heif)$/i.test(file.name);
+
 /** Many Canadian banks still export in the older Windows encoding, so try UTF-8 first, then that. */
 export function decodeStatement(bytes: ArrayBuffer): string {
   try {

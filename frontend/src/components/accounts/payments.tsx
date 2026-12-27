@@ -28,7 +28,7 @@ function DateTile({ date }: { date: string | null }) {
   return (
     <span
       aria-hidden
-      className="flex size-13 shrink-0 flex-col items-center justify-center rounded-sm bg-mint leading-tight"
+      className="flex size-13 shrink-0 flex-col items-center justify-center rounded-sm bg-tint leading-tight"
     >
       <span className="text-xs">{month}</span>
       {day && <span className="figure text-xl font-bold">{day}</span>}

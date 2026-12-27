@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { expectAccessible, PASSWORD, signUp, startDemo } from "./helpers";
+import { chooseFiles, expectAccessible, PASSWORD, signUp, startDemo } from "./helpers";
 
 test("the AI helper appears only after it is turned on", async ({ page }) => {
   await startDemo(page);
@@ -28,7 +28,7 @@ test("the AI helper appears only after it is turned on", async ({ page }) => {
   await expect(page.getByText("The price of the item is $2,600.00")).toBeVisible();
   await expectAccessible(page);
 
-  await page.goto("/spending?category=uncategorized");
+  await page.goto("/sort");
   await page.getByRole("button", { name: "Sort these with AI" }).click();
   await expect(page.getByText(/The AI helper sorted \d+ purchase/)).toBeVisible();
 });
@@ -67,4 +67,21 @@ test("remove an imported account", async ({ page }) => {
   await page.getByRole("button", { name: "Remove account" }).click();
   await expect(page.getByText("Visa card")).toHaveCount(0);
   await expect(page.getByText("Everyday chequing")).toBeVisible();
+});
+
+test("with the AI helper on, an import sorts the shops we do not know", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/settings");
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH",
+  );
+  await page.getByLabel("Use the AI helper").check();
+  await saved;
+  await page.goto("/import");
+  await chooseFiles(page, {
+    name: "chequing.csv",
+    content: "Date,Description,Amount\n2026-04-21,KESTREL & CO,-30.00\n",
+  });
+  await page.getByRole("button", { name: "Import 1 statement" }).click();
+  await expect(page.getByText("Every one of them is sorted")).toBeVisible();
 });

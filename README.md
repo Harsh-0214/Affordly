@@ -1,14 +1,18 @@
 # Affordly
 
-Plain answers about your money, for everyday people in Canada.
+All your money, month by month. A personal finance tracker for Canada.
 
-Most money apps show charts and leave you to work out what they mean. Affordly answers the questions people actually ask: *Where does my money go? Can I afford this? How far away is a house?* You bring a CSV or PDF statement from your bank. There is no bank login, and a demo with made-up data needs no signup.
+Affordly is the money spreadsheet that fills itself in. Drop in your card, chequing and savings statements (CSV or PDF) and screenshots of your investments. It works out which account each file is for, sorts every purchase, and shows each month on its own, all months side by side, or everything at once. Then it says what to watch out for and what to do next. There is no bank login, and a demo with made-up data needs no signup.
 
-![Overview: spending this month, what is safe to spend, tips and coming bills](docs/screenshots/overview-desktop.png)
+![Overview: this month's totals, what to watch out for, next steps and what is safe to spend](docs/screenshots/overview-desktop.png)
 
-| Can I afford this? | House planner | On a phone |
+| Month by month | Investments | On a phone |
 |---|---|---|
-| ![Answer: not yet, with the date it becomes affordable](docs/screenshots/afford-desktop.png) | ![House planner: cash and income gaps](docs/screenshots/house-desktop.png) | ![Affordability answer on a phone](docs/screenshots/afford-phone.png) |
+| ![Every category against every month](docs/screenshots/months-desktop.png) | ![Investments: holdings, gains and how they are spread](docs/screenshots/investments-desktop.png) | ![The overview on a phone](docs/screenshots/overview-phone.png) |
+
+| Can I afford this? | House planner | Everything at once |
+|---|---|---|
+| ![Answer: not yet, with the date it becomes affordable](docs/screenshots/afford-desktop.png) | ![House planner: cash and income gaps](docs/screenshots/house-desktop.png) | ![All months added up](docs/screenshots/everything-desktop.png) |
 
 | Worth it or waste? | Accounts and scheduled payments | Dark mode |
 |---|---|---|
@@ -18,16 +22,18 @@ Most money apps show charts and leave you to work out what they mean. Affordly a
 
 ## What it does
 
-1. **Import** several bank, savings and card statements at once, as CSV or PDF, each under its own account. Check what was read, and skip rows you already have.
-2. **Overview**: what is safe to spend until payday, where the month went, bills in the next 30 days, and what you kept.
-3. **Spending** by category, including categories you make yourself. Correct one once and it is remembered.
-4. **Worth it or waste?** Points out fees, delivery apps, forgotten subscriptions and small habits, with a tip for each. You say what is worth it, and it tracks what you cut.
-5. **Budget** built from your real spending and your pay, with targets you can change.
-6. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
-7. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
-8. **Goals** with progress, the monthly amount needed, and a projected date.
-9. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
-10. **Tips** from your own numbers.
+1. **Import** everything in one go: statements as CSV or PDF, and portfolio screenshots. Affordly works out the account from the file's name, its rows and the top of the page, and you can move a file if the guess is wrong. Rows you already have are skipped.
+2. **Automatic sorting.** Purchases land in a category on their own. The few shops it does not know go on one short list, and one answer sorts every purchase there from then on.
+3. **Overview** of one month or of everything: money in, out and kept, what to watch out for (a double charge, a price rise, a missing statement), next steps, bills and balances. Choose which parts to show and in which order.
+4. **Month by month**: every category against every month, like a spreadsheet. Press a number to see what is behind it, or download it for Excel.
+5. **Transactions.** Search, filter, correct, or type in your own. When the bank's row arrives later, it takes the place of the one you typed.
+6. **Investments** from any broker, read from a screenshot or typed in, with gains and how it is all spread.
+7. **Worth it or waste?** Points out fees, delivery apps, forgotten subscriptions and small habits, with a tip for each. You say what is worth it, and it tracks what you cut.
+8. **Budget** built from your real spending and your pay, with targets you can change.
+9. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
+10. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
+11. **Goals** with progress, the monthly amount needed, and a projected date.
+12. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
 
 It has light and dark themes, and follows your device until you pick one.
 
@@ -83,6 +89,7 @@ flowchart LR
 | Money is integer cents. Mortgage maths uses `Decimal` | Floats lose cents | None worth noting |
 | The AI returns text with fact IDs such as `{spare_now}`, never figures | A wrong number cannot reach the user. Any digit, number word or unknown ID is refused, and the built-in text is shown | AI wording is sometimes refused when it was harmless |
 | PDFs are read in the browser with `pdfjs-dist`, Mozilla's PDF reader | The file, with its name, address and account number, never reaches the server, and a harmful PDF cannot either | One more dependency, loaded only when someone picks a PDF |
+| Screenshots are read in the browser with Tesseract, served from the app itself | A picture of someone's portfolio never leaves their device, and there is no paid service to call | About 5 MB to load the first time, and the person checks the numbers before saving |
 | One backend process, no queue or cache | Far less to run and understand | Rate limits live in memory, so a second process would need shared storage |
 | Reads load all of a person's transactions and compute in Python | One tested implementation, no duplicate SQL logic | Slower with very large histories. The limit is 100,000 rows each |
 | Sessions in the database, not JWTs | They can be revoked at once | One query per request |
@@ -121,9 +128,10 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 ## Privacy
 
 - The uploaded file is read once in memory and never stored. Long numbers, such as card numbers, are masked before anything is saved.
+- Screenshots are read on the device and never uploaded. Which account a file went to is remembered in that browser, and cleared on log out.
 - Logs hold the method, path, status and time. No transactions, search text or tokens.
 - Session tokens are stored as digests, so a leaked database holds no usable sessions.
-- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
+- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort, which are also sent after an import. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
 - Settings has a full export (JSON), a transactions export (CSV, safe from formula injection) and account deletion, which removes every row at once.
 
 ## Before you put it online
@@ -139,6 +147,8 @@ Affordly has not been deployed. At the least, set `ENVIRONMENT=production` (it t
 - A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. Savings are shown as they are, with no interest or TFSA room worked out.
 - A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
 - **PDF import tests use made-up statements** laid out like those of the big Canadian banks. When a statement prints running balances, or a card prints its previous and new balance, the app checks the rows against them. Otherwise, compare the totals yourself.
+- **Portfolio screenshots were tested with made-up pictures**, not real ones from Wealthsimple or other brokers. Everything read can be corrected before it is saved. US dollar amounts are pointed out but not converted.
+- Holdings hold the value from the day you added them. There are no live prices.
 - A warning about a missing statement is a guess from three quiet weeks or more in a busy account.
 - A payment that bounced is counted as money moved. If the first try was filed as spending, that spending stays counted.
 - PDFs must be in English and hold real text. Scans, photos and locked files are refused.

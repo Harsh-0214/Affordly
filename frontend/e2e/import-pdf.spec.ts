@@ -29,7 +29,7 @@ test("import a bank statement in PDF", async ({ page }) => {
   page.on("request", (request) => sent.push(request.postData() ?? ""));
   const pdf = await printPdf(page, "Statement period: Dec 5, 2025 to Jan 5, 2026", BANK_ROWS);
 
-  await chooseFiles(page, "Chequing", { name: "statement.pdf", content: pdf });
+  await chooseFiles(page, { name: "statement.pdf", content: pdf });
   await expect(page.getByText("Every row adds up")).toBeVisible();
   await page.getByText("See the rows").click();
   const table = page.getByRole("region", { name: "Rows in this file" });
@@ -45,7 +45,7 @@ test("import a bank statement in PDF", async ({ page }) => {
   expect(sent.join()).not.toMatch(/4567890|Sample Street|%PDF/);
 
   await page.getByRole("button", { name: "Import more" }).click();
-  await chooseFiles(page, "Chequing", { name: "statement.pdf", content: pdf });
+  await chooseFiles(page, { name: "statement.pdf", content: pdf });
   await page.getByRole("button", { name: "Import 1 statement" }).click();
   await expect(page.getByRole("heading", { name: "Nothing new to add" })).toBeVisible();
 });
@@ -58,9 +58,9 @@ test("a card statement in PDF counts purchases as spending", async ({ page }) =>
     ["Mar 3", "PRESTO FARE", "20.00"],
     ["Mar 9", "PAYMENT THANK YOU", "-60.00"],
   ]);
-  await chooseFiles(page, "Credit card", { name: "card.pdf", content: pdf });
+  await chooseFiles(page, { name: "card.pdf", content: pdf });
   await expect(page.getByText("prints no running balance")).toBeVisible();
-  const cards = page.getByRole("region", { name: "Credit cards and loans" });
+  const cards = page.getByRole("region", { name: "Credit card", exact: true });
   await expect(cards.locator("dl")).toHaveText(
     "Purchases and fees$101.20Payments and refunds$60.00",
   );
@@ -76,7 +76,7 @@ test("rows that cannot be read are named, and shops called New Balance are kept"
     ["Mar 3", "PRESTO FARE", "20.00"],
     ["Feb 30", "MYSTERY SHOP", "9.00"],
   ]);
-  await chooseFiles(page, "Credit card", { name: "card.pdf", content: pdf });
+  await chooseFiles(page, { name: "card.pdf", content: pdf });
   await expect(page.getByText("We could not read 1 row")).toContainText("MYSTERY SHOP");
   await page.getByText("See the rows").click();
   await expect(page.getByRole("row", { name: "NEW BALANCE TORONTO" })).toBeVisible();
@@ -92,7 +92,7 @@ test("a missing month is pointed out, and a search adds up", async ({ page }) =>
       (_, i) => `2026-${month}-${String(i + 1).padStart(2, "0")},SHOP,-1.50`,
     ),
   );
-  await chooseFiles(page, "Chequing", {
+  await chooseFiles(page, {
     name: "a.csv",
     content: Buffer.from(["Date,Description,Amount", ...rows].join("\n")),
   });
@@ -109,6 +109,6 @@ test("a missing month is pointed out, and a search adds up", async ({ page }) =>
 test("a PDF without transactions is refused in plain words", async ({ page }) => {
   await signUp(page);
   const content = await printPdf(page, "Our terms changed on March 4, 2026.", []);
-  await chooseFiles(page, "Chequing", { name: "a.pdf", content });
+  await chooseFiles(page, { name: "a.pdf", content });
   await expect(page.getByText("could not find a list of transactions")).toBeVisible();
 });

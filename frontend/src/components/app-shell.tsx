@@ -6,8 +6,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { useApi, useForget } from "@/lib/hooks";
+import { forgetFiles } from "@/lib/guess-account";
+import { useKeepPeriod } from "@/lib/period";
+import { EntryDialog } from "./entry-form";
 import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
+import { Button, buttonClass } from "./ui/button";
+import { Dialog as Sheet } from "./ui/dialog";
 import { LoadFailed, Loading } from "./ui/feedback";
 import { Icon, type IconName } from "./ui/icon";
 
@@ -15,43 +20,43 @@ type NavLink = { href: string; label: string; short?: string; icon: IconName };
 
 const SETTINGS: NavLink = { href: "/settings", label: "Settings", icon: "settings" };
 
-/** In the order a person uses them: bring money in, see where it goes, then plan. */
+/** What you have, then what to do about it. */
 const GROUPS: { title?: string; links: NavLink[] }[] = [
-  { links: [{ href: "/overview", label: "Overview", icon: "overview" }] },
   {
-    title: "Add your money",
     links: [
-      { href: "/import", label: "Import statements", short: "Import", icon: "import" },
+      { href: "/overview", label: "Overview", icon: "overview" },
+      { href: "/months", label: "Month by month", short: "Months", icon: "months" },
+      { href: "/spending", label: "Transactions", icon: "spending" },
       { href: "/accounts", label: "Accounts", icon: "accounts" },
+      { href: "/investments", label: "Investments", icon: "invest" },
     ],
   },
   {
-    title: "See where it goes",
+    title: "Plan",
     links: [
-      { href: "/spending", label: "Spending", icon: "spending" },
-      { href: "/worth-it", label: "Worth it or waste?", icon: "scale" },
       { href: "/budget", label: "Budget", icon: "budget" },
-    ],
-  },
-  {
-    title: "Plan ahead",
-    links: [
-      { href: "/ask", label: "Ask Affordly", icon: "ask" },
-      { href: "/afford", label: "Can I afford this?", short: "Afford it?", icon: "afford" },
       { href: "/goals", label: "Goals", icon: "goals" },
       { href: "/house", label: "House planner", icon: "house" },
+    ],
+  },
+  {
+    title: "Decide",
+    links: [
+      { href: "/worth-it", label: "Worth it or waste?", icon: "scale" },
+      { href: "/afford", label: "Can I afford this?", icon: "afford" },
+      { href: "/ask", label: "Ask Affordly", icon: "ask" },
     ],
   },
 ];
 const ALL_LINKS = GROUPS.flatMap(({ links }) => links);
 
-/** A phone has room for four. The rest are under More, in the same order. */
-const TAB_HREFS = ["/overview", "/import", "/spending", "/afford"];
+/** A phone has room for three, beside Add and More. The rest are under More, in the same order. */
+const TAB_HREFS = ["/overview", "/months", "/spending"];
 const TAB_LINKS = ALL_LINKS.filter(({ href }) => TAB_HREFS.includes(href));
 const MORE_LINKS = [...ALL_LINKS.filter(({ href }) => !TAB_HREFS.includes(href)), SETTINGS];
 
 // The highlight slides by these heights, so they must match the classes on the list.
-const LINK_REM = 3;
+const LINK_REM = 2.75;
 const TITLE_REM = 2.5;
 
 function highlightTop(pathname: string): number | null {
@@ -65,7 +70,7 @@ function highlightTop(pathname: string): number | null {
   return null;
 }
 
-const ROW = "relative flex min-h-12 w-full items-center gap-3.5 rounded-sm px-4 text-left";
+const ROW = "relative flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left";
 const TAB = "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5";
 
 function Tab({ icon, active, children }: { icon: IconName; active: boolean; children: string }) {
@@ -77,11 +82,30 @@ function Tab({ icon, active, children }: { icon: IconName; active: boolean; chil
   );
 }
 
+/** The two ways in: files, and typing. */
+function AddButtons({ onEntry, onLeave }: { onEntry: () => void; onLeave?: () => void }) {
+  return (
+    <div className="grid gap-2">
+      <Link href="/import" onClick={onLeave} className={buttonClass("primary")}>
+        <Icon name="import" />
+        Import files
+      </Link>
+      <Button look="secondary" onClick={onEntry}>
+        <Icon name="plus" />
+        Add a transaction
+      </Button>
+    </div>
+  );
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const forget = useForget();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const keepPeriod = useKeepPeriod();
   const { data: me, error, mutate } = useApi<Schemas["Me"]>("/me");
   const signedOut = error?.status === 401;
 
@@ -92,6 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function logOut() {
     await api("/auth/logout", "POST").catch(() => undefined);
     await forget();
+    forgetFiles();
     router.push("/");
   }
 
@@ -99,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const row = ({ href, label, icon }: NavLink, close?: () => void) => (
     <li key={href}>
       <Link
-        href={href}
+        href={keepPeriod(href)}
         onClick={close}
         aria-current={current(href)}
         className={`${ROW} transition-colors ${
@@ -108,6 +133,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <Icon name={icon} />
         {label}
+      </Link>
+    </li>
+  );
+  const tabItem = ({ href, label, short, icon }: NavLink) => (
+    <li key={href}>
+      <Link href={keepPeriod(href)} aria-current={current(href)} className={TAB}>
+        <Tab icon={icon} active={pathname === href}>
+          {short ?? label}
+        </Tab>
       </Link>
     </li>
   );
@@ -127,27 +161,35 @@ export function AppShell({ children }: { children: ReactNode }) {
   const top = highlightTop(pathname);
   const tabPlace = TAB_LINKS.findIndex(({ href }) => href === pathname);
   const isUnderMore = MORE_LINKS.some(({ href }) => href === pathname);
-  const tab = isUnderMore ? TAB_LINKS.length : tabPlace;
+  // Add sits in the middle, so everything after it moves over by one.
+  const tab = isUnderMore
+    ? 4
+    : tabPlace < 0
+      ? pathname === "/import"
+        ? 2
+        : -1
+      : tabPlace + Number(tabPlace > 1);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
       <div className="hidden lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-5 py-6">
+        <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-3.5">
           <Link href="/overview" className="self-start px-3">
             <Logo />
           </Link>
+          <AddButtons onEntry={() => setAdding(true)} />
           <nav aria-label="Main" className="relative grow">
             {top !== null && (
               <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-12 rounded-sm bg-surface transition-transform duration-300 ease-glide"
+                className="absolute inset-x-0 top-0 h-11 rounded-sm bg-tint transition-transform duration-300 ease-glide"
                 style={{ transform: `translateY(${top}rem)` }}
               />
             )}
             {GROUPS.map(({ title, links }, index) => (
               <div key={index}>
                 {title && (
-                  <h2 className="flex h-10 items-end px-4 pb-1.5 text-sm font-normal tracking-normal text-ink-soft">
+                  <h2 className="flex h-10 items-end px-3 pb-1.5 text-sm font-normal tracking-normal text-ink-soft">
                     {title}
                   </h2>
                 )}
@@ -156,7 +198,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div>
-            <ul className={pathname === SETTINGS.href ? "rounded-sm bg-surface" : ""}>
+            <ul className={pathname === SETTINGS.href ? "rounded-sm bg-tint" : ""}>
               {row(SETTINGS)}
             </ul>
             {themeToggle}
@@ -167,17 +209,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="min-w-0 pb-28 lg:pb-0">
         {me?.is_demo && (
-          <p className="bg-night px-5 py-2.5 text-center text-sm text-white lg:mt-6 lg:mr-8 lg:rounded-full">
+          <p className="bg-night px-5 py-2 text-center text-sm text-white">
             <strong>Demo.</strong> Everything here is made up and disappears after a day.{" "}
             <Link
               href="/signup"
-              className="font-semibold text-fresh underline underline-offset-4 focus-visible:outline-fresh"
+              className="font-semibold text-marker underline underline-offset-4 focus-visible:outline-marker"
             >
               Use your own numbers
             </Link>
           </p>
         )}
-        <main id="main" className="mx-auto max-w-6xl px-5 py-8 sm:px-8 sm:py-12">
+        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9">
           {me ? (
             <div key={pathname}>{children}</div>
           ) : error && !signedOut ? (
@@ -196,24 +238,27 @@ export function AppShell({ children }: { children: ReactNode }) {
           {tab >= 0 && (
             <span
               aria-hidden
-              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-mint transition-transform duration-300 ease-glide"
+              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-tint transition-transform duration-300 ease-glide"
               style={{ transform: `translateX(${tab * 100}%)` }}
             />
           )}
           <ul className="grid grid-cols-5 text-xs">
-            {TAB_LINKS.map(({ href, label, short, icon }) => (
-              <li key={href}>
-                <Link href={href} aria-current={current(href)} className={TAB}>
-                  <Tab icon={icon} active={pathname === href}>
-                    {short ?? label}
-                  </Tab>
-                </Link>
-              </li>
-            ))}
+            {TAB_LINKS.slice(0, 2).map(tabItem)}
+            <li>
+              <button type="button" className={TAB} onClick={() => setAddOpen(true)}>
+                <span className="contents font-semibold text-ink">
+                  <span className="flex size-7 items-center justify-center rounded-sm bg-action text-on-action">
+                    <Icon name="plus" className="size-5" />
+                  </span>
+                  Add
+                </span>
+              </button>
+            </li>
+            {TAB_LINKS.slice(2).map(tabItem)}
             <li>
               <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
                 <Dialog.Trigger className={TAB}>
-                  <Tab icon="more" active={tab === TAB_LINKS.length}>
+                  <Tab icon="more" active={tab === 4}>
                     More
                   </Tab>
                 </Dialog.Trigger>
@@ -221,13 +266,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <Dialog.Overlay className="fixed inset-0 z-30 bg-black/60 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade" />
                   <Dialog.Content
                     aria-describedby={undefined}
-                    className="fixed inset-x-0 bottom-0 z-40 rounded-t-[2rem] bg-surface p-5 pb-8 data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
+                    className="fixed inset-x-0 bottom-0 z-40 max-h-[92dvh] overflow-y-auto rounded-t-md bg-surface p-4 pb-8 data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
                   >
                     <div className="mb-3 flex items-center justify-between pl-4">
                       <Dialog.Title className="text-xl">More</Dialog.Title>
                       <Dialog.Close
                         aria-label="Close"
-                        className="flex size-11 items-center justify-center rounded-full bg-canvas"
+                        className="flex size-11 items-center justify-center rounded-sm bg-canvas"
                       >
                         <Icon name="cross" />
                       </Dialog.Close>
@@ -244,6 +289,20 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </div>
       </nav>
+      {addOpen && (
+        <Sheet title="Add to Affordly" close={() => setAddOpen(false)}>
+          <div className="grid gap-3">
+            <AddButtons
+              onEntry={() => {
+                setAddOpen(false);
+                setAdding(true);
+              }}
+              onLeave={() => setAddOpen(false)}
+            />
+          </div>
+        </Sheet>
+      )}
+      {adding && <EntryDialog close={() => setAdding(false)} />}
     </div>
   );
 }

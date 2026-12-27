@@ -61,7 +61,7 @@ export function SpendingChart({
         )}
       </figcaption>
       <div
-        className="relative h-52 cursor-crosshair touch-pan-y rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-accent sm:h-72"
+        className="relative h-52 cursor-crosshair touch-pan-y rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-accent sm:h-96"
         onPointerDown={follow}
         onPointerMove={follow}
         onPointerLeave={() => setPicked(undefined)}
@@ -102,7 +102,7 @@ export function SpendingChart({
         )}
         <span
           aria-hidden
-          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-accent shadow-[0_2px_8px_rgb(6_50_30/0.3)] [animation-delay:900ms]"
+          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-accent shadow-[0_2px_8px_rgb(22_28_61/0.3)] [animation-delay:900ms]"
           style={{ left, top: y }}
         />
         <input

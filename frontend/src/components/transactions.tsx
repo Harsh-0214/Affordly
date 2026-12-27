@@ -1,20 +1,30 @@
 "use client";
 
+import { DropdownMenu } from "radix-ui";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { MONEY_GROUPS } from "@/lib/accounts";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { type OwnCategory, useCategories } from "@/lib/categories";
-import { money, monthAndYear, plural, readable, shortDate } from "@/lib/format";
-import { useAction, useApi, useRefresh } from "@/lib/hooks";
+import { money, plural, readable, shortDate } from "@/lib/format";
+import { useApi, useRefresh } from "@/lib/hooks";
+import { ALL, useMonths } from "@/lib/period";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
+import { EntryDialog } from "./entry-form";
+import { PeriodBar } from "./period-bar";
+import { SortWithAi } from "./sort-with-ai";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
+import { Confirm } from "./ui/confirm";
+import { Dialog } from "./ui/dialog";
+import { Icon } from "./ui/icon";
 import { PageHeader } from "./ui/page";
 
 const PAGE_SIZE = 50;
+const MENU_ITEM =
+  "flex min-h-11 cursor-pointer items-center rounded-sm px-3 outline-none data-highlighted:bg-tint";
 
 function TransactionRow({
   item,
@@ -22,6 +32,8 @@ function TransactionRow({
   own,
   onChange,
   onAdd,
+  onEdit,
+  onRemove,
 }: {
   item: Schemas["TransactionRead"];
   /** Named only when there is more than one account to tell apart. */
@@ -29,14 +41,20 @@ function TransactionRow({
   own: OwnCategory[];
   onChange: (category: string) => void;
   onAdd: () => void;
+  onEdit: () => void;
+  onRemove: () => void;
 }) {
   const name = readable(item.description);
   return (
-    <li className="py-3 sm:grid sm:grid-cols-[4.5rem_1fr_15rem_7.5rem] sm:items-center sm:gap-x-4">
+    <li className="py-3 sm:grid sm:grid-cols-[4.5rem_1fr_15rem_7.5rem_2.75rem] sm:items-center sm:gap-x-4">
       <div className="flex justify-between gap-4 sm:contents">
         <span className="min-w-0 break-words sm:order-2">
           {name}
-          {account && <span className="block text-sm text-ink-soft">{account}</span>}
+          {(account ?? item.is_manual) && (
+            <span className="block text-sm text-ink-soft">
+              {[account, item.is_manual && "typed by you"].filter(Boolean).join(", ")}
+            </span>
+          )}
         </span>
         <span
           className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
@@ -55,52 +73,40 @@ function TransactionRow({
           onChange={({ target }) =>
             target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
           }
-          className={`chevron min-h-11 w-full max-w-60 rounded-full border px-4 text-sm sm:order-3 sm:max-w-none ${
+          className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
             item.category === "uncategorized"
-              ? "border-accent bg-mint font-semibold"
+              ? "border-accent bg-tint font-semibold"
               : "border-line-strong bg-surface"
           }`}
         >
           <option value={ADD_CATEGORY}>+ Add your own category</option>
           <CategoryOptions own={own} />
         </select>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger
+            aria-label={`More for ${name}, ${shortDate(item.posted_on)}`}
+            className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink sm:order-5 sm:mr-0"
+          >
+            <Icon name="more" />
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              align="end"
+              className="z-30 min-w-40 animate-pop rounded-sm border border-line-strong bg-surface p-1 shadow-lg"
+            >
+              {item.is_manual && (
+                <DropdownMenu.Item onSelect={onEdit} className={MENU_ITEM}>
+                  Edit
+                </DropdownMenu.Item>
+              )}
+              <DropdownMenu.Item onSelect={onRemove} className={`${MENU_ITEM} text-stop`}>
+                Delete
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
       </div>
     </li>
-  );
-}
-
-function SortWithAi({ onDone }: { onDone: (notice: string) => void }) {
-  const { data: me } = useApi<Schemas["Me"]>("/me");
-  const { run, busy, error } = useAction();
-  if (!me?.ai_available || !me.ai_enabled) return null;
-
-  const sort = () =>
-    run(async () => {
-      const { updated } = await api<Schemas["CategoryUpdated"]>(
-        "/transactions/sort-with-ai",
-        "POST",
-      );
-      onDone(
-        updated > 0
-          ? `The AI helper sorted ${plural(updated, "purchase")}. Change any that look wrong.`
-          : "The AI helper was not sure about any of these, so nothing changed.",
-      );
-    });
-
-  return (
-    <div className="mb-4 rounded-md bg-surface p-5">
-      <p className="mb-3 max-w-prose">
-        The AI helper can suggest categories. It sees only the shop names. E-transfers are left out.
-      </p>
-      <Button look="secondary" busy={busy} onClick={sort}>
-        {busy ? "Sorting" : "Sort these with AI"}
-      </Button>
-      {error && (
-        <div className="mt-3">
-          <ErrorNote>{error}</ErrorNote>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -110,11 +116,13 @@ export function Transactions() {
   const refresh = useRefresh();
   const { own, label } = useCategories();
   const [adding, setAdding] = useState<Schemas["TransactionRead"]>();
-  const months =
-    useApi<Schemas["OverviewResponse"]>("/insights/overview").data?.insights?.months ?? [];
+  const [entry, setEntry] = useState<Schemas["TransactionRead"] | "new">();
+  const [removing, setRemoving] = useState<Schemas["TransactionRead"]>();
+  const months = useMonths().data?.months ?? [];
   const category = params.get("category") ?? "";
   const search = params.get("search") ?? "";
-  const month = params.get("month") ?? "";
+  const chosenMonth = params.get("month") ?? "";
+  const month = chosenMonth === ALL ? "" : chosenMonth;
   const accountId = params.get("account") ?? "";
   const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts ?? [];
   const page = Math.max(0, Number(params.get("page")) || 0);
@@ -183,10 +191,21 @@ export function Transactions() {
 
   return (
     <>
-      <PageHeader title="Spending">
-        Every purchase and deposit. A minus is money out. A green plus is money in.
-      </PageHeader>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6">
+        <PageHeader title="Transactions">
+          Every purchase and deposit. A minus is money out. A green plus is money in.
+        </PageHeader>
+        <Button className="mb-7" onClick={() => setEntry("new")}>
+          <Icon name="plus" />
+          Add
+        </Button>
+      </div>
+      <PeriodBar
+        months={months}
+        value={month || ALL}
+        onPick={(period) => show({ month: period === ALL ? "" : period })}
+      />
+      <div className="mt-4 mb-6 grid gap-4 sm:grid-cols-3">
         <TextField
           label="Search"
           type="search"
@@ -216,18 +235,6 @@ export function Transactions() {
           })}
         </SelectField>
         <SelectField
-          label="Month"
-          value={month}
-          onChange={(event) => show({ month: event.target.value })}
-        >
-          <option value="">All months</option>
-          {months.map((value) => (
-            <option key={value} value={value}>
-              {monthAndYear(value)}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
           label="Category"
           value={category}
           onChange={(event) => show({ category: event.target.value })}
@@ -246,6 +253,30 @@ export function Transactions() {
           }}
         />
       )}
+      {entry && (
+        <EntryDialog
+          entry={entry === "new" ? undefined : entry}
+          close={() => setEntry(undefined)}
+        />
+      )}
+      {removing && (
+        <Dialog title="Delete this transaction?" close={() => setRemoving(undefined)}>
+          <Confirm
+            title="Delete this transaction"
+            confirmLabel="Delete"
+            action={async () => {
+              await api(`/transactions/${removing.id}`, "DELETE");
+              setRemoving(undefined);
+              setNotice(`${readable(removing.description)} is deleted.`);
+            }}
+            close={() => setRemoving(undefined)}
+          >
+            {readable(removing.description)}, {money(removing.amount_cents)} on{" "}
+            {shortDate(removing.posted_on)}.{" "}
+            {!removing.is_manual && "Importing the same statement again will bring it back."}
+          </Confirm>
+        </Dialog>
+      )}
       <div className="mb-4 empty:hidden">
         {notice && <SuccessNote>{notice}</SuccessNote>}
         {problem && <ErrorNote>{problem}</ErrorNote>}
@@ -256,7 +287,7 @@ export function Transactions() {
       ) : !data ? (
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
-        <p className="rounded-md bg-surface p-6">
+        <p className="rounded-md border border-line bg-surface p-6">
           {category === "uncategorized" && !search && !accountId && !month
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
@@ -275,7 +306,7 @@ export function Transactions() {
           title="No transactions yet"
           action={
             <Link href="/import" className={buttonClass()}>
-              Import statements
+              Import files
             </Link>
           }
         >
@@ -295,7 +326,7 @@ export function Transactions() {
             )}
             . Change a category once and we remember it for that shop.
           </p>
-          <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
+          <ul className="stagger divide-y divide-line rounded-md border border-line bg-surface px-4 sm:px-6">
             {data.items.map((item) => (
               <TransactionRow
                 key={item.id}
@@ -308,6 +339,8 @@ export function Transactions() {
                 own={own}
                 onChange={(chosen) => setCategory(item, chosen)}
                 onAdd={() => setAdding(item)}
+                onEdit={() => setEntry(item)}
+                onRemove={() => setRemoving(item)}
               />
             ))}
           </ul>

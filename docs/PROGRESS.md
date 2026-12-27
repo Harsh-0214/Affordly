@@ -15,6 +15,7 @@ Read this first when picking the work up again. The plan is in [PLAN.md](PLAN.md
 | PDF statements | Done, tested on made-up layouts only |
 | Accounts, scheduled payments, light and dark themes | Done, added after the review rounds |
 | Own categories, Worth it or waste?, safe to spend and coming bills | Done, added after the review rounds |
+| Tracker redesign: month by month, everything at once, one-drop import, automatic sorting, typed entries, investments from screenshots | Done, screenshots tested on made-up pictures only |
 | Ask Affordly agent | Built and tested with a scripted client. No real eval run yet, see [AGENT.md](AGENT.md) |
 | Review rounds | See [REVIEW.md](REVIEW.md) |
 

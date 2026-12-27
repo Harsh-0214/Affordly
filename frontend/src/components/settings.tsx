@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { useSWRConfig } from "swr";
 import { api, ApiError, messageFrom, type Schemas } from "@/lib/api";
+import { forgetFiles } from "@/lib/guess-account";
 import { useAction, useApi, useForget } from "@/lib/hooks";
 import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { OwnCategories } from "./own-categories";
@@ -100,10 +101,10 @@ function AiHelper({ me }: { me: Me }) {
           shops we do not know. It never does the math, and it cannot change anything.
         </p>
         <p>
-          When you press one of its buttons, we send Anthropic the figures behind that one answer,
-          or the names of shops we could not sort. Ask Affordly also sends your question, and the
-          names of your goals and bills if the answer needs them. We never send your email, account
-          names or whole statements.
+          When you press one of its buttons, we send Anthropic the figures behind that one answer.
+          After an import, and when you ask it to sort, we send the names of shops we could not sort
+          ourselves. Ask Affordly also sends your question, and the names of your goals and bills if
+          the answer needs them. We never send your email, account names or whole statements.
         </p>
       </div>
     </Panel>
@@ -199,6 +200,7 @@ function DeleteAccount({ me }: { me: Me }) {
     try {
       await api("/me/delete", "POST", Object.fromEntries(new FormData(event.currentTarget)));
       await forget();
+      forgetFiles();
       router.push("/");
     } catch (caught) {
       setError(messageFrom(caught));

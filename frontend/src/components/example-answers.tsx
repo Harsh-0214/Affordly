@@ -29,12 +29,12 @@ export function ExampleAnswers() {
   const [chosen, setChosen] = useState(1);
   const example = EXAMPLES[chosen]!;
   return (
-    <figure className="rounded-md bg-surface p-5 shadow-[0_30px_80px_-30px_rgb(6_50_30/0.45)] sm:p-8">
+    <figure className="rounded-md border border-line bg-surface p-5 border border-line-strong sm:p-8">
       <figcaption className="text-sm text-ink-soft">Try an example. Can I afford it?</figcaption>
       <div role="group" aria-label="Examples" className="relative mt-4 grid grid-cols-3">
         <span
           aria-hidden
-          className="absolute inset-y-0 left-0 w-1/3 rounded-sm bg-mint transition-transform duration-300 ease-glide"
+          className="absolute inset-y-0 left-0 w-1/3 rounded-sm bg-tint transition-transform duration-300 ease-glide"
           style={{ transform: `translateX(${chosen * 100}%)` }}
         />
         {EXAMPLES.map(({ item, price }, index) => (

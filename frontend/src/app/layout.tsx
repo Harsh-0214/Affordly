@@ -1,4 +1,4 @@
-import "@fontsource-variable/hanken-grotesk/wght.css";
+import "@fontsource-variable/ibm-plex-sans/wght.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
@@ -7,12 +7,12 @@ import type { ReactNode } from "react";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme-cookie";
 
 export const metadata: Metadata = {
-  title: { default: "Affordly: know what you can afford", template: "%s · Affordly" },
+  title: { default: "Affordly: your money, month by month", template: "%s · Affordly" },
   description:
-    "See where your money goes, plan a budget and find out what you can afford. Made for Canada.",
+    "A personal finance tracker for Canada. Bring in statements and portfolio screenshots, and see every account, every month, sorted for you.",
 };
 
-const PAGE = { light: "#f2f7f1", dark: "#08120d" };
+const PAGE = { light: "#f3f4f7", dark: "#0c0e14" };
 
 async function pickedTheme() {
   return parseTheme((await cookies()).get(THEME_COOKIE)?.value);
@@ -38,7 +38,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <a
           href="#main"
-          className="sr-only z-50 rounded-full bg-night text-white px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+          className="sr-only z-50 rounded-sm bg-night text-white px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
         >
           Skip to content
         </a>

@@ -65,14 +65,20 @@ export function SafeToSpend() {
   return (
     <section
       aria-labelledby="safe"
-      className="on-night mb-3 flex animate-rise flex-wrap items-center justify-between gap-x-10 gap-y-3 rounded-md bg-night p-5 text-white sm:p-7"
+      className="on-night flex animate-rise flex-wrap items-center justify-between gap-x-10 gap-y-3 rounded-md bg-night p-5 text-white sm:px-6"
     >
       <div>
         <h2 id="safe" className="text-base font-normal tracking-normal">
           {safe && safe.cents < 0 ? "You are short by" : "Safe to spend"}
         </h2>
-        <p className="figure text-4xl font-bold">
-          {safe ? money(Math.abs(safe.cents), { round: true }) : "We need a few details"}
+        <p className="mt-1 text-3xl font-bold">
+          {safe ? (
+            <mark className="figure rounded-[3px] bg-marker box-decoration-clone px-2 text-night">
+              {money(Math.abs(safe.cents), { round: true })}
+            </mark>
+          ) : (
+            "We need a few details"
+          )}
         </p>
       </div>
       <p className="max-w-md">
@@ -84,7 +90,7 @@ export function SafeToSpend() {
         ) : (
           "Tell us your pay and balances to see what you can spend without worrying. "
         )}
-        <Link href="/afford" className="font-semibold text-fresh underline underline-offset-4">
+        <Link href="/afford" className="font-semibold text-marker underline underline-offset-4">
           {safe ? "Can I afford something?" : "Add my details"}
         </Link>
       </p>

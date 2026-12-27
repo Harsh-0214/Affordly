@@ -77,7 +77,7 @@ export function GoalItem({ goal }: { goal: Goal }) {
   const [panel, setPanel] = useState<"deposit" | "edit" | "delete">();
   const close = () => setPanel(undefined);
   return (
-    <li className="rounded-md bg-surface p-5 sm:p-7">
+    <li className="rounded-md border border-line bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="min-w-0 text-2xl break-words">{goal.name}</h2>
         <p>

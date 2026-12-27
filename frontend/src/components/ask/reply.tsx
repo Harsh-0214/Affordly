@@ -18,7 +18,10 @@ const STEPS: Record<string, { doing: string; done: string }> = {
 
 export function Progress({ tools }: { tools: string[] }) {
   return (
-    <section aria-label="Progress" className="animate-rise rounded-md bg-surface p-6 sm:p-8">
+    <section
+      aria-label="Progress"
+      className="animate-rise rounded-md border border-line bg-surface p-6 sm:p-8"
+    >
       <ul className="space-y-3">
         {tools.map((tool, index) => (
           <li key={index} className="flex animate-rise items-center gap-3">
@@ -50,7 +53,7 @@ function Facts({ section }: { section: Section }) {
             <dt>{fact.label}</dt>
             <dd className={`text-right ${fact.kind === "text" ? "" : "figure"}`}>
               {fact.used ? (
-                <mark className="rounded-sm bg-mint px-1.5 py-0.5 font-bold text-ink">
+                <mark className="rounded-sm bg-tint px-1.5 py-0.5 font-bold text-ink">
                   {factText(fact)}
                   <span className="sr-only"> (used in the answer)</span>
                 </mark>
@@ -106,7 +109,10 @@ const WHY_BUILT_IN: Record<Schemas["WhyBuiltIn"], string> = {
 
 export function ReplyPanel({ question, reply }: { question: string; reply: Reply }) {
   return (
-    <section aria-label="Answer" className="animate-rise rounded-md bg-surface p-6 sm:p-10">
+    <section
+      aria-label="Answer"
+      className="animate-rise rounded-md border border-line bg-surface p-6 sm:p-10"
+    >
       <h2 className="text-xl break-words text-ink-soft">{question}</h2>
       {reply.verdict && (
         <div className="mt-5">

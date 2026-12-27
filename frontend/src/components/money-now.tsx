@@ -15,8 +15,8 @@ export function MoneyNow() {
   const accounts = useAccounts().data?.accounts;
   if (!accounts) return null;
   return (
-    <section aria-label="Your money today" className="mb-8">
-      <ul className="grid gap-3 sm:grid-cols-3">
+    <section aria-label="Your money today">
+      <ul className="grid gap-4 sm:grid-cols-3">
         {MONEY_GROUPS.map(({ id, title, kinds }) => {
           const known = accounts.filter(
             (account) => kinds.includes(account.kind) && account.balance_cents !== null,
@@ -26,7 +26,7 @@ export function MoneyNow() {
             <li key={id}>
               <Link
                 href="/accounts"
-                className="flex h-full items-baseline justify-between gap-3 rounded-sm bg-surface px-5 py-4 transition-colors hover:bg-mint sm:block"
+                className="flex h-full items-baseline justify-between gap-3 rounded-md border border-line bg-surface px-5 py-3.5 transition-colors hover:bg-tint sm:block"
               >
                 <span className="block text-sm text-ink-soft">{title}</span>
                 {known.length === 0 ? (
