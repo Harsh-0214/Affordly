@@ -157,6 +157,41 @@ def monthly_totals(entries: Sequence[Entry]) -> list[MonthTotals]:
     ][-MONTHS_TO_SHOW:]
 
 
+@dataclass(frozen=True)
+class MonthGrid:
+    """Everything, like a spreadsheet: a row for each category and a column for each month."""
+
+    months: list[Month]
+    rows: list[tuple[str, list[int]]]
+    in_cents: list[int]
+    out_cents: list[int]
+
+
+def month_grid(entries: Sequence[Entry]) -> MonthGrid:
+    """Every month from the first statement to the last, oldest first. Quiet months stay in."""
+    if not entries:
+        return MonthGrid([], [], [], [])
+    known = available_months(entries)
+    months = [known[-1]]
+    while months[-1] < known[0]:
+        months.append(months[-1].shift(1))
+    place = {month: index for index, month in enumerate(months)}
+    rows: dict[str, list[int]] = defaultdict(lambda: [0] * len(months))
+    came_in = [0] * len(months)
+    for entry in entries:
+        index = place[Month.of(entry.posted_on)]
+        if entry.is_spending:
+            rows[entry.category][index] += entry.spent_cents
+        elif entry.category == Category.INCOME:
+            came_in[index] += entry.amount_cents
+    return MonthGrid(
+        months=months,
+        rows=sorted(rows.items(), key=lambda row: (-sum(row[1]), row[0])),
+        in_cents=came_in,
+        out_cents=[sum(cells[index] for cells in rows.values()) for index in range(len(months))],
+    )
+
+
 def typical_month(entries: Sequence[Entry]) -> TypicalMonth:
     """Average up to three recent full months, account by account.
 

@@ -1,15 +1,18 @@
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from fastapi_users_db_sqlalchemy import SQLAlchemyBaseUserTableUUID
 from fastapi_users_db_sqlalchemy.access_token import SQLAlchemyBaseAccessTokenTableUUID
 from sqlalchemy import (
+    JSON,
     BigInteger,
     DateTime,
     ForeignKey,
     Index,
     MetaData,
+    Numeric,
     String,
     UniqueConstraint,
     func,
@@ -52,6 +55,8 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     time_zone: Mapped[str] = mapped_column(String(64), default="America/Toronto")
     ai_enabled: Mapped[bool] = mapped_column(default=False)
+    overview_layout: Mapped[list[str] | None] = mapped_column(JSON)
+    """The parts of the overview this person wants, in order. None means the usual ones."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -113,6 +118,23 @@ class Transaction(Base):
     category: Mapped[str] = mapped_column(String(24))
     category_source: Mapped[CategorySource] = mapped_column(String(8))
     fingerprint: Mapped[str] = mapped_column(String(64))
+    is_manual: Mapped[bool] = mapped_column(default=False)
+
+
+class Holding(Base):
+    """A stock, fund or cash inside an investment account, worth what the person last told us."""
+
+    __tablename__ = "holding"
+    __table_args__ = (UniqueConstraint("account_id", "symbol"), Index(None, "user_id"))
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("account.id", ondelete="CASCADE"))
+    symbol: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(60))
+    quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
+    value_cents: Mapped[int] = cents()
+    cost_cents: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class MerchantRule(Base):

@@ -1,6 +1,7 @@
 import secrets
 import uuid
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,6 +21,7 @@ from affordly.models import (
     User,
 )
 from affordly.services.accounts import AccountDetails, save_account
+from affordly.services.investments import HoldingDetails, save_holdings
 from affordly.services.ledger import add_rows, find_or_create_account
 
 
@@ -60,6 +62,19 @@ async def create_demo_user(
         AccountDetails("Savings", AccountKind.SAVINGS, 270_000, is_spendable=False),
     ):
         await save_account(session, user.id, details, today)
+    await save_holdings(
+        session,
+        user.id,
+        "TFSA",
+        AccountKind.TFSA,
+        [
+            HoldingDetails("XEQT", "iShares Core Equity ETF", Decimal(310), 1_162_500, 948_600),
+            HoldingDetails("VFV", "Vanguard S&P 500 Index ETF", Decimal(28), 448_000, 361_200),
+            HoldingDetails("SHOP", "Shopify Inc.", Decimal(12), 187_200, 204_000),
+            HoldingDetails("CASH", "Cash", None, 302_300, None),
+        ],
+        today,
+    )
     session.add(
         ScheduledPayment(
             user_id=user.id,

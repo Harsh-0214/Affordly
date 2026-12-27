@@ -8,8 +8,10 @@ from affordly.api.fields import AnyCategory, MonthText
 from affordly.auth import CurrentUser, Session
 from affordly.domain.periods import Month
 from affordly.domain.recurring import Rhythm
+from affordly.domain.spending import month_grid
 from affordly.domain.tips import TipKind
 from affordly.services.insights import Overview, build_overview
+from affordly.services.ledger import load_entries
 from affordly.services.snapshot import today_for
 
 router = APIRouter(prefix="/insights", tags=["insights"])
@@ -53,6 +55,8 @@ class RecurringRead(BaseModel):
 
 class TipRead(BaseModel):
     kind: TipKind
+    is_warning: bool
+    """Something to watch, rather than a next step."""
     explanation: ExplanationRead
 
 
@@ -75,6 +79,20 @@ class Insights(BaseModel):
     data_through: date
     tips: list[TipRead]
     history: list[MonthTotalsRead]
+
+
+class GridRow(BaseModel):
+    category: AnyCategory
+    cents: list[int]
+
+
+class MonthGridRead(BaseModel):
+    """One number for each month, oldest first, in every list."""
+
+    months: list[str]
+    rows: list[GridRow]
+    in_cents: list[int]
+    out_cents: list[int]
 
 
 class OverviewResponse(BaseModel):
@@ -103,7 +121,11 @@ def _to_insights(overview: Overview) -> Insights:
         unsorted_count=overview.unsorted_count,
         data_through=overview.data_through,
         tips=[
-            TipRead(kind=tip.kind, explanation=explanation_read(tip.segments, tip.facts))
+            TipRead(
+                kind=tip.kind,
+                is_warning=tip.is_warning,
+                explanation=explanation_read(tip.segments, tip.facts),
+            )
             for tip in overview.tips
         ],
         history=[
@@ -126,3 +148,14 @@ async def read_overview(
     chosen = Month.parse(month) if month else None
     overview = await build_overview(session, user.id, chosen, today_for(user))
     return OverviewResponse(insights=_to_insights(overview) if overview else None)
+
+
+@router.get("/months")
+async def read_months(user: CurrentUser, session: Session) -> MonthGridRead:
+    grid = month_grid(await load_entries(session, user.id))
+    return MonthGridRead(
+        months=[str(month) for month in grid.months],
+        rows=[GridRow(category=category, cents=cents) for category, cents in grid.rows],
+        in_cents=grid.in_cents,
+        out_cents=grid.out_cents,
+    )

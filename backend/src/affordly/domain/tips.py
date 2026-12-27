@@ -7,11 +7,15 @@ from enum import StrEnum
 
 from affordly.domain.categories import Category
 from affordly.domain.facts import Fact, FactKind, Segment, to_segments
+from affordly.domain.gaps import Gap
 from affordly.domain.goals import Goal, GoalStatus, project_goal
+from affordly.domain.ledger import Entry
 from affordly.domain.recurring import RecurringCharge
 from affordly.domain.spending import CategoryChange, MonthComparison
 
+# Of each sort: things to watch, and next steps.
 MAX_TIPS = 3
+STALE_BALANCE_DAYS = 35
 NOTICEABLE_RISE_CENTS = 4_000
 NOTICEABLE_FEES_CENTS = 500
 NOTICEABLE_WASTE_CENTS = 2_000
@@ -26,6 +30,24 @@ class TipKind(StrEnum):
     CATEGORY_RISE = "category_rise"
     SUBSCRIPTIONS = "subscriptions"
     START_A_GOAL = "start_a_goal"
+    DOUBLE_CHARGE = "double_charge"
+    BIG_PURCHASE = "big_purchase"
+    MISSING_STATEMENT = "missing_statement"
+    SORT = "sort"
+    OLD_BALANCE = "old_balance"
+
+
+WARNINGS = frozenset(
+    {
+        TipKind.OVERSPENDING,
+        TipKind.PRICE_RISE,
+        TipKind.GOAL_BEHIND,
+        TipKind.CATEGORY_RISE,
+        TipKind.DOUBLE_CHARGE,
+        TipKind.BIG_PURCHASE,
+        TipKind.MISSING_STATEMENT,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -33,6 +55,10 @@ class Tip:
     kind: TipKind
     segments: list[Segment]
     facts: list[Fact]
+
+    @property
+    def is_warning(self) -> bool:
+        return self.kind in WARNINGS
 
 
 @dataclass(frozen=True)
@@ -44,20 +70,35 @@ class TipInput:
     goals: Sequence[Goal]
     as_of: date
     wasted_monthly_cents: int = 0
+    unsorted_count: int = 0
+    double_charge: Entry | None = None
+    big_purchase: Entry | None = None
+    missing: tuple[str, Gap] | None = None
+    """An account with a hole in it."""
+    oldest_balance: tuple[str, date] | None = None
 
 
 def find_tips(data: TipInput) -> list[Tip]:
-    """The most useful tips first, and only a few, so they get read."""
+    """What to watch, then what to do next. The most useful first, and few enough to get read."""
     found = (
+        _double_charge(data),
         _overspending(data),
+        _missing_statement(data),
+        _sort(data),
+        _old_balance(data),
         _waste(data) or _fees(data),
         _price_rise(data),
+        _big_purchase(data),
         _goal_behind(data),
         _category_rise(data),
         _subscriptions(data),
         _start_a_goal(data),
     )
-    return [tip for tip in found if tip][:MAX_TIPS]
+    tips = [tip for tip in found if tip]
+    return [
+        *[tip for tip in tips if tip.is_warning][:MAX_TIPS],
+        *[tip for tip in tips if not tip.is_warning][:MAX_TIPS],
+    ]
 
 
 def _tip(kind: TipKind, template: str, *facts: Fact) -> Tip:
@@ -66,6 +107,78 @@ def _tip(kind: TipKind, template: str, *facts: Fact) -> Tip:
 
 def _money(name: str, cents: int, meaning: str) -> Fact:
     return Fact(name, FactKind.MONEY, cents, meaning)
+
+
+def _merchant(entry: Entry) -> Fact:
+    return Fact("merchant", FactKind.MERCHANT, entry.merchant, "shop")
+
+
+def _date(name: str, day: date, meaning: str) -> Fact:
+    return Fact(name, FactKind.DATE, day.isoformat(), meaning)
+
+
+def _double_charge(data: TipInput) -> Tip | None:
+    if data.double_charge is None:
+        return None
+    return _tip(
+        TipKind.DOUBLE_CHARGE,
+        "{merchant} charged you {amount} twice around {day}. If you only bought once, ask them or"
+        " your bank for the money back.",
+        _merchant(data.double_charge),
+        _money("amount", data.double_charge.spent_cents, "amount charged each time"),
+        _date("day", data.double_charge.posted_on, "day of the second charge"),
+    )
+
+
+def _big_purchase(data: TipInput) -> Tip | None:
+    if data.big_purchase is None:
+        return None
+    return _tip(
+        TipKind.BIG_PURCHASE,
+        "{amount} went to {merchant} on {day}. That is far above your usual purchase, from a"
+        " place you had not used before. Make sure you know it.",
+        _money("amount", data.big_purchase.spent_cents, "amount of the purchase"),
+        _merchant(data.big_purchase),
+        _date("day", data.big_purchase.posted_on, "day of the purchase"),
+    )
+
+
+def _missing_statement(data: TipInput) -> Tip | None:
+    if data.missing is None:
+        return None
+    account, gap = data.missing
+    return _tip(
+        TipKind.MISSING_STATEMENT,
+        "{account} has nothing from {start} to {end}. You may have missed a statement, so totals"
+        " for that time could be too low.",
+        Fact("account", FactKind.TEXT, account, "name of the account"),
+        _date("start", gap.first_day, "first day without transactions"),
+        _date("end", gap.last_day, "last day without transactions"),
+    )
+
+
+def _sort(data: TipInput) -> Tip | None:
+    if data.unsorted_count == 0:
+        return None
+    return _tip(
+        TipKind.SORT,
+        "{count} still to sort. Tell us once for each shop and we will remember.",
+        Fact("count", FactKind.PURCHASES, data.unsorted_count, "purchases without a category"),
+    )
+
+
+def _old_balance(data: TipInput) -> Tip | None:
+    if data.oldest_balance is None:
+        return None
+    account, day = data.oldest_balance
+    if (data.as_of - day).days < STALE_BALANCE_DAYS:
+        return None
+    return _tip(
+        TipKind.OLD_BALANCE,
+        "The balance for {account} is from {day}. Update it so your totals are right.",
+        Fact("account", FactKind.TEXT, account, "name of the account"),
+        _date("day", day, "day the balance was last updated"),
+    )
 
 
 def _left_over(data: TipInput) -> int | None:

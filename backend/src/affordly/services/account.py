@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import delete, select
@@ -14,6 +15,7 @@ from affordly.models import (
     Base,
     BudgetTarget,
     CustomCategory,
+    Holding,
     MerchantOpinion,
     MerchantRule,
     Profile,
@@ -29,6 +31,7 @@ EXPORTED: dict[str, type[Base]] = {
     "profile": Profile,
     "accounts": Account,
     "transactions": Transaction,
+    "investments": Holding,
     "merchant_choices": MerchantRule,
     "own_categories": CustomCategory,
     "worth_it_choices": MerchantOpinion,
@@ -43,7 +46,7 @@ INTERNAL_COLUMNS = {"user_id", "fingerprint"}
 def _plain(value: object) -> object:
     if isinstance(value, date | datetime):
         return value.isoformat()
-    return str(value) if isinstance(value, uuid.UUID) else value
+    return str(value) if isinstance(value, uuid.UUID | Decimal) else value
 
 
 async def export_everything(session: AsyncSession, user: User) -> dict[str, Any]:

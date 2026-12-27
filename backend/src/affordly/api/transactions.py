@@ -4,11 +4,18 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from affordly.ai.assistant import AssistantFailed
 from affordly.api.assistant import AllowedAssistant
-from affordly.api.fields import AnyCategory, Cents, MonthText, RecentDate, ShortName
+from affordly.api.fields import (
+    MAX_AMOUNT_CENTS,
+    AnyCategory,
+    Cents,
+    MonthText,
+    RecentDate,
+    ShortName,
+)
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import CategorySource
@@ -25,6 +32,7 @@ from affordly.domain.statements import (
     suggest_mapping,
 )
 from affordly.errors import AppError
+from affordly.models import User
 from affordly.rate_limit import limit_by_person
 from affordly.services import ledger
 from affordly.services.accounts import use_statement_balance
@@ -120,6 +128,7 @@ class ImportSummary(BaseModel):
     added: int
     duplicates: int
     unsorted: int
+    replaced: int
     skipped_lines: list[int]
     first_date: date
     last_date: date
@@ -136,6 +145,7 @@ class TransactionRead(BaseModel):
     amount_cents: int
     category: AnyCategory
     category_source: CategorySource
+    is_manual: bool
 
 
 class TransactionList(BaseModel):
@@ -143,6 +153,40 @@ class TransactionList(BaseModel):
     total: int
     out_cents: int
     in_cents: int
+
+
+class UnsortedShopRead(BaseModel):
+    """A shop we do not know. Setting the category of the one transaction settles all of them."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    transaction_id: uuid.UUID
+    description: str
+    count: int
+    out_cents: int
+    last_on: date
+
+
+class UnsortedList(BaseModel):
+    shops: list[UnsortedShopRead]
+
+
+class TransactionInput(BaseModel):
+    """Something typed in by hand. A negative amount is money out."""
+
+    account_id: uuid.UUID
+    posted_on: RecentDate
+    description: ShortName
+    amount_cents: Annotated[int, Field(ge=-MAX_AMOUNT_CENTS, le=MAX_AMOUNT_CENTS)]
+    category: AnyCategory | None = None
+    """Leave this out to have it sorted automatically."""
+
+    @field_validator("amount_cents")
+    @classmethod
+    def not_zero(cls, cents: int) -> int:
+        if cents == 0:
+            raise ValueError("Enter an amount above zero.")
+        return cents
 
 
 class CategoryUpdate(BaseModel):
@@ -240,6 +284,7 @@ async def import_statement(
         added=result.added,
         duplicates=result.duplicates,
         unsorted=result.unsorted,
+        replaced=result.replaced,
         skipped_lines=parsed.skipped_lines[:20],
         first_date=min(days),
         last_date=max(days),
@@ -274,6 +319,52 @@ async def list_transactions(
         out_cents=page.out_cents,
         in_cents=page.in_cents,
     )
+
+
+async def _save_typed(
+    body: TransactionInput, user: User, session: Session, transaction_id: uuid.UUID | None = None
+) -> TransactionRead:
+    if body.posted_on > today_for(user):
+        raise AppError(
+            422, "in_the_future", "Pick today or an earlier day. Add coming bills under Accounts."
+        )
+    if body.category is not None:
+        await check_category(session, user.id, body.category)
+    entry = ledger.ManualEntry(
+        body.account_id, body.posted_on, body.description, body.amount_cents, body.category
+    )
+    saved = await ledger.save_manual(session, user.id, entry, transaction_id)
+    await session.commit()
+    return TransactionRead.model_validate(saved)
+
+
+@router.post("/transactions", tags=["transactions"], status_code=201)
+async def add_transaction(
+    body: TransactionInput, user: CurrentUser, session: Session
+) -> TransactionRead:
+    return await _save_typed(body, user, session)
+
+
+@router.put("/transactions/{transaction_id}", tags=["transactions"])
+async def edit_transaction(
+    transaction_id: uuid.UUID, body: TransactionInput, user: CurrentUser, session: Session
+) -> TransactionRead:
+    """Only for entries typed by hand. The others are what the bank said."""
+    return await _save_typed(body, user, session, transaction_id)
+
+
+@router.delete("/transactions/{transaction_id}", tags=["transactions"], status_code=204)
+async def remove_transaction(
+    transaction_id: uuid.UUID, user: CurrentUser, session: Session
+) -> None:
+    await ledger.remove_transaction(session, user.id, transaction_id)
+    await session.commit()
+
+
+@router.get("/transactions/unsorted", tags=["transactions"])
+async def list_unsorted(user: CurrentUser, session: Session) -> UnsortedList:
+    shops = await ledger.unsorted_shops(session, user.id)
+    return UnsortedList(shops=[UnsortedShopRead.model_validate(shop) for shop in shops])
 
 
 @router.post("/transactions/sort-with-ai", tags=["transactions"])

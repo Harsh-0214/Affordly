@@ -235,6 +235,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/investments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Investments */
+        get: operations["read_investments_api_investments_get"];
+        /** Write Holdings */
+        put: operations["write_holdings_api_investments_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments": {
         parameters: {
             query?: never;
@@ -332,6 +350,45 @@ export interface paths {
         /** List Transactions */
         get: operations["list_transactions_api_transactions_get"];
         put?: never;
+        /** Add Transaction */
+        post: operations["add_transaction_api_transactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Transaction
+         * @description Only for entries typed by hand. The others are what the bank said.
+         */
+        put: operations["edit_transaction_api_transactions__transaction_id__put"];
+        post?: never;
+        /** Remove Transaction */
+        delete: operations["remove_transaction_api_transactions__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/transactions/unsorted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Unsorted */
+        get: operations["list_unsorted_api_transactions_unsorted_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -421,6 +478,23 @@ export interface paths {
         };
         /** Read Overview */
         get: operations["read_overview_api_insights_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Months */
+        get: operations["read_months_api_insights_months_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1049,7 +1123,7 @@ export interface components {
          * FactKind
          * @enum {string}
          */
-        FactKind: "money" | "date" | "months" | "days" | "count" | "text" | "merchant" | "category";
+        FactKind: "money" | "date" | "months" | "days" | "count" | "purchases" | "text" | "merchant" | "category";
         /** FactRead */
         FactRead: {
             /** Id */
@@ -1154,10 +1228,55 @@ export interface components {
          * @enum {string}
          */
         GoalStatus: "done" | "on_track" | "behind" | "overdue" | "no_plan";
+        /** GridRow */
+        GridRow: {
+            category: components["schemas"]["AnyCategory"];
+            /** Cents */
+            cents: number[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HoldingInput
+         * @description Everything is in Canadian dollars. `cost_cents` is what was paid, if known.
+         */
+        HoldingInput: {
+            symbol: components["schemas"]["Symbol"];
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Quantity */
+            quantity?: number | string | null;
+            value_cents: components["schemas"]["Cents"];
+            cost_cents?: components["schemas"]["Cents"] | null;
+        };
+        /** HoldingRead */
+        HoldingRead: {
+            /** Symbol */
+            symbol: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Value Cents */
+            value_cents: number;
+            /** Cost Cents */
+            cost_cents: number | null;
+        };
+        /**
+         * HoldingsInput
+         * @description All that one account holds. It is found by name, or added.
+         */
+        HoldingsInput: {
+            account_name: components["schemas"]["ShortName"];
+            account_kind: components["schemas"]["AccountKind"];
+            /** Holdings */
+            holdings: components["schemas"]["HoldingInput"][];
         };
         /** HousePlanFields */
         HousePlanFields: {
@@ -1264,6 +1383,8 @@ export interface components {
             duplicates: number;
             /** Unsorted */
             unsorted: number;
+            /** Replaced */
+            replaced: number;
             /** Skipped Lines */
             skipped_lines: number[];
             /**
@@ -1303,6 +1424,28 @@ export interface components {
             tips: components["schemas"]["TipRead"][];
             /** History */
             history: components["schemas"]["MonthTotalsRead"][];
+        };
+        /** InvestmentAccount */
+        InvestmentAccount: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["AccountKind"];
+            /** Balance Cents */
+            balance_cents: number | null;
+            /** Updated On */
+            updated_on: string | null;
+            /** Holdings */
+            holdings: components["schemas"]["HoldingRead"][];
+        };
+        /** Investments */
+        Investments: {
+            /** Accounts */
+            accounts: components["schemas"]["InvestmentAccount"][];
         };
         /**
          * LeakKind
@@ -1364,18 +1507,36 @@ export interface components {
             ai_available: boolean;
             /** Ai Enabled */
             ai_enabled: boolean;
+            /** Overview Layout */
+            overview_layout: components["schemas"]["OverviewPart"][] | null;
         };
         /** MeUpdate */
         MeUpdate: {
             time_zone?: components["schemas"]["TimeZone"] | null;
             /** Ai Enabled */
             ai_enabled?: boolean | null;
+            /** Overview Layout */
+            overview_layout?: components["schemas"]["OverviewPart"][] | null;
         };
         /**
          * Missing
          * @enum {string}
          */
         Missing: "spending" | "pay" | "payday" | "cash";
+        /**
+         * MonthGridRead
+         * @description One number for each month, oldest first, in every list.
+         */
+        MonthGridRead: {
+            /** Months */
+            months: string[];
+            /** Rows */
+            rows: components["schemas"]["GridRow"][];
+            /** In Cents */
+            in_cents: number[];
+            /** Out Cents */
+            out_cents: number[];
+        };
         MonthText: string;
         /** MonthTotalsRead */
         MonthTotalsRead: {
@@ -1444,6 +1605,11 @@ export interface components {
             merchant: string;
             opinion: components["schemas"]["Opinion"] | null;
         };
+        /**
+         * OverviewPart
+         * @enum {string}
+         */
+        OverviewPart: "safe" | "balances" | "noticed" | "categories" | "bills" | "chart" | "kept" | "investments" | "goals";
         /** OverviewResponse */
         OverviewResponse: {
             insights: components["schemas"]["Insights"] | null;
@@ -1773,6 +1939,7 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["SectionRead"][];
         };
+        Symbol: string;
         /** TargetUpdate */
         TargetUpdate: {
             target_cents: components["schemas"]["Cents"];
@@ -1782,11 +1949,29 @@ export interface components {
          * TipKind
          * @enum {string}
          */
-        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal";
+        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal" | "double_charge" | "big_purchase" | "missing_statement" | "sort" | "old_balance";
         /** TipRead */
         TipRead: {
             kind: components["schemas"]["TipKind"];
+            /** Is Warning */
+            is_warning: boolean;
             explanation: components["schemas"]["ExplanationRead"];
+        };
+        /**
+         * TransactionInput
+         * @description Something typed in by hand. A negative amount is money out.
+         */
+        TransactionInput: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            posted_on: components["schemas"]["RecentDate"];
+            description: components["schemas"]["ShortName"];
+            /** Amount Cents */
+            amount_cents: number;
+            category?: components["schemas"]["AnyCategory"] | null;
         };
         /** TransactionList */
         TransactionList: {
@@ -1822,6 +2007,35 @@ export interface components {
             amount_cents: number;
             category: components["schemas"]["AnyCategory"];
             category_source: components["schemas"]["CategorySource"];
+            /** Is Manual */
+            is_manual: boolean;
+        };
+        /** UnsortedList */
+        UnsortedList: {
+            /** Shops */
+            shops: components["schemas"]["UnsortedShopRead"][];
+        };
+        /**
+         * UnsortedShopRead
+         * @description A shop we do not know. Setting the category of the one transaction settles all of them.
+         */
+        UnsortedShopRead: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /** Description */
+            description: string;
+            /** Count */
+            count: number;
+            /** Out Cents */
+            out_cents: number;
+            /**
+             * Last On
+             * Format: date
+             */
+            last_on: string;
         };
         /** Upcoming */
         Upcoming: {
@@ -2490,6 +2704,57 @@ export interface operations {
             };
         };
     };
+    read_investments_api_investments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Investments"];
+                };
+            };
+        };
+    };
+    write_holdings_api_investments_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HoldingsInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_payments_api_payments_get: {
         parameters: {
             query?: never;
@@ -2738,6 +3003,123 @@ export interface operations {
             };
         };
     };
+    add_transaction_api_transactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_transaction_api_transactions__transaction_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_transaction_api_transactions__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_unsorted_api_transactions_unsorted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsortedList"];
+                };
+            };
+        };
+    };
     sort_with_ai_api_transactions_sort_with_ai_post: {
         parameters: {
             query?: never;
@@ -2937,6 +3319,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_months_api_insights_months_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthGridRead"];
                 };
             };
         };

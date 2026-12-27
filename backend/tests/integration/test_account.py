@@ -30,6 +30,9 @@ async def fill(client: AsyncClient) -> None:
     bill = {"name": "Dues", "amount_cents": 1, "frequency": "once", "first_date": "2026-03-01"}
     await client.post("/api/payments", json=bill)
     await client.post("/api/categories", json={"name": "Coffee", "is_need": False})
+    cash = {"symbol": "CASH", "quantity": "1.5", "value_cents": 1}
+    tfsa = {"account_name": "TFSA", "account_kind": "tfsa", "holdings": [cash]}
+    await client.put("/api/investments", json=tfsa)
     opinion = {"merchant": "TIM HORTONS", "opinion": "keep"}
     await client.put("/api/worth-it/opinions", json=opinion)
 

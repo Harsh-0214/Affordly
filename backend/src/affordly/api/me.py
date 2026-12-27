@@ -1,9 +1,10 @@
+from enum import StrEnum
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response
 from fastapi_users import InvalidPasswordException
 from limits import parse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from affordly.api.assistant import MaybeAssistant
 from affordly.api.fields import TimeZone
@@ -26,17 +27,39 @@ PASSWORD_TRIES = parse("10 per 15 minutes")
 type Password = Annotated[str, StringConstraints(max_length=MAX_PASSWORD_LENGTH)]
 
 
+class OverviewPart(StrEnum):
+    SAFE = "safe"
+    BALANCES = "balances"
+    NOTICED = "noticed"
+    CATEGORIES = "categories"
+    BILLS = "bills"
+    CHART = "chart"
+    KEPT = "kept"
+    INVESTMENTS = "investments"
+    GOALS = "goals"
+
+
 class Me(BaseModel):
     email: str | None
     is_demo: bool
     time_zone: str
     ai_available: bool
     ai_enabled: bool
+    overview_layout: list[OverviewPart] | None
+    """None means the usual layout."""
 
 
 class MeUpdate(BaseModel):
     time_zone: TimeZone | None = None
     ai_enabled: bool | None = None
+    overview_layout: Annotated[list[OverviewPart], Field(max_length=len(OverviewPart))] | None = (
+        None
+    )
+
+    @field_validator("overview_layout")
+    @classmethod
+    def each_part_once(cls, parts: list[OverviewPart] | None) -> list[OverviewPart] | None:
+        return None if parts is None else list(dict.fromkeys(parts))
 
 
 class PasswordChange(BaseModel):
@@ -57,6 +80,9 @@ async def read_me(user: CurrentUser, assistant: MaybeAssistant) -> Me:
         time_zone=user.time_zone,
         ai_available=assistant is not None,
         ai_enabled=user.ai_enabled,
+        overview_layout=None
+        if user.overview_layout is None
+        else [OverviewPart(part) for part in user.overview_layout if part in set(OverviewPart)],
     )
 
 
@@ -68,6 +94,8 @@ async def update_me(
         user.time_zone = body.time_zone
     if body.ai_enabled is not None:
         user.ai_enabled = body.ai_enabled
+    if body.overview_layout is not None:
+        user.overview_layout = [part.value for part in body.overview_layout]
     session.add(user)
     await session.commit()
     return await read_me(user, assistant)

@@ -672,6 +672,69 @@
         }
       }
     },
+    "/api/investments": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Read Investments",
+        "operationId": "read_investments_api_investments_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Investments"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Write Holdings",
+        "operationId": "write_holdings_api_investments_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HoldingsInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/payments": {
       "get": {
         "tags": [
@@ -1090,6 +1153,174 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Add Transaction",
+        "operationId": "add_transaction_api_transactions_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions/{transaction_id}": {
+      "put": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Edit Transaction",
+        "description": "Only for entries typed by hand. The others are what the bank said.",
+        "operationId": "edit_transaction_api_transactions__transaction_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransactionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Remove Transaction",
+        "operationId": "remove_transaction_api_transactions__transaction_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transactions/unsorted": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "List Unsorted",
+        "operationId": "list_unsorted_api_transactions_unsorted_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsortedList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/transactions/sort-with-ai": {
@@ -1396,6 +1627,32 @@
             }
           }
         }
+      }
+    },
+    "/api/insights/months": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Months",
+        "operationId": "read_months_api_insights_months_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthGridRead"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/upcoming": {
@@ -3162,6 +3419,7 @@
           "months",
           "days",
           "count",
+          "purchases",
           "text",
           "merchant",
           "category"
@@ -3451,6 +3709,26 @@
         ],
         "title": "GoalStatus"
       },
+      "GridRow": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "cents": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "cents"
+        ],
+        "title": "GridRow"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3463,6 +3741,128 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HoldingInput": {
+        "properties": {
+          "symbol": {
+            "$ref": "#/components/schemas/Symbol"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "pattern": "^[^\\x00-\\x1f]*$",
+            "title": "Name",
+            "default": ""
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "value_cents": {
+            "$ref": "#/components/schemas/Cents"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "value_cents"
+        ],
+        "title": "HoldingInput",
+        "description": "Everything is in Canadian dollars. `cost_cents` is what was paid, if known."
+      },
+      "HoldingRead": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "value_cents": {
+            "type": "integer",
+            "title": "Value Cents"
+          },
+          "cost_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "name",
+          "quantity",
+          "value_cents",
+          "cost_cents"
+        ],
+        "title": "HoldingRead"
+      },
+      "HoldingsInput": {
+        "properties": {
+          "account_name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "account_kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingInput"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Holdings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_name",
+          "account_kind",
+          "holdings"
+        ],
+        "title": "HoldingsInput",
+        "description": "All that one account holds. It is found by name, or added."
       },
       "HousePlanFields": {
         "properties": {
@@ -3785,6 +4185,10 @@
             "type": "integer",
             "title": "Unsorted"
           },
+          "replaced": {
+            "type": "integer",
+            "title": "Replaced"
+          },
           "skipped_lines": {
             "items": {
               "type": "integer"
@@ -3812,6 +4216,7 @@
           "added",
           "duplicates",
           "unsorted",
+          "replaced",
           "skipped_lines",
           "first_date",
           "last_date",
@@ -3888,6 +4293,78 @@
           "history"
         ],
         "title": "Insights"
+      },
+      "InvestmentAccount": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AccountKind"
+          },
+          "balance_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Cents"
+          },
+          "updated_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated On"
+          },
+          "holdings": {
+            "items": {
+              "$ref": "#/components/schemas/HoldingRead"
+            },
+            "type": "array",
+            "title": "Holdings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "balance_cents",
+          "updated_on",
+          "holdings"
+        ],
+        "title": "InvestmentAccount"
+      },
+      "Investments": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/InvestmentAccount"
+            },
+            "type": "array",
+            "title": "Accounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accounts"
+        ],
+        "title": "Investments"
       },
       "LeakKind": {
         "type": "string",
@@ -4079,6 +4556,20 @@
           "ai_enabled": {
             "type": "boolean",
             "title": "Ai Enabled"
+          },
+          "overview_layout": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OverviewPart"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview Layout"
           }
         },
         "type": "object",
@@ -4087,7 +4578,8 @@
           "is_demo",
           "time_zone",
           "ai_available",
-          "ai_enabled"
+          "ai_enabled",
+          "overview_layout"
         ],
         "title": "Me"
       },
@@ -4113,6 +4605,21 @@
               }
             ],
             "title": "Ai Enabled"
+          },
+          "overview_layout": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OverviewPart"
+                },
+                "type": "array",
+                "maxItems": 9
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview Layout"
           }
         },
         "type": "object",
@@ -4127,6 +4634,47 @@
           "cash"
         ],
         "title": "Missing"
+      },
+      "MonthGridRead": {
+        "properties": {
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/GridRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "in_cents": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "In Cents"
+          },
+          "out_cents": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Out Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "rows",
+          "in_cents",
+          "out_cents"
+        ],
+        "title": "MonthGridRead",
+        "description": "One number for each month, oldest first, in every list."
       },
       "MonthText": {
         "type": "string"
@@ -4297,6 +4845,21 @@
           "opinion"
         ],
         "title": "OpinionUpdate"
+      },
+      "OverviewPart": {
+        "type": "string",
+        "enum": [
+          "safe",
+          "balances",
+          "noticed",
+          "categories",
+          "bills",
+          "chart",
+          "kept",
+          "investments",
+          "goals"
+        ],
+        "title": "OverviewPart"
       },
       "OverviewResponse": {
         "properties": {
@@ -5327,6 +5890,12 @@
         ],
         "title": "StepRead"
       },
+      "Symbol": {
+        "type": "string",
+        "maxLength": 16,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9.\\-]+$"
+      },
       "TargetUpdate": {
         "properties": {
           "target_cents": {
@@ -5352,7 +5921,12 @@
           "goal_behind",
           "category_rise",
           "subscriptions",
-          "start_a_goal"
+          "start_a_goal",
+          "double_charge",
+          "big_purchase",
+          "missing_statement",
+          "sort",
+          "old_balance"
         ],
         "title": "TipKind"
       },
@@ -5361,6 +5935,10 @@
           "kind": {
             "$ref": "#/components/schemas/TipKind"
           },
+          "is_warning": {
+            "type": "boolean",
+            "title": "Is Warning"
+          },
           "explanation": {
             "$ref": "#/components/schemas/ExplanationRead"
           }
@@ -5368,9 +5946,50 @@
         "type": "object",
         "required": [
           "kind",
+          "is_warning",
           "explanation"
         ],
         "title": "TipRead"
+      },
+      "TransactionInput": {
+        "properties": {
+          "account_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Account Id"
+          },
+          "posted_on": {
+            "$ref": "#/components/schemas/RecentDate"
+          },
+          "description": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "maximum": 10000000000.0,
+            "minimum": -10000000000.0,
+            "title": "Amount Cents"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "account_id",
+          "posted_on",
+          "description",
+          "amount_cents"
+        ],
+        "title": "TransactionInput",
+        "description": "Something typed in by hand. A negative amount is money out."
       },
       "TransactionList": {
         "properties": {
@@ -5433,6 +6052,10 @@
           },
           "category_source": {
             "$ref": "#/components/schemas/CategorySource"
+          },
+          "is_manual": {
+            "type": "boolean",
+            "title": "Is Manual"
           }
         },
         "type": "object",
@@ -5443,9 +6066,62 @@
           "description",
           "amount_cents",
           "category",
-          "category_source"
+          "category_source",
+          "is_manual"
         ],
         "title": "TransactionRead"
+      },
+      "UnsortedList": {
+        "properties": {
+          "shops": {
+            "items": {
+              "$ref": "#/components/schemas/UnsortedShopRead"
+            },
+            "type": "array",
+            "title": "Shops"
+          }
+        },
+        "type": "object",
+        "required": [
+          "shops"
+        ],
+        "title": "UnsortedList"
+      },
+      "UnsortedShopRead": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "last_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Last On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "description",
+          "count",
+          "out_cents",
+          "last_on"
+        ],
+        "title": "UnsortedShopRead",
+        "description": "A shop we do not know. Setting the category of the one transaction settles all of them."
       },
       "Upcoming": {
         "properties": {

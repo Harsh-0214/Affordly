@@ -16,6 +16,7 @@ class FactKind(StrEnum):
     MONTHS = "months"
     DAYS = "days"
     COUNT = "count"
+    PURCHASES = "purchases"
     TEXT = "text"
     MERCHANT = "merchant"
     CATEGORY = "category"
@@ -65,6 +66,8 @@ def fact_text(fact: Fact) -> str:
         case FactKind.MONTHS | FactKind.DAYS:
             unit = fact.kind.value.removesuffix("s")
             return f"{fact.value} {unit}{'' if fact.value == 1 else 's'}"
+        case FactKind.PURCHASES:
+            return f"{fact.value} purchase{'' if fact.value == 1 else 's'}"
         case _:
             return str(fact.value)
 

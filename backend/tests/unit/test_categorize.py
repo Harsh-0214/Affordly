@@ -83,3 +83,29 @@ def test_a_remembered_choice_beats_the_built_in_rule() -> None:
 )
 def test_merchant_key_ignores_store_numbers_and_places(description: str, key: str) -> None:
     assert merchant_key(description) == key
+
+
+@pytest.mark.parametrize(
+    ("description", "category"),
+    [
+        ("CHIPOTLE 2231 TORONTO ON", Category.DINING),
+        ("PHO HUNG RESTAURANT", Category.DINING),
+        ("CIRCLE K #4410", Category.TRANSPORT),
+        ("HAIRSPRAY THE MUSICAL", Category.UNCATEGORIZED),
+        ("LULULEMON ATHLETICA", Category.SHOPPING),
+        ("INDIGO PARK CANADA", Category.SHOPPING),
+        ("BOWMANVILLE ZOO", Category.ENTERTAINMENT),
+    ],
+)
+def test_less_common_shops(description: str, category: Category) -> None:
+    assert categorize(description, -1000, {})[0] is category
+
+
+def test_a_choice_carries_over_to_nearly_the_same_name() -> None:
+    chosen = {"KESTREL & CO": (Category.GIVING, CategorySource.USER)}
+    assert categorize("KESTREL & CO QUEEN ST W", -100, chosen)[0] is Category.GIVING
+    assert categorize("KESTREL & COMPANY", -100, chosen)[0] is Category.UNCATEGORIZED
+    short = {"ACE": (Category.GIVING, CategorySource.USER)}
+    assert categorize("ACE UNKNOWN PLACE", -100, short)[0] is Category.UNCATEGORIZED
+    person = {"INTERAC E-TRANSFER": (Category.HOUSING, CategorySource.USER)}
+    assert categorize("INTERAC E-TRANSFER SAM", -100, person)[0] is Category.UNCATEGORIZED

@@ -18,6 +18,9 @@ class AccountKind(StrEnum):
 
 
 OWED = frozenset({AccountKind.CREDIT_CARD, AccountKind.LOAN})
+INVESTABLE = frozenset(
+    {AccountKind.TFSA, AccountKind.FHSA, AccountKind.RRSP, AccountKind.INVESTMENT}
+)
 
 
 @dataclass(frozen=True)

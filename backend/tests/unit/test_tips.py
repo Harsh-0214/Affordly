@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 
 from affordly.domain.categories import Category
+from affordly.domain.gaps import Gap
 from affordly.domain.goals import Goal
 from affordly.domain.periods import Month
 from affordly.domain.recurring import RecurringCharge, Rhythm
@@ -116,9 +117,25 @@ def test_at_most_a_few_tips() -> None:
         income_cents=100,
         recurring=[charge("A", 100), charge("B")],
     )
-    kinds = [tip.kind for tip in find_tips(data)]
-    assert len(kinds) == MAX_TIPS
-    assert kinds == [TipKind.OVERSPENDING, TipKind.FEES, TipKind.PRICE_RISE]
+    data = replace(data, goals=[Goal("1", "Trip", 100_000, 0, 10_000, date(2026, 7, 20))])
+    data = replace(data, unsorted_count=2, oldest_balance=("Visa", date(2026, 1, 1)))
+    tips = find_tips(data)
+    watch = [tip.kind for tip in tips if tip.is_warning]
+    steps = [tip.kind for tip in tips if not tip.is_warning]
+    assert watch == [TipKind.OVERSPENDING, TipKind.PRICE_RISE, TipKind.GOAL_BEHIND]
+    assert steps == [TipKind.SORT, TipKind.OLD_BALANCE, TipKind.FEES]
+    assert len(watch) == len(steps) == MAX_TIPS
+
+
+def test_a_fresh_balance_is_left_alone() -> None:
+    assert find_tips(replace(CALM, oldest_balance=("Visa", date(2026, 3, 1)))) == []
+
+
+def test_a_missing_statement_is_named() -> None:
+    gap = Gap(date(2026, 2, 1), date(2026, 2, 28))
+    kind, facts = only(replace(CALM, missing=("Visa", gap)))
+    assert kind is TipKind.MISSING_STATEMENT
+    assert facts == {"account": "Visa", "start": "2026-02-01", "end": "2026-02-28"}
 
 
 def test_waste_covers_fees_too() -> None:
