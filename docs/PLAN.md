@@ -15,7 +15,7 @@ Out of scope: bank connections, live investment prices, tax advice, shared house
 3. A user has one main pay amount. They enter take-home pay, not gross. The house planner asks for gross income separately because lenders use gross.
 4. Statements rarely contain a reliable balance, so the user types in the cash they have now.
 5. Credit card payments and transfers between own accounts are not spending. Refunds reduce spending in their category.
-6. A single API process is enough for now, so rate limits live in memory.
+6. Rate limits are counted in Postgres, because a host such as Vercel runs many copies of the API at once.
 7. AI is off until the server has a key and a model, and the user switches it on.
 8. Money to spend is the total of accounts marked "I spend from this", less card balances. Without any, it is the single amount the person typed, which we ask for after card debt.
 9. A yearly or one-time bill is saved for over 12 months and a quarterly one over 3. Whatever those months will not cover by the due date is held back now.
@@ -48,7 +48,7 @@ Backend layers, with dependencies pointing inward only:
 | Dependency | Reason |
 |---|---|
 | fastapi-users | Established auth library: password hashing, sessions, user management. |
-| limits | Rate limit algorithms we should not write ourselves. |
+| limits | Reads limits such as "20 per 15 minutes". The counting is one SQL statement. |
 | SWR | Caching and revalidation for client data. |
 | radix-ui | Accessible dialog behaviour (focus trap, escape, labelling). |
 | openapi-typescript (dev) | Frontend types come from the API schema, so they cannot drift. |

@@ -211,3 +211,13 @@ class SavedHousePlan(Base):
     property_tax_cents: Mapped[int | None] = mapped_column(BigInteger)
     heating_cents: Mapped[int | None] = mapped_column(BigInteger)
     condo_fee_cents: Mapped[int] = cents()
+
+
+class RateLimitCount(Base):
+    """Belongs to no one: the key is a digest, so no email or address is stored."""
+
+    __tablename__ = "rate_limit_count"
+
+    key_digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    hits: Mapped[int]
+    resets_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
