@@ -1252,6 +1252,8 @@ export interface components {
         BulkUpdated: {
             /** Updated */
             updated: number;
+            /** By Hand */
+            by_hand: number;
             /**
              * Change Id
              * Format: uuid

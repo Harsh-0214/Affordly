@@ -3878,6 +3878,10 @@
             "type": "integer",
             "title": "Updated"
           },
+          "by_hand": {
+            "type": "integer",
+            "title": "By Hand"
+          },
           "change_id": {
             "type": "string",
             "format": "uuid",
@@ -3887,6 +3891,7 @@
         "type": "object",
         "required": [
           "updated",
+          "by_hand",
           "change_id"
         ],
         "title": "BulkUpdated"
