@@ -5,7 +5,6 @@ from typing import Any
 import pytest
 from httpx import AsyncClient, Response
 
-from affordly import rate_limit
 from affordly.ai.agent import Agent
 from affordly.api import ask as api
 from affordly.config import get_settings
@@ -148,19 +147,17 @@ async def test_questions_are_limited_for_each_person(
 ) -> None:
     monkeypatch.setattr(get_settings(), "rate_limits_enabled", True)
     busy, other = new_client(), new_client()
-    try:
-        for client in (busy, other):
-            await start_demo(client)
-        with_agent(busy, Script(*[say("", kind="off_topic")] * 30).agent)
-        joke = {"question": "Tell me a joke"}
-        codes = [(await busy.post("/api/ask", json=joke)).status_code for _ in range(21)]
-        assert codes == [200] * 20 + [429]
-        assert (await other.post("/api/ask", json=joke)).status_code == 200
-        monkeypatch.setattr(get_settings(), "agent_daily_limit", 1)
-        assert (await other.post("/api/ask", json=joke)).status_code == 200
-        assert (await other.post("/api/ask", json=joke)).status_code == 429
-    finally:
-        await rate_limit._limiter.storage.reset()
+    for client in (busy, other):
+        await start_demo(client)
+    with_agent(busy, Script(*[say("", kind="off_topic")] * 30).agent)
+    joke = {"question": "Tell me a joke"}
+    codes = [(await busy.post("/api/ask", json=joke)).status_code for _ in range(21)]
+    assert codes == [200] * 20 + [429]
+    assert (await other.post("/api/ask", json=joke)).status_code == 200
+    # Everyone shares the daily limit, and 21 questions have counted towards it so far.
+    monkeypatch.setattr(get_settings(), "agent_daily_limit", 22)
+    assert (await other.post("/api/ask", json=joke)).status_code == 200
+    assert (await other.post("/api/ask", json=joke)).status_code == 429
 
 
 async def test_logs_hold_nothing_private(

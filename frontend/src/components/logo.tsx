@@ -1,4 +1,4 @@
-/** Three months in ink, and a marker line under them: the total. */
+/** Three months, and a marker line under them: the total. */
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">

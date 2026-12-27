@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "A personal finance tracker for Canada. Bring in statements and portfolio screenshots, and see every account, every month, sorted for you.",
 };
 
-const PAGE = { light: "#f3f4f7", dark: "#0c0e14" };
+const PAGE = { light: "#f8f5ee", dark: "#101010" };
 
 async function pickedTheme() {
   return parseTheme((await cookies()).get(THEME_COOKIE)?.value);
