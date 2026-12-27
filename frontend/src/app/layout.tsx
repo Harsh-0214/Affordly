@@ -1,4 +1,4 @@
-import "@fontsource-variable/ibm-plex-sans/wght.css";
+import "@fontsource-variable/mona-sans/wdth.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     "A personal finance tracker for Canada. Bring in statements and portfolio screenshots, and see every account, every month, sorted for you.",
 };
 
-const PAGE = { light: "#f8f5ee", dark: "#101010" };
+const PAGE = { light: "#f4f1e8", dark: "#0f0f0f" };
 
 async function pickedTheme() {
   return parseTheme((await cookies()).get(THEME_COOKIE)?.value);

@@ -25,7 +25,7 @@ export function SortWithAi({ onDone }: { onDone: (notice: string) => void }) {
     });
 
   return (
-    <div className="mb-4 rounded-md border border-line bg-surface p-5">
+    <div className="mb-4 rounded-md bg-surface p-5">
       <p className="mb-3 max-w-prose">
         The AI helper can suggest categories. It sees only the shop names. E-transfers are left out.
       </p>

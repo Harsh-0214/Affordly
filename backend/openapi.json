@@ -5920,6 +5920,7 @@
           "price_rise",
           "goal_behind",
           "category_rise",
+          "category_record",
           "subscriptions",
           "start_a_goal",
           "double_charge",
@@ -5941,13 +5942,18 @@
           },
           "explanation": {
             "$ref": "#/components/schemas/ExplanationRead"
+          },
+          "suggestion": {
+            "type": "string",
+            "title": "Suggestion"
           }
         },
         "type": "object",
         "required": [
           "kind",
           "is_warning",
-          "explanation"
+          "explanation",
+          "suggestion"
         ],
         "title": "TipRead"
       },

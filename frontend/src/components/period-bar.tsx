@@ -26,7 +26,7 @@ export function PeriodBar({
   return (
     <div role="group" aria-label="Period" className="flex flex-wrap items-center gap-2">
       <div
-        className={`flex items-center rounded-sm border bg-surface ${everything ? "border-line" : "border-line-strong"}`}
+        className={`flex items-center rounded-full bg-surface ${everything ? "text-ink-soft" : ""}`}
       >
         <button
           type="button"
@@ -64,10 +64,8 @@ export function PeriodBar({
         type="button"
         aria-pressed={everything}
         onClick={() => onPick(everything ? newest : ALL)}
-        className={`min-h-11 rounded-sm border px-3 sm:px-4 font-semibold transition-colors ${
-          everything
-            ? "border-action bg-action text-on-action"
-            : "border-line-strong bg-surface hover:bg-tint"
+        className={`min-h-11 rounded-full px-4 sm:px-5 font-semibold transition-colors ${
+          everything ? "bg-action text-on-action" : "bg-surface hover:bg-well"
         }`}
       >
         Everything

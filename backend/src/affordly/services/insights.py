@@ -17,6 +17,7 @@ from affordly.domain.spending import (
     TypicalMonth,
     available_months,
     compare_with_previous,
+    month_grid,
     monthly_totals,
 )
 from affordly.domain.tips import Tip, TipInput, find_tips
@@ -79,6 +80,7 @@ async def build_overview(
         tips=find_tips(
             TipInput(
                 comparison=comparison,
+                grid=month_grid(money.entries),
                 typical=money.typical.by_category,
                 recurring=money.recurring,
                 income_cents=money.income_cents,

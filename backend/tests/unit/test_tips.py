@@ -3,12 +3,13 @@ from datetime import date
 
 import pytest
 
-from affordly.domain.categories import Category
+from affordly.domain.categories import NOT_SPENDING, Category
 from affordly.domain.gaps import Gap
 from affordly.domain.goals import Goal
 from affordly.domain.periods import Month
 from affordly.domain.recurring import RecurringCharge, Rhythm
-from affordly.domain.spending import CategoryChange, MonthComparison
+from affordly.domain.spending import CategoryChange, MonthComparison, MonthGrid
+from affordly.domain.tip_words import ANY_SUGGESTION, MORE, SUGGESTIONS
 from affordly.domain.tips import MAX_TIPS, TipInput, TipKind, find_tips
 
 TODAY = date(2026, 3, 20)
@@ -24,6 +25,7 @@ CALM = TipInput(
         current_running_cents=[],
         previous_running_cents=[],
     ),
+    grid=MonthGrid([], [], [], []),
     typical={Category.GROCERIES: 50_000},
     recurring=[],
     income_cents=None,
@@ -142,3 +144,71 @@ def test_waste_covers_fees_too() -> None:
     data = replace(CALM, typical={Category.FEES: 1_695}, wasted_monthly_cents=9_000)
     assert only(data) == (TipKind.WASTE, {"wasted": 9_000, "yearly": 108_000})
     assert only(replace(data, wasted_monthly_cents=1_999))[0] is TipKind.FEES
+
+
+def said(data: TipInput) -> str:
+    [tip] = find_tips(data)
+    return "".join(part.text or f"<{part.fact}>" for part in tip.segments)
+
+
+def test_a_rise_sounds_like_a_friend_and_comes_with_a_suggestion() -> None:
+    data = rise(50_000, 10_000)
+    assert said(data) == "You ate out a lot more this month than last month! That is <rise> extra."
+    [tip] = find_tips(data)
+    assert tip.suggestion.startswith("Next month, ")
+
+    past = replace(data, comparison=replace(data.comparison, is_partial=False))
+    assert said(past).startswith("You ate out a lot more in March than in February!")
+    assert "Next month" not in find_tips(past)[0].suggestion
+
+
+def grid(*cents: int, first: Month = Month(2026, 1), category: str = Category.SHOPPING) -> TipInput:
+    months = [first.shift(index) for index in range(len(cents))]
+    comparison = replace(CALM.comparison, month=months[-1])
+    row = (category, list(cents))
+    return replace(CALM, comparison=comparison, grid=MonthGrid(months, [row], [], []))
+
+
+def test_the_biggest_month_of_the_year() -> None:
+    data = grid(5_000, 4_000, 5_000, 20_000)
+    assert said(data) == (
+        "New record! This month you spent the most on <category> all year! It came to <spent>."
+    )
+    assert only(data)[1] == {"category": "shopping", "spent": 20_000}
+
+
+def test_a_record_only_claims_the_months_it_knows() -> None:
+    data = grid(5_000, 4_000, 5_000, 20_000, first=Month(2026, 6))
+    assert "in the <months> we can see" in said(data)
+    assert only(data)[1]["months"] == 4
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        grid(5_000, 4_000, 20_000),  # Too few months to call it a record.
+        grid(5_000, 20_000, 5_000, 20_000),  # A tie.
+        grid(5_000, 5_000, 5_000, 8_000),  # Too small to mention.
+        grid(5_000, 4_000, 5_000, 20_000, category=Category.UNCATEGORIZED),
+        grid(5_000, 4_000, 5_000, 20_000, first=Month(2025, 11)),  # Mostly last year.
+    ],
+)
+def test_no_record(data: TipInput) -> None:
+    assert find_tips(data) == []
+
+
+def test_every_category_has_its_own_words() -> None:
+    spending = set(Category) - NOT_SPENDING - {Category.UNCATEGORIZED}
+    assert set(MORE) == set(SUGGESTIONS) == spending
+    lines = [
+        *MORE.values(),
+        *ANY_SUGGESTION,
+        *(line for pair in SUGGESTIONS.values() for line in pair),
+    ]
+    assert not any(character.isdigit() for line in lines for character in line)
+
+
+def test_own_categories_are_named() -> None:
+    change = CategoryChange("own_1", 50_000, 10_000)
+    data = replace(CALM, comparison=replace(CALM.comparison, categories=[change]))
+    assert said(data).startswith("<category> cost you a lot more this month")

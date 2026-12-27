@@ -31,7 +31,7 @@ export function ComingUp() {
       ) : (
         <ul className="divide-y divide-line">
           {(showAll ? bills : bills.slice(0, SHOWN_FIRST)).map((bill) => (
-            <li key={`${bill.name} ${bill.due}`} className="flex gap-4 py-2.5">
+            <li key={`${bill.name} ${bill.due}`} className="flex gap-4 py-3">
               <span className="w-14 shrink-0 text-ink-soft">{shortDate(bill.due)}</span>
               <span className="min-w-0 grow break-words">
                 {bill.is_estimate ? readable(bill.name) : bill.name}
@@ -65,23 +65,23 @@ export function SafeToSpend() {
   return (
     <section
       aria-labelledby="safe"
-      className="on-night flex animate-rise flex-wrap items-center justify-between gap-x-10 gap-y-3 rounded-md bg-night p-5 text-white sm:px-6"
+      className="on-night flex animate-rise flex-col justify-between gap-6 rounded-md bg-night p-5 text-white sm:p-7"
     >
       <div>
-        <h2 id="safe" className="text-base font-normal tracking-normal">
+        <h2 id="safe" className="text-xl">
           {safe && safe.cents < 0 ? "You are short by" : "Safe to spend"}
         </h2>
-        <p className="mt-1 text-3xl font-bold">
+        <p className="mt-3 text-3xl font-bold">
           {safe ? (
-            <mark className="figure rounded-[3px] bg-marker box-decoration-clone px-2 text-night">
+            <span className="display figure text-6xl text-marker">
               {money(Math.abs(safe.cents), { round: true })}
-            </mark>
+            </span>
           ) : (
             "We need a few details"
           )}
         </p>
       </div>
-      <p className="max-w-md">
+      <p className="max-w-prose text-white/80">
         {safe ? (
           <>
             Until payday on {longDate(safe.next_payday)}, after your bills, usual spending, card

@@ -58,6 +58,8 @@ class TipRead(BaseModel):
     is_warning: bool
     """Something to watch, rather than a next step."""
     explanation: ExplanationRead
+    suggestion: str
+    """One small thing to try. It never contains figures."""
 
 
 class MonthTotalsRead(BaseModel):
@@ -125,6 +127,7 @@ def _to_insights(overview: Overview) -> Insights:
                 kind=tip.kind,
                 is_warning=tip.is_warning,
                 explanation=explanation_read(tip.segments, tip.facts),
+                suggestion=tip.suggestion,
             )
             for tip in overview.tips
         ],

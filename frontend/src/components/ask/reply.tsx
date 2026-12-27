@@ -18,10 +18,7 @@ const STEPS: Record<string, { doing: string; done: string }> = {
 
 export function Progress({ tools }: { tools: string[] }) {
   return (
-    <section
-      aria-label="Progress"
-      className="animate-rise rounded-md border border-line bg-surface p-6 sm:p-8"
-    >
+    <section aria-label="Progress" className="animate-rise rounded-md bg-surface p-6 sm:p-8">
       <ul className="space-y-3">
         {tools.map((tool, index) => (
           <li key={index} className="flex animate-rise items-center gap-3">
@@ -109,10 +106,7 @@ const WHY_BUILT_IN: Record<Schemas["WhyBuiltIn"], string> = {
 
 export function ReplyPanel({ question, reply }: { question: string; reply: Reply }) {
   return (
-    <section
-      aria-label="Answer"
-      className="animate-rise rounded-md border border-line bg-surface p-6 sm:p-10"
-    >
+    <section aria-label="Answer" className="animate-rise rounded-md bg-surface p-6 sm:p-10">
       <h2 className="text-xl break-words text-ink-soft">{question}</h2>
       {reply.verdict && (
         <div className="mt-5">

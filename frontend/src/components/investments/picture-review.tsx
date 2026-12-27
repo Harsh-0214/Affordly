@@ -56,7 +56,7 @@ export function PictureReview({ file, onRemove }: { file: File; onRemove: () => 
   return (
     <section
       aria-label={`Holdings in ${file.name}`}
-      className="animate-rise rounded-md border border-line bg-surface p-5 sm:p-6"
+      className="animate-rise rounded-md bg-surface p-5 sm:p-6"
     >
       <h2 className="text-lg">Your investments</h2>
       {!read || !accounts ? (

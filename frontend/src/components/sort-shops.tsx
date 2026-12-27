@@ -112,7 +112,7 @@ export function SortShops() {
         <>
           <SortWithAi onDone={setNotice} />
           <p className="mb-2 text-sm text-ink-soft">{plural(data.shops.length, "shop")} left</p>
-          <ul className="divide-y divide-line rounded-md border border-line bg-surface px-4 sm:px-6">
+          <ul className="divide-y divide-line rounded-md bg-surface px-4 sm:px-6">
             {data.shops.map((shop) => (
               <ShopRow
                 key={shop.transaction_id}

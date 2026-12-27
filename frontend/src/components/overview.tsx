@@ -13,6 +13,7 @@ import { FlowChart } from "./flow-chart";
 import { Kept } from "./kept";
 import { MoneyNow, useAccounts } from "./money-now";
 import { AllCategories, GoalsPart, InvestmentsPart } from "./overview-parts";
+import { MonthStrip } from "./month-strip";
 import { PeriodBar } from "./period-bar";
 import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
@@ -27,38 +28,53 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 
 function Title({ cents, when, children }: { cents: number; when: string; children: ReactNode }) {
   return (
-    <div className="animate-rise">
-      <h1 className="text-5xl sm:text-6xl">
-        <span className="mb-1 block text-lg tracking-normal text-ink-soft">You spent </span>
-        <Rolling text={money(cents, { round: true })} />
-        <span className="mt-1.5 block text-lg tracking-normal"> {when}</span>
+    <div>
+      <h1>
+        <span className="block text-lg font-semibold tracking-normal [font-stretch:100%]">
+          You spent{" "}
+        </span>
+        <span className="display mt-2 block pb-[0.09em] text-[clamp(3.75rem,8.5vw,7.5rem)]">
+          <Rolling text={money(cents, { round: true })} />
+        </span>
+        <span className="mt-2 block text-lg font-semibold tracking-normal [font-stretch:100%]">
+          {" "}
+          {when}
+        </span>
       </h1>
-      <div className="mt-2 text-ink-soft">{children}</div>
+      <div className="mt-1 text-on-slab-soft">{children}</div>
     </div>
   );
 }
 
-/** The three figures at the bottom of every spreadsheet: in, out, and what was left. */
+/** What came in against what went out, and what was left. */
 function Totals({ came, went }: { came: number; went: number }) {
   const kept = came - went;
+  const top = Math.max(came, went, 1);
   return (
-    <dl className="grid animate-rise grid-cols-3 divide-x divide-line rounded-md border border-line bg-surface">
+    <dl className="flex animate-rise flex-col gap-8 rounded-md bg-surface p-5 [animation-delay:60ms] sm:p-7">
       {[
-        { label: "Money in", cents: came, tone: "text-go" },
-        { label: "Money out", cents: went, tone: "" },
-        {
-          label: kept < 0 ? "Overspent" : "Kept",
-          cents: Math.abs(kept),
-          tone: kept < 0 ? "text-stop" : "",
-        },
+        { label: "Money in", cents: came, tone: "bg-in" },
+        { label: "Money out", cents: went, tone: "bg-out" },
       ].map(({ label, cents, tone }) => (
-        <div key={label} className="px-3 py-3.5 sm:px-6">
-          <dt className="text-sm text-ink-soft">{label}</dt>
-          <dd className={`figure text-lg font-bold sm:text-2xl ${tone}`}>
+        <div key={label}>
+          <dt className="font-semibold">{label}</dt>
+          <dd className="figure mt-1 mb-4 text-4xl lg:text-5xl font-bold tracking-tight">
             {money(cents, { round: true })}
+          </dd>
+          <dd aria-hidden className="h-4 overflow-hidden lg:h-7 rounded-full bg-well">
+            <span
+              className={`block h-full animate-grow rounded-full ${tone}`}
+              style={{ width: `${(Math.max(cents, 0) / top) * 100}%` }}
+            />
           </dd>
         </div>
       ))}
+      <div className="mt-auto flex items-baseline justify-between gap-4 border-t border-line pt-5">
+        <dt className="font-semibold">{kept < 0 ? "Overspent" : "Kept"}</dt>
+        <dd className={`display figure text-4xl ${kept < 0 ? "text-stop" : "text-go"}`}>
+          {money(Math.abs(kept), { round: true })}
+        </dd>
+      </div>
     </dl>
   );
 }
@@ -79,7 +95,7 @@ function MonthTitle({ comparison }: { comparison: Schemas["ComparisonRead"] }) {
           ) : (
             <>
               That is{" "}
-              <strong className="text-ink">
+              <strong className="text-on-slab">
                 {money(Math.abs(change), { round: true })} {change > 0 ? "more" : "less"}
               </strong>{" "}
               than{" "}
@@ -99,7 +115,7 @@ function AllTitle({ grid }: { grid: Schemas["MonthGridRead"] }) {
     <Title cents={total} when={`since ${monthAndYear(grid.months[0]!)}`}>
       <p>
         That is about{" "}
-        <strong className="text-ink">
+        <strong className="text-on-slab">
           {money(total / grid.months.length, { round: true })} a month
         </strong>{" "}
         over {plural(grid.months.length, "month")}.
@@ -108,7 +124,7 @@ function AllTitle({ grid }: { grid: Schemas["MonthGridRead"] }) {
   );
 }
 
-const WIDE: Part[] = ["noticed", "safe", "balances"];
+const WIDE: Part[] = ["noticed"];
 
 export function Overview() {
   const [period, pick] = usePeriod();
@@ -198,7 +214,7 @@ export function Overview() {
     kept: () =>
       insights.history.length > 1 && (
         <Panel title="What you kept lately">
-          <Kept history={insights.history.slice(-3)} />
+          <Kept history={insights.history.slice(-5)} />
         </Panel>
       ),
     investments: () => <InvestmentsPart />,
@@ -207,15 +223,18 @@ export function Overview() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <PeriodBar months={grid.months} value={everything ? ALL : comparison.month} onPick={pick} />
-        <Button look="quiet" className="px-2!" onClick={() => setCustomizing(true)}>
+        <Button look="quiet" className="px-2! no-underline!" onClick={() => setCustomizing(true)}>
           <Icon name="layout" />
           Customize
         </Button>
       </div>
-      <div className="mb-4 grid items-end gap-5 lg:grid-cols-2">
-        {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
+      <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
+          {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
+          <MonthStrip grid={grid} value={everything ? ALL : comparison.month} onPick={pick} />
+        </div>
         <Totals
           came={everything ? sum(grid.in_cents) : (grid.in_cents[place] ?? 0)}
           went={everything ? sum(grid.out_cents) : comparison.current_cents}

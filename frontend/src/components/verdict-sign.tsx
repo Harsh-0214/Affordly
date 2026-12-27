@@ -16,9 +16,7 @@ export function VerdictSign({ verdict }: { verdict: Verdict }) {
       <span className={`flex size-14 animate-pop items-center justify-center rounded-full ${disc}`}>
         <Icon name={icon} draw className="size-8" />
       </span>
-      <p className="animate-rise text-5xl font-bold tracking-tighter [animation-delay:80ms] sm:text-6xl">
-        {word}
-      </p>
+      <p className="animate-rise display text-5xl [animation-delay:80ms] sm:text-6xl">{word}</p>
     </div>
   );
 }

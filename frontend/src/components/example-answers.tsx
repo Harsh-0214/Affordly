@@ -29,7 +29,7 @@ export function ExampleAnswers() {
   const [chosen, setChosen] = useState(1);
   const example = EXAMPLES[chosen]!;
   return (
-    <figure className="rounded-md border border-line bg-surface p-5 border border-line-strong sm:p-8">
+    <figure className="rounded-md bg-surface p-5 sm:p-8">
       <figcaption className="text-sm text-ink-soft">Try an example. Can I afford it?</figcaption>
       <div role="group" aria-label="Examples" className="relative mt-4 grid grid-cols-3">
         <span

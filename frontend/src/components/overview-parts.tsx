@@ -6,6 +6,8 @@ import { useCategories } from "@/lib/categories";
 import { money, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { Panel } from "./ui/page";
+import { CategoryIcon } from "./ui/icon";
+import { shade, ShareBar } from "./ui/shares";
 import { ProgressBar } from "./ui/progress";
 
 const MORE = "text-sm font-semibold text-accent underline underline-offset-4";
@@ -19,7 +21,6 @@ export function AllCategories({ grid }: { grid: Schemas["MonthGridRead"] }) {
       total: cents.reduce((sum, value) => sum + value, 0),
     }))
     .filter(({ total }) => total > 0);
-  const all = rows.reduce((sum, { total }) => sum + total, 0);
   return (
     <Panel
       title="Where it all went"
@@ -29,26 +30,25 @@ export function AllCategories({ grid }: { grid: Schemas["MonthGridRead"] }) {
         </Link>
       }
     >
-      <ul className="divide-y divide-line">
-        {rows.slice(0, 8).map(({ category, total }) => (
-          <li key={category} className="py-2.5 first:pt-0">
-            <div className="mb-1 flex items-baseline justify-between gap-4">
-              <Link
-                href={`/spending?category=${category}`}
-                className="min-w-0 py-0.5 break-words underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-              >
-                {label(category)}
-              </Link>
-              <p className="shrink-0 text-sm text-ink-soft">
-                <span className="figure mr-3">
-                  {money(total / grid.months.length, { round: true })} a month
-                </span>
-                <span className="figure text-base font-bold text-ink">
-                  {money(total, { round: true })}
-                </span>
-              </p>
-            </div>
-            <ProgressBar percent={(total / all) * 100} />
+      <ShareBar values={rows.map(({ total }) => total)} />
+      <ul>
+        {rows.slice(0, 8).map(({ category, total }, place) => (
+          <li key={category} className="flex items-center gap-4 py-2">
+            <CategoryIcon category={category} className={shade(place)} />
+            <Link
+              href={`/spending?category=${category}`}
+              className="min-w-0 grow py-0.5 font-semibold break-words underline-offset-4 hover:underline"
+            >
+              {label(category)}
+            </Link>
+            <p className="shrink-0 text-right">
+              <span className="figure block text-lg leading-tight font-bold">
+                {money(total, { round: true })}
+              </span>
+              <span className="figure text-sm text-ink-soft">
+                {money(total / grid.months.length, { round: true })} a month
+              </span>
+            </p>
           </li>
         ))}
       </ul>
@@ -65,7 +65,9 @@ export function InvestmentsPart() {
   return (
     <Panel
       title="Investments"
-      aside={total > 0 && <p className="figure font-bold">{money(total, { round: true })}</p>}
+      aside={
+        total > 0 && <p className="figure text-xl font-bold">{money(total, { round: true })}</p>
+      }
     >
       {holdings.length === 0 ? (
         <p className="mb-2 text-ink-soft">

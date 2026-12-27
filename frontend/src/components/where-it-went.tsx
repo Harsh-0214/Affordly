@@ -4,7 +4,8 @@ import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money } from "@/lib/format";
 import { Button } from "./ui/button";
-import { ProgressBar } from "./ui/progress";
+import { CategoryIcon } from "./ui/icon";
+import { shade, ShareBar } from "./ui/shares";
 
 type Row = Schemas["CategoryChangeRead"];
 
@@ -19,7 +20,7 @@ function change(row: Row, before: string): string | undefined {
   return `${money(size, { round: true })} ${row.change_cents > 0 ? "more" : "less"} than ${before}`;
 }
 
-/** Biggest first. Every bar is a share of the month, so together they make up the total. */
+/** Biggest first. The bar is the whole month, cut into the categories listed under it. */
 export function WhereItWent({
   comparison,
   before,
@@ -36,32 +37,33 @@ export function WhereItWent({
 
   return (
     <>
-      <ul className="divide-y divide-line">
-        {shown.map((row) => {
+      <ShareBar values={rows.map((row) => row.current_cents)} />
+      <ul>
+        {shown.map((row, place) => {
           const share = (row.current_cents / total) * 100;
           const note = comparison.has_previous && change(row, before);
           return (
-            <li key={row.category} className="py-3 first:pt-0">
-              <div className="mb-1.5 flex items-baseline justify-between gap-4">
-                <h3 className="min-w-0 text-base font-normal break-words">
+            <li key={row.category} className="flex items-center gap-4 py-2">
+              <CategoryIcon category={row.category} className={shade(place)} />
+              <div className="min-w-0 grow">
+                <h3 className="text-base font-semibold tracking-normal break-words">
                   <Link
                     href={`/spending?category=${row.category}&month=${comparison.month}`}
-                    className="inline-block py-1 underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+                    className="inline-block py-0.5 underline-offset-4 hover:underline"
                   >
                     {label(row.category)}
                   </Link>
                 </h3>
-                <p className="shrink-0">
-                  <span className="figure font-bold">
-                    {money(row.current_cents, { round: true })}
-                  </span>
-                  <span className="figure ml-2 inline-block w-10 text-right text-sm text-ink-soft">
-                    {share < 1 ? "<1" : Math.round(share)}%
-                  </span>
-                </p>
+                {note && <p className="text-sm text-ink-soft">{note}</p>}
               </div>
-              <ProgressBar percent={share} />
-              {note && <p className="mt-1.5 text-sm text-ink-soft">{note}</p>}
+              <p className="shrink-0 text-right">
+                <span className="figure text-lg font-bold">
+                  {money(row.current_cents, { round: true })}
+                </span>
+                <span className="figure ml-2 inline-block w-10 text-sm text-ink-soft">
+                  {share < 1 ? "<1" : Math.round(share)}%
+                </span>
+              </p>
             </li>
           );
         })}

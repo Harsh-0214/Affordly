@@ -19,7 +19,7 @@ import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/fe
 import { SelectField, TextField } from "./ui/field";
 import { Confirm } from "./ui/confirm";
 import { Dialog } from "./ui/dialog";
-import { Icon } from "./ui/icon";
+import { CategoryIcon, Icon } from "./ui/icon";
 import { PageHeader } from "./ui/page";
 
 const PAGE_SIZE = 50;
@@ -46,65 +46,68 @@ function TransactionRow({
 }) {
   const name = readable(item.description);
   return (
-    <li className="py-3 sm:grid sm:grid-cols-[4.5rem_1fr_15rem_7.5rem_2.75rem] sm:items-center sm:gap-x-4">
-      <div className="flex justify-between gap-4 sm:contents">
-        <span className="min-w-0 break-words sm:order-2">
-          {name}
-          {(account ?? item.is_manual) && (
-            <span className="block text-sm text-ink-soft">
-              {[account, item.is_manual && "typed by you"].filter(Boolean).join(", ")}
-            </span>
-          )}
-        </span>
-        <span
-          className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
-        >
-          {item.amount_cents > 0 && "+"}
-          {money(item.amount_cents)}
-        </span>
-      </div>
-      <div className="mt-2 flex items-center justify-between gap-4 sm:contents">
-        <span className="shrink-0 text-sm text-ink-soft sm:order-1">
-          {shortDate(item.posted_on)}
-        </span>
-        <select
-          aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
-          value={item.category}
-          onChange={({ target }) =>
-            target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
-          }
-          className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
-            item.category === "uncategorized"
-              ? "border-accent bg-tint font-semibold"
-              : "border-line-strong bg-surface"
-          }`}
-        >
-          <option value={ADD_CATEGORY}>+ Add your own category</option>
-          <CategoryOptions own={own} />
-        </select>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger
-            aria-label={`More for ${name}, ${shortDate(item.posted_on)}`}
-            className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink sm:order-5 sm:mr-0"
+    <li className="flex items-start gap-4 py-3 sm:items-center">
+      <CategoryIcon category={item.category} />
+      <div className="min-w-0 grow sm:grid sm:grid-cols-[1fr_4rem_14rem_7.5rem_2.75rem] sm:items-center sm:gap-x-4">
+        <div className="flex justify-between gap-4 sm:contents">
+          <span className="min-w-0 font-semibold break-words sm:order-1">
+            {name}
+            {(account ?? item.is_manual) && (
+              <span className="block text-sm font-normal text-ink-soft">
+                {[account, item.is_manual && "typed by you"].filter(Boolean).join(", ")}
+              </span>
+            )}
+          </span>
+          <span
+            className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
           >
-            <Icon name="more" />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content
-              align="end"
-              className="z-30 min-w-40 animate-pop rounded-sm border border-line-strong bg-surface p-1 shadow-lg"
+            {item.amount_cents > 0 && "+"}
+            {money(item.amount_cents)}
+          </span>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-4 sm:contents">
+          <span className="shrink-0 text-sm text-ink-soft sm:order-2">
+            {shortDate(item.posted_on)}
+          </span>
+          <select
+            aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
+            value={item.category}
+            onChange={({ target }) =>
+              target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
+            }
+            className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
+              item.category === "uncategorized"
+                ? "border-accent bg-tint font-semibold"
+                : "border-transparent bg-canvas hover:border-line-strong"
+            }`}
+          >
+            <option value={ADD_CATEGORY}>+ Add your own category</option>
+            <CategoryOptions own={own} />
+          </select>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger
+              aria-label={`More for ${name}, ${shortDate(item.posted_on)}`}
+              className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink sm:order-5 sm:mr-0"
             >
-              {item.is_manual && (
-                <DropdownMenu.Item onSelect={onEdit} className={MENU_ITEM}>
-                  Edit
+              <Icon name="more" />
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content
+                align="end"
+                className="z-30 min-w-40 animate-pop rounded-sm border border-line-strong bg-surface p-1 shadow-lg"
+              >
+                {item.is_manual && (
+                  <DropdownMenu.Item onSelect={onEdit} className={MENU_ITEM}>
+                    Edit
+                  </DropdownMenu.Item>
+                )}
+                <DropdownMenu.Item onSelect={onRemove} className={`${MENU_ITEM} text-stop`}>
+                  Delete
                 </DropdownMenu.Item>
-              )}
-              <DropdownMenu.Item onSelect={onRemove} className={`${MENU_ITEM} text-stop`}>
-                Delete
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+        </div>
       </div>
     </li>
   );
@@ -287,7 +290,7 @@ export function Transactions() {
       ) : !data ? (
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
-        <p className="rounded-md border border-line bg-surface p-6">
+        <p className="rounded-md bg-surface p-6">
           {category === "uncategorized" && !search && !accountId && !month
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
@@ -326,7 +329,7 @@ export function Transactions() {
             )}
             . Change a category once and we remember it for that shop.
           </p>
-          <ul className="stagger divide-y divide-line rounded-md border border-line bg-surface px-4 sm:px-6">
+          <ul className="stagger divide-y divide-line rounded-md bg-surface px-4 sm:px-7">
             {data.items.map((item) => (
               <TransactionRow
                 key={item.id}

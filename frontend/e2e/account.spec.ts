@@ -47,7 +47,7 @@ test("the demo gets warnings and next steps from its own numbers", async ({ page
   await startDemo(page);
   await expect(page.getByRole("region", { name: "Watch out for" })).toContainText("Netflix");
   const next = page.getByRole("region", { name: "Next steps" });
-  await expect(next.getByText("goes to things that give you little back")).toBeVisible();
+  await expect(next.getByText("a month is slipping away")).toBeVisible();
   await next.getByRole("link", { name: "Sort them now" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Sort the rest" })).toBeVisible();
 });

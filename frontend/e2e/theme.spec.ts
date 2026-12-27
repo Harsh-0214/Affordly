@@ -3,8 +3,8 @@ import { expectAccessible, startDemo } from "./helpers";
 
 const pageColour = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-const LIGHT = "rgb(248, 245, 238)";
-const DARK = "rgb(16, 16, 16)";
+const LIGHT = "rgb(244, 241, 232)";
+const DARK = "rgb(15, 15, 15)";
 
 test("the app follows the device until a person picks, then remembers", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });

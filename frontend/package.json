@@ -21,7 +21,8 @@
     "types": "openapi-typescript ../backend/openapi.json -o src/lib/api-types.ts"
   },
   "dependencies": {
-    "@fontsource-variable/ibm-plex-sans": "^6.0.0",
+    "@fontsource-variable/mona-sans": "6.0.0",
+    "lucide-react": "1.96.0",
     "next": "^16.5.3",
     "pdfjs-dist": "6.5.438",
     "radix-ui": "^1.9.1",

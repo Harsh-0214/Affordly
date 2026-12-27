@@ -1949,13 +1949,15 @@ export interface components {
          * TipKind
          * @enum {string}
          */
-        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "subscriptions" | "start_a_goal" | "double_charge" | "big_purchase" | "missing_statement" | "sort" | "old_balance";
+        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "category_record" | "subscriptions" | "start_a_goal" | "double_charge" | "big_purchase" | "missing_statement" | "sort" | "old_balance";
         /** TipRead */
         TipRead: {
             kind: components["schemas"]["TipKind"];
             /** Is Warning */
             is_warning: boolean;
             explanation: components["schemas"]["ExplanationRead"];
+            /** Suggestion */
+            suggestion: string;
         };
         /**
          * TransactionInput

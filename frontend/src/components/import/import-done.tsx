@@ -37,10 +37,7 @@ export function ImportDone({
   const failed = files.filter(({ summary }) => !summary).length;
   const needsBalance = accounts.some((account) => account.balance_cents === null);
   return (
-    <section
-      role="status"
-      className="max-w-2xl animate-rise rounded-md border border-line bg-surface p-7 sm:p-10"
-    >
+    <section role="status" className="max-w-2xl animate-rise rounded-md bg-surface p-7 sm:p-10">
       {added > 0 && (
         <span className="mb-5 flex size-14 animate-pop items-center justify-center rounded-full bg-go-pale text-go">
           <Icon name="check" draw className="size-8" />

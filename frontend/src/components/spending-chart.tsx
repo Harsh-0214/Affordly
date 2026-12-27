@@ -48,7 +48,7 @@ export function SpendingChart({
     <figure className="animate-fade [animation-delay:150ms]">
       <figcaption className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
         <span className="flex items-center gap-2">
-          <span aria-hidden className="h-1 w-4 rounded-full bg-accent" />
+          <span aria-hidden className="h-1 w-4 rounded-full bg-in" />
           {month} {index + 1}
           <strong className="figure text-base">{money(cents)}</strong>
         </span>
@@ -61,7 +61,7 @@ export function SpendingChart({
         )}
       </figcaption>
       <div
-        className="relative h-52 cursor-crosshair touch-pan-y rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-accent sm:h-96"
+        className="relative h-52 cursor-crosshair touch-pan-y rounded-sm has-focus-visible:outline-3 has-focus-visible:outline-offset-8 has-focus-visible:outline-accent sm:h-104"
         onPointerDown={follow}
         onPointerMove={follow}
         onPointerLeave={() => setPicked(undefined)}
@@ -74,8 +74,8 @@ export function SpendingChart({
         >
           <defs>
             <linearGradient id="spending-fill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--color-accent)" stopOpacity="0.2" />
-              <stop offset="1" stopColor="var(--color-accent)" stopOpacity="0" />
+              <stop offset="0" stopColor="var(--color-in)" stopOpacity="0.28" />
+              <stop offset="1" stopColor="var(--color-in)" stopOpacity="0" />
             </linearGradient>
           </defs>
           <g fill="none" strokeLinejoin="round" strokeLinecap="round" className="animate-reveal">
@@ -91,8 +91,8 @@ export function SpendingChart({
             <path d={`${drawn}L${edge} 100L0 100Z`} fill="url(#spending-fill)" />
             <path
               d={drawn}
-              stroke="var(--color-accent)"
-              strokeWidth="3"
+              stroke="var(--color-in)"
+              strokeWidth="4"
               vectorEffect="non-scaling-stroke"
             />
           </g>
@@ -102,7 +102,7 @@ export function SpendingChart({
         )}
         <span
           aria-hidden
-          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-accent shadow-[0_2px_8px_rgb(11_46_32/0.3)] [animation-delay:900ms]"
+          className="absolute size-4 -translate-1/2 animate-pop rounded-full border-3 border-surface bg-in shadow-[0_2px_8px_rgb(11_46_32/0.3)] [animation-delay:900ms]"
           style={{ left, top: y }}
         />
         <input

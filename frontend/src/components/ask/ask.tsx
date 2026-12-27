@@ -174,10 +174,7 @@ export function Ask() {
         )}
         {reply?.type === "reply" && asked && <ReplyPanel question={asked.question} reply={reply} />}
         {reply?.type === "reply" && reply.status === "needs_price" && (
-          <form
-            onSubmit={submitPrice}
-            className="animate-rise rounded-md border border-line bg-surface p-5 sm:p-7"
-          >
+          <form onSubmit={submitPrice} className="animate-rise rounded-md bg-surface p-5 sm:p-7">
             <MoneyField label="Price" name="price" error={priceError} required />
             <Button type="submit" className="mt-5 w-full sm:w-auto">
               Ask with this price

@@ -12,7 +12,7 @@ import { Dialog } from "../ui/dialog";
 import { DropZone } from "../ui/drop-zone";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
-import { ProgressBar } from "../ui/progress";
+import { shade, ShareBar } from "../ui/shares";
 import { HoldingsEditor } from "./holdings-editor";
 import { PictureReview } from "./picture-review";
 
@@ -105,19 +105,14 @@ function Mix({ holdings }: { holdings: Holding[] }) {
   if (total === 0) return null;
   return (
     <Panel title="How it is spread">
-      <ul className="space-y-3">
-        {shown.map(([symbol, cents]) => (
-          <li key={symbol}>
-            <div className="mb-1 flex justify-between gap-4">
-              <strong>{symbol}</strong>
-              <span className="figure text-ink-soft">
-                {money(cents, { round: true })}{" "}
-                <strong className="ml-2 inline-block w-10 text-right text-ink">
-                  {Math.round((cents / total) * 100)}%
-                </strong>
-              </span>
-            </div>
-            <ProgressBar percent={(cents / total) * 100} />
+      <ShareBar values={shown.map(([, cents]) => cents)} />
+      <ul>
+        {shown.map(([symbol, cents], place) => (
+          <li key={symbol} className="flex items-center gap-4 py-2">
+            <span aria-hidden className={`size-5 shrink-0 rounded-[6px] ${shade(place)}`} />
+            <strong className="min-w-0 grow">{symbol}</strong>
+            <span className="figure text-ink-soft">{money(cents, { round: true })}</span>
+            <strong className="figure w-10 text-right">{Math.round((cents / total) * 100)}%</strong>
           </li>
         ))}
       </ul>
@@ -158,7 +153,7 @@ export function InvestmentsPage() {
       <PageHeader title="Investments">
         {total > 0 ? (
           <>
-            <p className="figure mt-3 text-4xl font-bold text-ink">{money(total)}</p>
+            <p className="display figure mt-5 text-5xl text-ink sm:text-7xl">{money(total)}</p>
             <p className="mt-1">
               in {plural(accounts.length, "account")}
               {known.length > 0 && worth !== cost && (

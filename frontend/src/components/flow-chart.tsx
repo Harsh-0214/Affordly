@@ -22,11 +22,11 @@ export function FlowChart({
       <figcaption className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
         <strong className="min-w-32 text-base">{monthAndYear(months[index]!)}</strong>
         <span className="flex items-baseline gap-2">
-          <span aria-hidden className="size-2.5 rounded-[2px] bg-go" />
+          <span aria-hidden className="size-2.5 rounded-[2px] bg-in" />
           Money in <strong className="figure">{money(came[index]!, { round: true })}</strong>
         </span>
         <span className="flex items-baseline gap-2">
-          <span aria-hidden className="size-2.5 rounded-[2px] bg-accent" />
+          <span aria-hidden className="size-2.5 rounded-[2px] bg-out" />
           Money out <strong className="figure">{money(went[index]!, { round: true })}</strong>
         </span>
       </figcaption>
@@ -34,7 +34,7 @@ export function FlowChart({
         role="group"
         aria-label="Money in and out by month"
         onPointerLeave={() => setHovered(undefined)}
-        className="flex h-64 overflow-x-auto sm:h-96"
+        className="flex h-64 overflow-x-auto sm:h-120"
       >
         {months.map((month, place) => (
           <button
@@ -44,15 +44,15 @@ export function FlowChart({
             onPointerEnter={() => setHovered(place)}
             onFocus={() => setHovered(place)}
             onClick={() => onPick(month)}
-            className="flex min-w-9 flex-1 flex-col gap-1.5 rounded-t-sm pt-1 -outline-offset-3 transition-colors hover:bg-tint"
+            className="flex min-w-9 flex-1 flex-col gap-1.5 rounded-t-sm pt-1 -outline-offset-3 transition-colors hover:bg-canvas"
           >
             <span className="flex w-full grow items-end justify-center gap-0.5 border-b border-line-strong">
               <span
-                className="w-full max-w-5 rounded-t-[4px] bg-go"
+                className="w-full max-w-6 rounded-t-[6px] bg-in"
                 style={{ height: height(came[place]!) }}
               />
               <span
-                className="w-full max-w-5 rounded-t-[4px] bg-accent"
+                className="w-full max-w-6 rounded-t-[6px] bg-out"
                 style={{ height: height(went[place]!) }}
               />
             </span>

@@ -3,9 +3,9 @@ import type { Schemas } from "./api";
 export type Part = Schemas["OverviewPart"];
 
 export const PART_NAMES: Record<Part, string> = {
-  noticed: "Watch out for, and next steps",
   safe: "Safe to spend",
   balances: "Balances",
+  noticed: "Watch out for, and next steps",
   chart: "Spending chart",
   categories: "Where it went",
   bills: "Coming bills",

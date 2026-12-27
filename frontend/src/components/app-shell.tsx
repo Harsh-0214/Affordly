@@ -56,7 +56,7 @@ const TAB_LINKS = ALL_LINKS.filter(({ href }) => TAB_HREFS.includes(href));
 const MORE_LINKS = [...ALL_LINKS.filter(({ href }) => !TAB_HREFS.includes(href)), SETTINGS];
 
 // The highlight slides by these heights, so they must match the classes on the list.
-const LINK_REM = 2.75;
+const LINK_REM = 2.5;
 const TITLE_REM = 2.5;
 
 function highlightTop(pathname: string): number | null {
@@ -70,12 +70,13 @@ function highlightTop(pathname: string): number | null {
   return null;
 }
 
-const ROW = "relative flex min-h-11 w-full items-center gap-3 rounded-sm px-3 text-left";
+const ROW =
+  "relative flex min-h-11 lg:min-h-10 w-full items-center gap-3 rounded-full px-4 text-left";
 const TAB = "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5";
 
 function Tab({ icon, active, children }: { icon: IconName; active: boolean; children: string }) {
   return (
-    <span className={`contents ${active ? "font-semibold text-accent" : "text-ink-soft"}`}>
+    <span className={`contents ${active ? "font-semibold text-marker" : "text-white/80"}`}>
       <Icon name={icon} className="size-6" />
       {children}
     </span>
@@ -128,7 +129,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         onClick={close}
         aria-current={current(href)}
         className={`${ROW} transition-colors ${
-          pathname === href ? "font-semibold text-accent" : "text-ink-soft hover:text-ink"
+          pathname === href
+            ? `font-semibold text-on-action ${close ? "bg-action" : ""}`
+            : "text-ink-soft hover:text-ink"
         }`}
       >
         <Icon name={icon} />
@@ -171,10 +174,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       : tabPlace + Number(tabPlace > 1);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[17rem_1fr]">
       <div className="hidden lg:block">
-        <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-3 py-3.5">
-          <Link href="/overview" className="self-start px-3">
+        <div className="sticky top-0 flex h-dvh flex-col gap-4 overflow-y-auto px-4 py-4">
+          <Link href="/overview" className="self-start px-2">
             <Logo />
           </Link>
           <AddButtons onEntry={() => setAdding(true)} />
@@ -182,14 +185,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             {top !== null && (
               <span
                 aria-hidden
-                className="absolute inset-x-0 top-0 h-11 rounded-sm bg-tint transition-transform duration-300 ease-glide"
+                className="absolute inset-x-0 top-0 h-10 rounded-full bg-action transition-transform duration-250 ease-glide"
                 style={{ transform: `translateY(${top}rem)` }}
               />
             )}
             {GROUPS.map(({ title, links }, index) => (
               <div key={index}>
                 {title && (
-                  <h2 className="flex h-10 items-end px-3 pb-1.5 text-sm font-normal tracking-normal text-ink-soft">
+                  <h2 className="flex h-10 items-end px-4 pb-1.5 text-sm font-semibold tracking-normal text-ink">
                     {title}
                   </h2>
                 )}
@@ -198,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div>
-            <ul className={pathname === SETTINGS.href ? "rounded-sm bg-tint" : ""}>
+            <ul className={pathname === SETTINGS.href ? "rounded-full bg-action" : ""}>
               {row(SETTINGS)}
             </ul>
             {themeToggle}
@@ -207,19 +210,17 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <div className="min-w-0 pb-28 lg:pb-0">
+      <div className="min-w-0 pb-32 lg:pb-0">
         {me?.is_demo && (
-          <p className="bg-night px-5 py-2 text-center text-sm text-white">
-            <strong>Demo.</strong> Everything here is made up and disappears after a day.{" "}
-            <Link
-              href="/signup"
-              className="font-semibold text-marker underline underline-offset-4 focus-visible:outline-marker"
-            >
+          <p className="mx-auto max-w-7xl px-5 pt-4 text-sm text-ink-soft sm:px-9 lg:pl-5">
+            <strong className="text-ink">Demo.</strong> Everything here is made up and disappears
+            after a day.{" "}
+            <Link href="/signup" className="font-semibold text-accent underline underline-offset-4">
               Use your own numbers
             </Link>
           </p>
         )}
-        <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-9">
+        <main id="main" className="mx-auto max-w-7xl px-4 py-5 sm:px-8 lg:pl-4">
           {me ? (
             <div key={pathname}>{children}</div>
           ) : error && !signedOut ? (
@@ -232,13 +233,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="on-night fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-lg rounded-md bg-night p-1.5 shadow-[0_8px_28px_rgb(0_0_0/0.28)] lg:hidden"
       >
         <div className="relative mx-auto max-w-lg">
           {tab >= 0 && (
             <span
               aria-hidden
-              className="absolute inset-y-0 left-0 w-1/5 rounded-sm bg-tint transition-transform duration-300 ease-glide"
+              className="absolute inset-y-0 left-0 w-1/5 rounded-[18px] bg-white/10 transition-transform duration-250 ease-glide"
               style={{ transform: `translateX(${tab * 100}%)` }}
             />
           )}
@@ -246,8 +247,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             {TAB_LINKS.slice(0, 2).map(tabItem)}
             <li>
               <button type="button" className={TAB} onClick={() => setAddOpen(true)}>
-                <span className="contents font-semibold text-ink">
-                  <span className="flex size-7 items-center justify-center rounded-sm bg-action text-on-action">
+                <span className="contents font-semibold text-white">
+                  <span className="flex size-7 items-center justify-center rounded-full bg-marker text-on-slab">
                     <Icon name="plus" className="size-5" />
                   </span>
                   Add

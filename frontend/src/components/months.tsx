@@ -13,13 +13,13 @@ import { PageHeader } from "./ui/page";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 const NAME = "sticky left-0 z-10 border-r border-line bg-surface px-3 text-left sm:px-4";
-const NUMBER = "figure h-11 px-3 text-right whitespace-nowrap";
+const NUMBER = "figure h-12 px-3 text-right whitespace-nowrap";
 
 /** Only what stands out is coloured: a tenth above usual or more, and darkest at double. */
 function shade(cents: number, usual: number): string | undefined {
   const above = usual > 0 ? cents / usual - 1 : 0;
   if (above < 0.1) return undefined;
-  return `color-mix(in oklab, var(--color-accent) ${Math.round(8 + Math.min(above, 1) * 20)}%, transparent)`;
+  return `color-mix(in oklab, var(--color-in) ${Math.round(12 + Math.min(above, 1) * 30)}%, transparent)`;
 }
 
 /** The newest months sit at the right, so that is where the table starts. */
@@ -116,7 +116,7 @@ export function Months() {
         aria-label="Spending by category and month"
         tabIndex={0}
         ref={showNewest}
-        className="animate-rise overflow-x-auto rounded-md border border-line bg-surface"
+        className="animate-rise overflow-x-auto rounded-md bg-surface"
       >
         <table className="w-full border-separate border-spacing-0 text-sm sm:text-base">
           <thead>

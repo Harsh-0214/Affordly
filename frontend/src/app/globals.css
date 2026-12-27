@@ -1,38 +1,56 @@
 @import "tailwindcss";
 
-/* Green on cream and white, or on black and grey. Red is trouble, and the mint marker picks out the
-   one figure that matters. Each colour names its light value, then its dark one. */
+/* One bright green slab carries the figure that matters, on cream and white or on black and grey.
+   Everything else stays quiet. Each colour names its light value, then its dark one. */
 @theme {
-  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
 
-  --color-canvas: light-dark(#f8f5ee, #101010);
-  --color-surface: light-dark(#ffffff, #1b1b1b);
-  --color-ink: light-dark(#171717, #f2f1ee);
-  --color-ink-soft: light-dark(#5a5751, #b0aeaa);
-  --color-line: light-dark(#e6e0d3, #303030);
+  --color-canvas: light-dark(#f4f1e8, #0f0f0f);
+  --color-surface: light-dark(#ffffff, #1a1a1a);
+  --color-well: light-dark(#ebe7db, #2a2a2a);
+  --color-ink: light-dark(#141815, #f3f2ef);
+  --color-ink-soft: light-dark(#57564f, #b0aeaa);
+  --color-line: light-dark(#e9e5d9, #2e2e2e);
   --color-line-strong: light-dark(#7d786d, #7c7c7c);
-  --color-accent: light-dark(#0b7a47, #43d98a);
-  --color-tint: light-dark(#e3f2e6, #20362a);
-  --color-tint-deep: light-dark(#c3e4cc, #2b4c3a);
-  --color-action: light-dark(#0b3d28, #43d98a);
-  --color-action-deep: light-dark(#0b7a47, #7cebb0);
-  --color-on-action: light-dark(#ffffff, #101010);
-  --color-go: light-dark(#0b7a47, #43d98a);
-  --color-go-pale: light-dark(#e3f2e6, #20362a);
+  --color-accent: light-dark(#08703f, #62e391);
+  --color-tint: light-dark(#dcf6e5, #1d3528);
+  --color-tint-deep: light-dark(#c3edd2, #28493a);
+  --color-action: light-dark(#10231a, #62e391);
+  --color-action-deep: light-dark(#1f4331, #93efb4);
+  --color-on-action: light-dark(#ffffff, #0a1c12);
+  --color-go: light-dark(#08703f, #62e391);
+  --color-go-pale: light-dark(#dcf6e5, #1d3528);
   --color-wait: light-dark(#8a5200, #f6c25b);
   --color-wait-pale: light-dark(#fdeecd, #3a2c0d);
   --color-stop: light-dark(#b3263e, #ff94a3);
   --color-stop-pale: light-dark(#fce5e9, #40171f);
   --color-on-stop: light-dark(#ffffff, #2c070e);
 
-  /* Deep green panels look the same in both themes. */
-  --color-night: #0b2e20;
-  --color-night-soft: #14573b;
-  --color-marker: #8fe8b4;
+  /* Charts. Money in is always green and money out is always ink. */
+  --color-in: light-dark(#149957, #62e391);
+  --color-out: light-dark(#141815, #cfcdc8);
+
+  /* Shares of a whole: the biggest part stands out most from the page. */
+  --color-share-1: light-dark(#0c3b26, #c9f7da);
+  --color-share-2: light-dark(#0f6b41, #8bebae);
+  --color-share-3: light-dark(#149957, #62e391);
+  --color-share-4: light-dark(#45c97f, #35b86b);
+  --color-share-5: light-dark(#8be3ad, #1f7a46);
+  --color-share-6: light-dark(#cbeed8, #1c5236);
+  --color-on-share-big: light-dark(#ffffff, #0a1c12);
+  --color-on-share-small: light-dark(#0a1c12, #ffffff);
+
+  /* The slab and the night panels look the same in both themes. */
+  --color-slab: #62e391;
+  --color-on-slab: #0a1c12;
+  --color-on-slab-soft: #1b4a30;
+  --color-night: light-dark(#10231a, #1b2a22);
+  --color-night-soft: #2a4a3a;
+  --color-marker: #62e391;
   --color-stop-soft: #ffb3bf;
 
-  --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-sm: 12px;
+  --radius-md: 24px;
 
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -42,6 +60,7 @@
   --animate-grow: grow 0.9s var(--ease-glide) backwards;
   --animate-reveal: reveal 1.2s var(--ease-glide) backwards;
   --animate-draw: draw 0.5s 0.25s ease-out backwards;
+  --animate-lift: lift 0.5s var(--ease-glide) backwards;
   --animate-pop: pop 0.3s var(--ease-glide) backwards;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-sheet-in: sheet 0.4s var(--ease-glide);
@@ -79,13 +98,19 @@
   }
   @keyframes draw {
     from {
-      stroke-dashoffset: 1;
+      stroke-dashoffset: 64;
     }
   }
   @keyframes pop {
     from {
       opacity: 0;
       transform: scale(0.9);
+    }
+  }
+  @keyframes lift {
+    from {
+      transform: scaleY(0.2);
+      opacity: 0;
     }
   }
   @keyframes shimmer {
@@ -133,14 +158,16 @@
   h1,
   h2,
   h3 {
-    font-weight: 650;
+    font-weight: 680;
+    font-stretch: 108%;
     line-height: 1.15;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
   h1 {
-    line-height: 1.05;
+    font-stretch: 116%;
+    line-height: 1.02;
     letter-spacing: -0.035em;
   }
 
@@ -151,6 +178,10 @@
 
   .on-night :focus-visible {
     outline-color: var(--color-marker);
+  }
+
+  .on-slab :focus-visible {
+    outline-color: var(--color-on-slab);
   }
 
   button:not(:disabled),
@@ -224,8 +255,25 @@
   }
 }
 
+/* The typeface's equal-width digits have a dotted zero, so figures use its everyday ones. */
 @utility figure {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
+}
+
+/* The wide, heavy cut of the typeface, for the figures a page is about. */
+@utility display {
+  font-stretch: 120%;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+}
+
+/* An icon that draws itself. No line in the set is longer than 64. */
+@utility drawn {
+  & > * {
+    stroke-dasharray: 64;
+    animation: var(--animate-draw);
+  }
 }
 
 /* Children arrive one after another, so the eye knows where to start. */

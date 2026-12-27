@@ -313,7 +313,7 @@ export function ImportFlow() {
           {files.length === 0 ? (
             <WhereToFind />
           ) : (
-            <div className="sticky bottom-20 z-10 mt-6 space-y-3 rounded-md border border-line bg-surface p-4 sm:px-7 lg:bottom-4">
+            <div className="sticky bottom-24 z-10 mt-6 space-y-3 rounded-md bg-surface p-4 sm:px-7 lg:bottom-4">
               {problem && <ErrorNote>{problem}</ErrorNote>}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <Button

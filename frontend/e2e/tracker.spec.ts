@@ -47,7 +47,7 @@ test("the month table adds up and opens what is behind a number", async ({ page 
 test("choose what the overview shows and in which order", async ({ page }) => {
   await startDemo(page);
   const headings = page.getByRole("main").getByRole("heading", { level: 2 });
-  await expect(headings.first()).toHaveText("Watch out for");
+  await expect(headings.first()).toHaveText("Safe to spend");
   await page.getByRole("button", { name: "Customize" }).click();
   const dialog = page.getByRole("dialog", { name: "Customize the overview" });
   await expectAccessible(page);

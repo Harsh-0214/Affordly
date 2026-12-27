@@ -1,11 +1,15 @@
-/** Three months, and a marker line under them: the total. */
+/** Three months, each a little better than the last. */
 export function Logo() {
   return (
-    <span className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">
+    <span className="inline-flex items-center gap-2.5 text-xl font-extrabold tracking-tight [font-stretch:115%]">
       <svg aria-hidden viewBox="0 0 32 32" className="size-8">
-        <rect width="32" height="32" rx="7" fill="var(--color-night)" />
-        <path d="M9.5 19v-3.5M16 19v-7M22.5 19V7.5" stroke="#fff" strokeWidth="4" />
-        <path d="M7.5 24h17" stroke="var(--color-marker)" strokeWidth="3" />
+        <rect width="32" height="32" rx="9" fill="#0a1c12" />
+        <path
+          d="M9 23v-4M16 23v-9M23 23V9"
+          stroke="#62e391"
+          strokeWidth="4.5"
+          strokeLinecap="round"
+        />
       </svg>
       Affordly
     </span>

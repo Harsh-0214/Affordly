@@ -15,7 +15,7 @@ function sourceName(url: string): string {
 export function HouseRules() {
   const { data, error, mutate } = useApi<Schemas["RulesRead"]>("/house/rules");
   return (
-    <details className="mt-6 rounded-md border border-line bg-surface p-5 sm:p-6">
+    <details className="mt-6 rounded-md bg-surface p-5 sm:p-6">
       <summary className="min-h-11 content-center text-xl font-semibold">
         The Canadian rules behind this
       </summary>
