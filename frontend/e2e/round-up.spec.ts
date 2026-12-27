@@ -8,8 +8,9 @@ const TWO_MONTHS = `Date,Description,Amount
 2026-02-01,NORTHSHORE PAYROLL,3000.00
 2026-02-05,TIM HORTONS #12,-20.00
 2026-02-20,KABOB HUT,-14.00
-2026-02-21,LUMEN NOODLES,-30.00
+2026-02-21,ORCHID HUT,-30.00
 2026-02-27,KESTREL & CO,-46.50
+2026-03-01,METRO 221,-12.00
 `;
 
 test("the last few shops are sorted right after an import, guesses in one press", async ({
