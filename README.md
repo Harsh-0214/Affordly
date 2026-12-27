@@ -27,20 +27,20 @@ Affordly is the money spreadsheet that fills itself in. Drop in your card, chequ
 ## What it does
 
 1. **Import** everything in one go: statements as CSV or PDF, and portfolio screenshots. Affordly works out the account from the file's name, its rows and the top of the page, and you can move a file if the guess is wrong. Rows you already have are skipped.
-2. **Automatic sorting.** Purchases land in a category on their own. The few shops it does not know go on one short list, and one answer sorts every purchase there from then on.
+2. **Automatic sorting.** Purchases land in a category on their own. The few shops it does not know go on one short list, and one answer sorts every purchase there from then on. Paying your own card, or moving money between your accounts, never counts as spending, fees or income. Affordly matches the two halves across your accounts, in whatever order you import them, and recognises card payments even if you never add the card. If you once filed card payments under something else, it asks before changing them.
 3. **Overview** of one month or of everything: money in, out and kept, what to watch out for (a double charge, a price rise, a missing statement), next steps, bills and balances. Choose which parts to show and in which order.
 4. **Month by month**: every category against every month, like a spreadsheet. Press a number to see what is behind it, or download it for Excel.
-5. **Transactions.** Search, filter, correct, or type in your own. When the bank's row arrives later, it takes the place of the one you typed.
+5. **Transactions.** Search, filter, correct, or type in your own. Tick a few, or everything a search finds, and sort them in one go, with one undo. Or make a rule, such as "anything that says paydirect is gambling", with exceptions. A rule never touches a row you set yourself. When the bank's row arrives later, it takes the place of the one you typed.
 6. **Investments** from any broker, read from a screenshot or typed in, with gains and how it is all spread.
 7. **Worth it or waste?** Points out fees, delivery apps, forgotten subscriptions and small habits, with a tip for each. You say what is worth it, and it tracks what you cut.
-8. **Budget** built from your real spending and your pay, with targets you can change.
+8. **Budget** built from your real spending and your pay, with targets you can change. Affordly spots your paycheques by itself and offers to fill in how much, how often and when. Nothing you typed changes until you press the button. Between jobs? Say so, and it plans with what you have and looks 30 days ahead instead of to a payday.
 9. **Can I afford this?** Yes, not yet or no, with the reason, the effect on your goals, and a date. No price? It asks.
-10. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming.
+10. **Accounts and scheduled payments.** Type in your chequing, savings, TFSA and card balances, and bills such as life insurance every January. Answers take off what you owe and hold money back for what is coming. Every account has its own page: its balance over time, money in and out by month, top categories and latest transactions. Investment accounts show what they hold and the gain.
 11. **Goals** with progress, the monthly amount needed, and a projected date.
 12. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
 13. **Learn** has short lessons on Canadian accounts, mortgages, taxes, credit and debt, quick tips that follow the time of year, and a chat for any money question.
 
-It has light and dark themes, and follows your device until you pick one.
+**Make it yours:** pick any colour on a wheel in Settings and watch the whole app change as you drag. It adjusts how light or dark the colour is, so everything stays easy to read. Money in stays green, and warnings and alerts keep their colours. There are light and dark themes too, and the app follows your device until you pick one. Both choices are saved on that device.
 
 An optional AI helper can answer questions in **Ask Affordly** and in the **Learn** chat, reword an explanation, or suggest categories for unknown shops. Everything works without it.
 
@@ -139,7 +139,7 @@ GitHub Actions runs all of this, plus formatting, migration and API schema drift
 - Logs hold the method, path, status and time. No transactions, search text or tokens.
 - Session tokens are stored as digests, so a leaked database holds no usable sessions.
 - The **Learn** chat sends what the person typed in that chat, and nothing from their accounts.
-- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort, which are also sent after an import. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. E-transfers are always left out.
+- The AI is off until the server has a key *and* the person turns it on. It then gets only the computed facts behind one answer, or the names of shops the app could not sort, which are also sent after an import. **Ask Affordly** also sends the question, and the names of goals and bills if the answer needs them. It never gets emails, account names or whole statements. Shop names come from bank text, so an unusual payment description could contain a person's name. Card payments, transfers, bank charges and e-transfers are always left out.
 - Settings has a full export (JSON), a transactions export (CSV, safe from formula injection) and account deletion, which removes every row at once.
 
 ## Put it online
@@ -164,7 +164,7 @@ At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), se
 - **The live Anthropic API was never called while building this,** including for Ask Affordly. The clients are tested against local stand-ins, and the evals have no real results yet. Try it with your own key before relying on it.
 - **Mortgage rules were checked through search excerpts of official pages**, because the build environment could not open those sites. Two rules are marked "not confirmed" in the app: the premium for loans over 25 years, and provincial tax on mortgage insurance.
 - The house planner uses a flat 4% for closing costs. It does not work out land transfer tax, GST/HST on new homes or first-time buyer credits.
-- A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. Savings are shown as they are, with no interest or TFSA room worked out.
+- A PDF statement updates its account balance only when its rows add up to the printed one and it is newer than the balance already there. CSV files never do, so those balances are typed in by hand. The line on an account's page is worked out from the balances given and the imported transactions, and stops where a statement is missing. Investments only show the days they were updated. Savings are shown as they are, with no interest or TFSA room worked out.
 - A yearly bill paid in the last three months can count twice for a while: once in usual spending and once in what is set aside for the next one. This errs on the careful side.
 - **PDF import tests use made-up statements** laid out like those of the big Canadian banks. When a statement prints running balances, or a card prints its previous and new balance, the app checks the rows against them. Otherwise, compare the totals yourself.
 - **Portfolio screenshots were tested with made-up pictures and one real Wealthsimple table.** Other brokers may read less well. Rows with gaps are kept for the person to fill in, and numbers that read differently a second time are pointed out.
@@ -176,6 +176,7 @@ At the least, set `ENVIRONMENT=production` (it then refuses unsafe settings), se
 - PDFs must be in English and hold real text. Scans, photos and locked files are refused.
 - The same dates imported once as CSV and once as PDF count twice, because banks word the two differently.
 - There are no bank connections.
-- One pay amount per person, one-time purchases only, and Canadian dollars only.
+- **Matching the two halves of a transfer** needs equal amounts within five days, and some transfer or payment wording. When in doubt the row stays visible, so it may need one answer from you.
+- One pay amount per person (with several jobs, type in the total), one-time purchases only, and Canadian dollars only.
 - If a file ends partway through a day, and the next export lists that day's identical purchases in full, matching relies on how many times the row appears. Two banks' files for one account can also describe the same purchase differently, which imports it twice.
 - Common Canadian shops are recognised by a word list. Small local shops start as "Not sorted yet".

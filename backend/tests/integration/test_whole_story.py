@@ -63,10 +63,9 @@ async def test_only_real_spending_counts(alice: AsyncClient, order: tuple[str, .
         "TRANSFER FROM CHEQUING": "transfers",
         "INTEREST PAID": "income",
     }
-    months = (await alice.get("/api/insights")).json()["history"]
-    assert [(month["in_cents"], month["out_cents"]) for month in months] == [
-        (3_001_00, 40_00 + 25_00 + 4_00 + 300_00 + 5_00 + 12_00)
-    ]
+    months = (await alice.get("/api/insights/months")).json()
+    assert months["in_cents"] == [3_001_00]
+    assert months["out_cents"] == [40_00 + 25_00 + 4_00 + 300_00 + 5_00 + 12_00]
 
 
 async def test_a_rule_with_one_exception_outlives_new_files(alice: AsyncClient) -> None:

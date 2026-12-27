@@ -39,8 +39,15 @@ The person adds files under an account, so the kind of account settles what plus
 
 - A PDF takes one step first, in the browser. `lib/pdf/read-pdf.ts` gets each word and its place on the page, `columns.ts` finds the headings, and `statement.ts` rebuilds the rows and checks them against the printed balances. The result becomes a small CSV, so everything after this point is the same.
 - `domain/statements.py` reads the CSV, masks long numbers, parses dates and money, and gives each row a **fingerprint**: a hash of account, date, amount, description and how many times that exact row has appeared so far. Two identical coffees are both kept. The same file twice adds nothing, because the database has a unique constraint on the fingerprint.
-- `domain/categorize.py` picks a category: the person's own choice first, then a word list, then "not sorted yet".
+- `services/sorting.py` then sorts every row again that the person did not set by hand, so the order files arrive in does not matter and a better rule also repairs old rows. `decide` in `domain/sorting.py` holds the order: the person's text rules, their answer for that shop, the two halves of a transfer (`domain/transfers.py`), pay (`domain/pay.py`), then `domain/categorize.py` (real bank fees, card payments and transfers by their wording, the word list, a similar shop, the AI's answer), and last "not sorted yet". The words banks use are in `domain/bank_words.py`. The AI cannot answer fees or transfers.
+- `services/bulk.py` sorts many rows at once and takes it back. Each change has an ID, and every row remembers what it was before.
 - `services/ledger.py` saves the rows. The file itself is never stored.
+
+## Accounts, pay and colour
+
+- **Balance over time.** `domain/balance_history.py` works back from the nearest known balance on or after a day, else rolls forward from the last one. It never crosses a gap in the statements, and flips signs for cards and loans. `services/account_detail.py` gathers the rest of an account's page.
+- **Pay.** `domain/pay.py` finds deposits that look like pay, and how often they come. `pay_offer` decides whether to offer them, and only a press saves them. Between jobs is saved as a pay of zero.
+- **Colour.** `lib/palette.ts` turns one picked colour into every shade the app needs, each with enough contrast. The colour is a cookie, so `app/layout.tsx` puts it in the first HTML and nothing flashes. Only `#rrggbb` is accepted.
 
 ## How the AI is kept honest
 
@@ -56,6 +63,7 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 
 | To do this | Start here |
 |---|---|
+| Recognise another way a bank words a card payment or transfer | `domain/bank_words.py` |
 | Recognise another shop | `RULES` in `domain/categorize.py` |
 | Update a mortgage rule | `domain/mortgage_rules.json`, then `tests/unit/test_house.py` |
 | Change what counts as a waste | `domain/worth.py`, and the advice in `components/worth-it.tsx` |
