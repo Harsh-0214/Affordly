@@ -23,6 +23,14 @@ function MonthlyCheck({ list }: { list: Schemas["GoalList"] }) {
       {house > 0 && ` (${money(house)} of it for a house)`}
     </>
   );
+  if (list.has_no_pay_for_now) {
+    return (
+      <p>
+        You plan to set aside {planned}. Pausing your goals while you&apos;re between jobs is
+        completely fine: set the monthly amount to 0, and they will wait for you.
+      </p>
+    );
+  }
   if (available === null) return <p>You plan to set aside {planned}.</p>;
   if (total <= available) {
     return (

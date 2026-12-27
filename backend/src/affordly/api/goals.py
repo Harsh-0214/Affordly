@@ -8,6 +8,7 @@ from affordly.api.fields import Cents, PositiveCents, RecentDate, ShortName
 from affordly.auth import CurrentUser, Session
 from affordly.domain.goals import GoalStatus, project_goal
 from affordly.services.goals import add_deposit, add_goal, change_goal, remove_goal
+from affordly.services.profile import has_no_pay_for_now
 from affordly.services.snapshot import load_snapshot, today_for
 
 router = APIRouter(prefix="/goals", tags=["goals"])
@@ -40,6 +41,8 @@ class GoalList(BaseModel):
     monthly_total_cents: int
     house_monthly_cents: int
     monthly_available_cents: int | None
+    has_no_pay_for_now: bool
+    """Between jobs, so saving can wait."""
 
 
 class Deposit(BaseModel):
@@ -78,6 +81,7 @@ async def read_goals(user: CurrentUser, session: Session) -> GoalList:
         monthly_total_cents=money.goal_saving_cents,
         house_monthly_cents=money.house_goal.active_monthly_cents if money.house_goal else 0,
         monthly_available_cents=available,
+        has_no_pay_for_now=has_no_pay_for_now(money.profile),
     )
 
 

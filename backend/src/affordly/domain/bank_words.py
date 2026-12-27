@@ -145,6 +145,11 @@ _MONEY_BACK = re.compile(
 _CASH_OR_CHEQUE = re.compile(r"\b(ATM|ABM|CASH(?! ADVANCE)|CHEQUE|CHQ|MOBILE DEPOSIT|GUICHET)\b")
 _CASH_BACK_CARD = re.compile(r"\bCASH ?BACK\b")
 _BANK_WORDS = re.compile(rf"\b{_BANK}\b")
+# These hold money too, but do not lend on cards.
+_OTHER_BANKS = re.compile(r"\b(KOHO|WISE|EQ|REVOLUT|MOTUS ?BANK|MOTUSBANK|ALTERNA|OAKEN)\b")
+_AROUND_A_BANK = re.compile(
+    r"BANK|BANQUE|OF|DU|FINANCIAL|FINANCIERE|TRUST|CANADA|INC|LTD|PAYMENTS?|DIRECT|SAVINGS?|UNION"
+)
 
 
 def fold(text: str) -> str:
@@ -230,6 +235,17 @@ def says_nothing(description: str, amount_cents: int) -> bool:
     text = _BANK_WORDS.sub(" ", fold(description))
     generic = _GENERIC_OUT if amount_cents < 0 else _GENERIC_IN
     return all(generic.fullmatch(word) for word in re.split(r"[^A-Z0-9]+", text) if word)
+
+
+def names_only_a_bank(description: str) -> bool:
+    """A bank and nobody else, such as "TANGERINE". It is most likely the person's own money."""
+    text = fold(description)
+    left = _OTHER_BANKS.sub(" ", _BANK_WORDS.sub(" ", text))
+    return left != text and all(
+        _AROUND_A_BANK.fullmatch(word) or _GENERIC_IN.fullmatch(word)
+        for word in re.split(r"[^A-Z0-9]+", left)
+        if word
+    )
 
 
 def cannot_be_a_move(description: str) -> bool:

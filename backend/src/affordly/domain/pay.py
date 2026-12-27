@@ -14,6 +14,7 @@ from itertools import pairwise
 from statistics import median_low
 
 from affordly.domain.accounts import AccountKind
+from affordly.domain.bank_words import names_only_a_bank
 from affordly.domain.categories import Category
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month, PayFrequency, monthly_pay, next_pay_on_or_after
@@ -37,8 +38,15 @@ _PAYROLL = _words(r"\bPAYROLL", r"\bSALARY\b", r"\bSALAIRE", r"\bPAIE\b", r"\bWA
 _PAY = _words(r"\bPAY\b")
 _WALLETS = _words(
     r"\b(APPLE|GOOGLE|G|SAMSUNG|SHOP|AMAZON|BILL|CARD|VISA|MASTERCARD|AMEX|AUTO|PRE)[ -]?PAY\b",
-    r"\bPAY[ -]?(PAL|BRIGHT|BACK)\b",
+    r"\bPAY[ -]?(PAL|BRIGHT|BACK|PARKING)\b",
+    r"\b(AFFIRM|KLARNA|AFTERPAY|SEZZLE)\b",
 )
+# Winnings and borrowed money. "PAYDIRECT" is how banks print money from betting sites.
+_BETS_AND_LOANS = _words(
+    r"\bPAY ?DIRECT\b(?! DEP)", r"\bGIGADAT", r"\bBET ?365", r"\bSTAKE\b", r"\bOLG\b",
+    r"\bBCLC\b", r"\bPLAY ?NOW\b", r"\bLOTT?O", r"\bLOTTER", r"\bCASINO", r"\bPOKER",
+    r"\bBETTING\b", r"\bPAY ?DAY", r"\bADVANCES?\b", r"\bLOANS?\b", r"\bMONEY MART\b",
+)  # fmt: skip
 _WEAK = _words(r"\bDIRECT DEP(OSIT)?\b", r"\bDIR\.? DEP\b", r"\bDEPOT DIRECT\b", r"\bDEP\b")
 
 _NEVER = _words(
@@ -56,6 +64,7 @@ _BENEFITS = _words(
     r"\b(GST|HST|CCB|CRA|ARC(?!')|EI|CPP|QPP|RRQ|RPC|OAS|GIS|WSIB|WCB|CNESST|OTB|CAI|ODSP|AISH)\b",
     r"\bWORKSAFE", r"\bTRILLIUM\b", r"\bCARBON\b", r"\bCLIMATE ACTION\b", r"\bCHILD (BEN|TAX)",
     r"\bCANADA (CHILD|PENSION)\b", r"\bEMPLOYMENT INS", r"\bOLD AGE\b", r"\bPENSION\b",
+    r"\bCANADA\b.*\bAE\b", r"\bAE CANADA\b", r"\bASSURANCE[ -]EMPLOI\b",
     r"\bSOCIAL ASSIST", r"\bONTARIO WORKS\b", r"\bTAX\b", r"\bBENEFITS?\b",
 )  # fmt: skip
 _GOVERNMENT = _words(
@@ -103,15 +112,24 @@ def _says_payroll(text: str) -> bool:
 def _could_be_pay(text: str) -> bool:
     if _NEVER.search(text):
         return False
-    return _says_payroll(text) or not (_BENEFITS.search(text) or _WALLETS.search(text))
+    return _says_payroll(text) or not any(
+        words.search(text) for words in (_BENEFITS, _WALLETS, _BETS_AND_LOANS)
+    )
 
 
 def _is_from_work(text: str) -> bool:
-    return not (_GOVERNMENT.search(text) or _NOT_AN_EMPLOYER.search(text))
+    return not (
+        _GOVERNMENT.search(text) or _NOT_AN_EMPLOYER.search(text) or names_only_a_bank(text)
+    )
 
 
-def find_pay(rows: Sequence[Row], moves: Set[str]) -> set[str]:
-    """The IDs of rows that are pay. Moves between own accounts never are."""
+def find_pay(
+    rows: Sequence[Row], moves: Set[str], spending_shops: Set[str] = frozenset()
+) -> set[str]:
+    """The IDs of rows that are pay. Moves between own accounts never are.
+
+    Where the person said a shop is spending, only payroll in so many words says otherwise.
+    """
     pay: set[str] = set()
     unclear: dict[str, list[Row]] = defaultdict(list)
     for row in rows:
@@ -120,7 +138,11 @@ def find_pay(rows: Sequence[Row], moves: Set[str]) -> set[str]:
         text = _plain(row.description)
         if not _could_be_pay(text):
             continue
-        if _says_payroll(text) or _PAY.search(text):
+        if _says_payroll(text):
+            pay.add(row.id)
+        elif row.merchant in spending_shops:
+            continue
+        elif _PAY.search(text):
             pay.add(row.id)
         elif _is_from_work(text):
             has_weak_word = bool(_WEAK.search(text))
@@ -169,6 +191,7 @@ class PaySource:
     last_payday: date
     next_payday: date | None
     varies: bool
+    recent_paydays: tuple[date, ...]
 
     @property
     def monthly_cents(self) -> int:
@@ -207,6 +230,7 @@ def _source(name: str, paid: dict[date, int], today: date) -> PaySource:
         last_payday=days[-1],
         next_payday=next_payday,
         varies=any(abs(cents - usual) * 50 > usual for cents in recent),
+        recent_paydays=tuple(days[-PAYS_FOR_A_RHYTHM:]),
     )
 
 
@@ -294,18 +318,32 @@ class KnownPay:
     cents: int | None
     frequency: PayFrequency | None
     declined_cents: int | None
+    declined_from: str | None = None
+    """The `employer_key` they said no to. None covers everyone."""
+    out_of_work_since: date | None = None
+    """Set while they are between jobs, if we know the day they told us."""
 
 
-def largest_regular(sources: Sequence[PaySource]) -> PaySource | None:
-    return next((source for source in sources if source.frequency), None)
+def employer_key(name: str) -> str:
+    """An employer's name, short enough to store."""
+    return name[:60]
+
+
+def _started_since(source: PaySource, day: date) -> bool:
+    """One payday could be the last cheque from the job that ended. Two are a job."""
+    return sum(payday > day for payday in source.recent_paydays) >= 2
 
 
 def pay_offer(sources: Sequence[PaySource], known: KnownPay) -> PaySource | None:
     """The pay worth asking about, or None. Saying no holds until the pay really changes."""
-    largest = largest_regular(sources)
-    if largest is None:
+    since = known.out_of_work_since
+    current = [s for s in sources if s.frequency and (not since or _started_since(s, since))]
+    if not current:
         return None
-    if known.declined_cents and _is_close(largest.amount_cents, known.declined_cents):
+    # Only ever the largest, or saying no to one job would bring up the next.
+    largest = current[0]
+    said_no = known.declined_from in (None, employer_key(largest.name))
+    if known.declined_cents and said_no and _is_close(largest.amount_cents, known.declined_cents):
         return None
     if known.cents is None or known.frequency is None:
         return largest

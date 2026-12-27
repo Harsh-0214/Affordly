@@ -13,7 +13,7 @@ import { FlowChart } from "./flow-chart";
 import { Kept } from "./kept";
 import { MoneyNow, useAccounts } from "./money-now";
 import { CardPaymentsNote } from "./card-payments-note";
-import { PayNote } from "./pay-note";
+import { PayNote, usePay } from "./pay-note";
 import { AllCategories, GoalsPart, InvestmentsPart } from "./overview-parts";
 import { MonthStrip } from "./month-strip";
 import { PeriodBar } from "./period-bar";
@@ -137,7 +137,7 @@ export function Overview() {
   );
   const months = useMonths();
   const me = useApi<Schemas["Me"]>("/me").data;
-  const extras = [useUpcoming(), useAccounts()];
+  const extras = [useUpcoming(), useAccounts(), usePay(), useApi("/profile")];
   const failed = error ?? months.error;
   if (failed) return <LoadFailed error={failed} retry={() => (mutate(), months.mutate())} />;
   // Shown all at once, so nothing jumps down the page while someone is reading.

@@ -172,7 +172,10 @@ export function PayNote() {
               disabled={busy}
               onClick={() =>
                 finish("declined", () =>
-                  api("/pay/decline", "POST", { amount_cents: offer.amount_cents }),
+                  api("/pay/decline", "POST", {
+                    amount_cents: offer.amount_cents,
+                    name: offer.name,
+                  }),
                 )
               }
             >

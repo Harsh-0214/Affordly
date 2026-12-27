@@ -6,12 +6,10 @@ from pydantic import BaseModel, ConfigDict
 from affordly.api.fields import Cents, PositiveCents, RecentDate
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import spending_money
-from affordly.domain.pay import largest_regular
 from affordly.domain.periods import PayFrequency
 from affordly.domain.work import WorkStatus
 from affordly.services.accounts import balances
 from affordly.services.ledger import list_accounts
-from affordly.services.pay import find_pay_sources
 from affordly.services.profile import load_profile, monthly_income, save_profile
 from affordly.services.snapshot import today_for
 
@@ -61,13 +59,10 @@ async def update_profile(body: ProfileUpdate, user: CurrentUser, session: Sessio
     changes = body.model_dump(exclude_unset=True)
     if "cash_cents" in changes:
         changes["cash_updated_on"] = today_for(user)
-    if changes.get("work_status") == WorkStatus.BETWEEN_JOBS:
-        # Offering someone the pay they just lost would sting. Pay that differs is still offered.
+    if "work_status" in changes:
         before = (await load_profile(session, user.id)).work_status
-        found = await find_pay_sources(session, user.id, today_for(user))
-        last_job = largest_regular(found.sources)
-        if before != WorkStatus.BETWEEN_JOBS and last_job:
-            changes["declined_pay_cents"] = last_job.amount_cents
+        if changes["work_status"] != before:
+            changes["work_status_on"] = today_for(user)
     await save_profile(session, user.id, changes)
     await session.commit()
     return await read_profile(user, session)

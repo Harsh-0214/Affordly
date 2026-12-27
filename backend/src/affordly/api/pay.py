@@ -1,12 +1,14 @@
 """Pay from work that we found. Nothing here changes the profile's pay: only a person does."""
 
 from datetime import date
+from typing import Annotated
 
 from fastapi import APIRouter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from affordly.api.fields import PositiveCents
 from affordly.auth import CurrentUser, Session
+from affordly.domain.pay import employer_key
 from affordly.domain.periods import PayFrequency
 from affordly.services.pay import find_pay_sources
 from affordly.services.profile import save_profile
@@ -44,6 +46,8 @@ class PayRead(BaseModel):
 class PayDecline(BaseModel):
     amount_cents: PositiveCents
     """The amount the person was shown and said no to."""
+    name: Annotated[str, Field(max_length=80)] | None = None
+    """Who pays it, as we showed it. Other employers can still be asked about."""
 
 
 @router.get("")
@@ -54,6 +58,13 @@ async def read_pay(user: CurrentUser, session: Session) -> PayRead:
 @router.post("/decline")
 async def decline_pay(body: PayDecline, user: CurrentUser, session: Session) -> PayRead:
     """Stop asking, until the pay moves by more than 10%."""
-    await save_profile(session, user.id, {"declined_pay_cents": body.amount_cents})
+    await save_profile(
+        session,
+        user.id,
+        {
+            "declined_pay_cents": body.amount_cents,
+            "declined_pay_from": None if body.name is None else employer_key(body.name),
+        },
+    )
     await session.commit()
     return await read_pay(user, session)

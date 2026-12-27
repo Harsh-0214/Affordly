@@ -62,6 +62,10 @@ def is_pay(*rows: Row) -> bool:
         "DIR DEP LAKESIDE STAFFING",
         "MISC DEP ACME LTD.",
         "ARC'TERYX INC DIRECT DEPOSIT",
+        "CASINO RAMA PAYROLL",
+        "OLG SALARY",
+        "TANGERINE PAYROLL",
+        "PAY DIRECT DEPOSIT ACME",
     ],
 )
 def test_one_deposit_with_clear_wording_is_pay(description: str) -> None:
@@ -99,6 +103,22 @@ def test_one_deposit_with_clear_wording_is_pay(description: str) -> None:
         "ONTARIO TRILLIUM DEP",
         "CARBON REBATE DIRECT DEPOSIT",
         "CANADA CARBON DIRECT DEPOSIT",
+        "DEPOSIT CANADA AE",
+        # Betting sites, and borrowed money.
+        "PAYDIRECT",
+        "PAY DIRECT",
+        "GIGADAT INC DIRECT DEPOSIT",
+        "BET365",
+        "STAKE",
+        "OLG",
+        "BCLC PLAYNOW",
+        "LOTO QUEBEC",
+        "CASINO RAMA",
+        "POKER STARS",
+        "PAY ADVANCE BREE",
+        "MONEY MART PAY DAY LOAN",
+        "AFFIRM PAY",
+        "PAY PARKING TORONTO",
     ],
 )
 def test_these_are_never_pay_even_when_they_come_like_clockwork(description: str) -> None:
@@ -118,6 +138,19 @@ def test_these_are_never_pay_even_when_they_come_like_clockwork(description: str
         "PAYPAL",
         "STUDENT LOAN DEP",
         "DEPOSIT",
+        # The person's own money, from a bank we have no statements for.
+        "TANGERINE",
+        "KOHO",
+        "KOHO FINANCIAL INC DIRECT DEPOSIT",
+        "EQ BANK",
+        "SIMPLII FINANCIAL",
+        "NEO FINANCIAL",
+        "WISE PAYMENTS CANADA INC",
+        "TD CANADA TRUST",
+        "ROYAL BANK OF CANADA",
+        "SCOTIABANK",
+        "CIBC",
+        "BMO",
     ],
 )
 def test_other_regular_money_is_not_pay(description: str) -> None:
@@ -165,6 +198,32 @@ def test_a_small_refund_or_one_bonus_does_not_hide_a_job() -> None:
     refund = row("TIM HORTONS", START + timedelta(days=3), 450)
     bonus = row("TIM HORTONS", START + timedelta(days=20), 400_000)
     assert find_pay([*pay, refund, bonus], set()) == {r.id for r in pay}
+
+
+def test_a_shop_they_called_spending_needs_payroll_wording() -> None:
+    winnings = every(14, 6, "ZORBLAX GAMES", 30_000)
+    wages = row("ZORBLAX GAMES PAYROLL")
+    assert find_pay([*winnings, wages], set()) == {r.id for r in [*winnings, wages]}
+    shops = {"ZORBLAX GAMES", "ZORBLAX GAMES PAYROLL"}
+    assert find_pay([*winnings, wages], set(), shops) == {wages.id}
+    decided = decide(winnings, set(), {"ZORBLAX GAMES": "own_0123456789abcdef"}, {}, [])
+    assert {category for category, _ in decided.values()} == {"own_0123456789abcdef"}
+
+
+@pytest.mark.parametrize(
+    "name", ["PAYDIRECT*LUCKY", "ZORBLAX GAMES", "ZORBLAX INC DIR DEP", "ZORBLAX PAY"]
+)
+def test_guessed_pay_never_beats_what_the_person_said(name: str) -> None:
+    rows = [row(name, START, -5_000)] + [
+        row(name, START + timedelta(days=14 * n), cents)
+        for n, cents in enumerate((30_000, 25_000, 28_000), start=1)
+    ]
+    decided = decide(rows, set(), {merchant_key(name): "own_0123456789abcdef"}, {}, [])
+    assert set(decided.values()) == {("own_0123456789abcdef", CategorySource.USER)}
+
+
+def test_an_employer_named_like_a_bank_is_still_an_employer() -> None:
+    assert is_pay(*every(14, 3, "WISE OWL BOOKS"))
 
 
 def test_the_order_of_rows_does_not_matter() -> None:
@@ -293,8 +352,14 @@ def test_the_name_leaves_out_the_banks_words(merchant: str, name: str) -> None:
 # When to ask.
 
 
-def source(cents: int = 172_000, frequency: PayFrequency | None = BIWEEKLY) -> PaySource:
-    return PaySource("ACME", cents, frequency, START, START + timedelta(days=14), False)
+def source(
+    cents: int = 172_000,
+    frequency: PayFrequency | None = BIWEEKLY,
+    name: str = "ACME",
+    since: int = -42,
+) -> PaySource:
+    paydays = tuple(steps(START + timedelta(days=since), 14, -since // 14 + 1))
+    return PaySource(name, cents, frequency, START, START + timedelta(days=14), False, paydays)
 
 
 @pytest.mark.parametrize(
@@ -315,6 +380,28 @@ def source(cents: int = 172_000, frequency: PayFrequency | None = BIWEEKLY) -> P
 )
 def test_when_to_ask_about_pay(known: KnownPay, asks: bool) -> None:
     assert pay_offer([source()], known) == (source() if asks else None)
+
+
+def test_no_to_one_employer_is_not_no_to_another() -> None:
+    known = KnownPay(None, None, 172_000, "ACME")
+    assert pay_offer([source()], known) is None
+    kestrel = source(name="KESTREL")
+    assert pay_offer([kestrel], known) == kestrel
+    # The smaller job never comes up just because they said no to the larger one.
+    assert pay_offer([source(), source(80_000, name="KESTREL")], known) is None
+
+
+def test_between_jobs_only_a_job_that_started_since_is_offered() -> None:
+    def known(days_ago: int) -> KnownPay:
+        return KnownPay(None, None, None, None, START - timedelta(days=days_ago))
+
+    old_job = source()
+    assert pay_offer([old_job], known(0)) is None
+    # The last cheque from the old job can come after they told us.
+    assert pay_offer([old_job], known(10)) is None
+    new_job = source(name="KESTREL", since=-14)
+    assert pay_offer([old_job, new_job], known(15)) == old_job
+    assert pay_offer([new_job], known(15)) == new_job
 
 
 def test_someone_who_typed_what_two_jobs_come_to_is_left_alone() -> None:

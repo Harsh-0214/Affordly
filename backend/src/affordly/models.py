@@ -80,8 +80,12 @@ class Profile(Base):
     cash_updated_on: Mapped[date | None]
     cushion_cents: Mapped[int | None] = mapped_column(BigInteger)
     work_status: Mapped[str | None] = mapped_column(String(16))
+    work_status_on: Mapped[date | None]
+    """The day the status last changed. None if that was before we kept track."""
     declined_pay_cents: Mapped[int | None] = mapped_column(BigInteger)
     """The pay we found and the person said no to, so we do not keep asking."""
+    declined_pay_from: Mapped[str | None] = mapped_column(String(60))
+    """Who paid it. Empty if the bank gave no name. None covers everyone, from before we kept it."""
 
 
 class BudgetTarget(Base):

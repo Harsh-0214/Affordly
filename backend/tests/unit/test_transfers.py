@@ -418,7 +418,8 @@ def test_money_from_a_company_is_never_a_move(received: str) -> None:
         row("pay", SAVINGS, 2, received, 50_000),
     ]
     assert find_moves(rows) == set()
-    assert sorts_as(rows, "pay") == Category.INCOME
+    is_pay = received == "PAY 8831"
+    assert sorts_as(rows, "pay") == (Category.PAY if is_pay else Category.INCOME)
     for wording in ("DEPOSIT", "CREDIT MEMO", "EFT CREDIT", "TANGERINE", "EQ BANK 01", "004417"):
         real = row("real", SAVINGS, 5, wording, 50_000)
         assert find_moves([*rows, real]) == {"out", "real"}

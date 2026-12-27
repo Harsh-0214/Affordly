@@ -3,8 +3,11 @@
 from datetime import UTC, date, datetime, timedelta
 
 from httpx import AsyncClient
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.periods import today_in
+from affordly.models import Profile
 from tests.integration.test_imports import request
 
 # Everyone signs up in Toronto time.
@@ -219,12 +222,73 @@ async def test_between_jobs_gets_a_sensible_budget_and_kind_tips(alice: AsyncCli
     assert "overspending" not in {tip["kind"] for tip in tips}
 
 
-async def test_losing_a_job_does_not_bring_an_offer_of_its_pay(alice: AsyncClient) -> None:
+async def said_so(db: AsyncSession, days_ago: int | None) -> None:
+    """Pretend they told us about their work some days ago, or before we kept track."""
+    day = None if days_ago is None else TODAY - timedelta(days=days_ago)
+    await db.execute(update(Profile).values(work_status_on=day))
+    await db.commit()
+
+
+async def test_losing_a_job_does_not_bring_an_offer_of_its_pay(
+    alice: AsyncClient, bob: AsyncClient
+) -> None:
     await bring_in(alice, paydays())
     await alice.patch("/api/profile", json={"work_status": "between_jobs"})
-    assert (await alice.get("/api/pay")).json()["offer"] is None
-    # A new job with different pay is worth asking about.
+    # The statements can also come in after.
+    await bob.patch("/api/profile", json={"work_status": "between_jobs"})
+    await bring_in(bob, paydays())
+    for person in (alice, bob):
+        pay = (await person.get("/api/pay")).json()
+        assert pay["sources"]
+        assert pay["offer"] is None
+
+
+async def test_a_new_job_is_offered_even_at_the_old_pay(
+    alice: AsyncClient, db: AsyncSession
+) -> None:
+    await bring_in(alice, paydays(start=88, times=4))
+    await alice.patch("/api/profile", json={"work_status": "between_jobs"})
+    await said_so(db, 40)
     first = TODAY - timedelta(days=17)
-    new = statement(*[(first + timedelta(days=14 * n), "KESTREL PAY", "2400.00") for n in (0, 1)])
-    await bring_in(alice, new)
+    new = [(first + timedelta(days=14 * n), "KESTREL PAY", "1720.00") for n in (0, 1)]
+    await bring_in(alice, statement(*new))
     assert (await alice.get("/api/pay")).json()["offer"]["name"] == "KESTREL"
+
+
+async def test_the_day_is_kept_only_when_the_status_changes(
+    alice: AsyncClient, db: AsyncSession
+) -> None:
+    async def told_on() -> date | None:
+        return await db.scalar(select(Profile.work_status_on))
+
+    await alice.patch("/api/profile", json={"work_status": "between_jobs"})
+    assert await told_on() == TODAY
+    await said_so(db, 20)
+    await alice.patch("/api/profile", json={"work_status": "between_jobs", "cash_cents": 5})
+    assert await told_on() == TODAY - timedelta(days=20)
+    await alice.patch("/api/profile", json={"work_status": None})
+    assert await told_on() == TODAY
+
+
+async def test_older_profiles_behave_as_before(alice: AsyncClient, db: AsyncSession) -> None:
+    await alice.patch("/api/profile", json={"work_status": "between_jobs"})
+    await said_so(db, None)
+    await bring_in(alice, paydays())
+    assert (await alice.get("/api/pay")).json()["offer"]
+    # A no without a name covers everyone.
+    declined = await alice.post("/api/pay/decline", json={"amount_cents": 172_000})
+    assert declined.json()["offer"] is None
+
+
+async def test_not_now_is_about_one_employer(alice: AsyncClient) -> None:
+    await bring_in(alice, paydays())
+    no = {"amount_cents": 172_000, "name": "NORTHSHORE DESIGN"}
+    assert (await alice.post("/api/pay/decline", json=no)).json()["offer"] is None
+    await alice.post("/api/pay/decline", json={**no, "name": "KESTREL"})
+    assert (await alice.get("/api/pay")).json()["offer"]["name"] == "NORTHSHORE DESIGN"
+
+
+async def test_goals_can_wait_between_jobs(alice: AsyncClient) -> None:
+    assert (await alice.get("/api/goals")).json()["has_no_pay_for_now"] is False
+    await alice.patch("/api/profile", json={"work_status": "between_jobs"})
+    assert (await alice.get("/api/goals")).json()["has_no_pay_for_now"] is True

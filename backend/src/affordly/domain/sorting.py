@@ -29,7 +29,8 @@ def decide(
 ) -> dict[str, Decision]:
     """What the person said comes before anything we worked out ourselves."""
     moves = find_moves(rows)
-    pay = find_pay(rows, moves)
+    spending = {shop for shop, category in shops.items() if category not in NOT_SPENDING}
+    pay = find_pay(rows, moves, spending)
     answers = {shop: (category, CategorySource.USER) for shop, category in shops.items()}
     # Someone paid by Tim Hortons also buys coffee there, and the coffee is not pay.
     answers_out = {shop: answer for shop, answer in answers.items() if answer[0] not in MONEY_IN}

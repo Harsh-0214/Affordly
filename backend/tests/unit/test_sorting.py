@@ -43,7 +43,7 @@ def test_an_answer_for_money_in_never_covers_a_purchase(answer: Category) -> Non
 
 
 def test_an_answer_for_purchases_never_covers_pay(monkeypatch: pytest.MonkeyPatch) -> None:
-    def find_pay(rows: Sequence[Row], moves: Set[str]) -> set[str]:
+    def find_pay(rows: Sequence[Row], moves: Set[str], spending: Set[str]) -> set[str]:
         return {"pay"}
 
     monkeypatch.setattr(sorting, "find_pay", find_pay)

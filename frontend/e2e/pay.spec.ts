@@ -143,6 +143,11 @@ test("being between jobs gives real answers with no payday in them", async ({ pa
   await expect(page.getByRole("region", { name: "Making it last" })).toContainText(/about 1 month/);
   await checkBothThemes(page);
 
+  await page.goto("/goals");
+  await expect(page.getByText(/Pausing your goals while you're between jobs/)).toBeVisible();
+  await expect(page.getByText(/dates will slip/)).toBeHidden();
+  await checkBothThemes(page);
+
   await page.goto("/overview");
   await expect(page.getByText("For the next 30 days, until")).toBeVisible();
   await expect(page.getByText(NOTE)).toBeHidden();
@@ -193,7 +198,7 @@ test("pay that differs from what was typed is asked about, never swapped", async
   await expect(panel.getByLabel(/Your pay each time/)).toHaveValue("1200");
 });
 
-test("a new job after a gap is good news", async ({ page }) => {
+test("old pay is not offered between jobs, and a new job is good news", async ({ page }) => {
   await signUp(page);
   await page.goto("/settings");
   const panel = page.getByRole("region", { name: "Work and pay" });
@@ -203,7 +208,20 @@ test("a new job after a gap is good news", async ({ page }) => {
   await expect(panel.getByText("Saved.")).toBeVisible();
   await page.goto("/import");
   await importPay(page);
+  await page.goto("/overview");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("You spent");
   const news = page.getByRole("region", { name: "Did something new come along?" });
+  await expect(news).toBeHidden();
+
+  // A new job takes weeks to show up, so stand in for the server's answer here.
+  await page.route("**/api/pay", async (route) => {
+    const pay = await (await route.fetch()).json();
+    await route.fulfill({
+      json: { ...pay, offer: { ...pay.sources[0], name: "KESTREL" } },
+    });
+  });
+  await page.reload();
+  await expect(news).toContainText("Looks like Kestrel is paying you $1,720 every two weeks");
   await news.getByRole("button", { name: "Use it" }).click();
   await expect(page.getByText("Payday is on the calendar")).toBeVisible();
   await page.goto("/settings");
