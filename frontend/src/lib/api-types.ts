@@ -735,6 +735,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/insights/year": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Year
+         * @description How a year went so far, the newest one unless another is asked for.
+         */
+        get: operations["read_year_api_insights_year_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/upcoming": {
         parameters: {
             query?: never;
@@ -744,6 +764,26 @@ export interface paths {
         };
         /** Read Upcoming */
         get: operations["read_upcoming_api_upcoming_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upcoming/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Calendar
+         * @description Bills and paydays in one month, this one unless another is asked for.
+         */
+        get: operations["read_calendar_api_upcoming_calendar_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -872,6 +912,58 @@ export interface paths {
         /** Deposit */
         post: operations["deposit_api_goals__goal_id__deposits_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/challenges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Challenges */
+        get: operations["read_challenges_api_challenges_get"];
+        put?: never;
+        /** Start Challenge */
+        post: operations["start_challenge_api_challenges_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/challenges/{challenge_id}/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Settle Challenge */
+        post: operations["settle_challenge_api_challenges__challenge_id__settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/challenges/{challenge_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Challenge */
+        delete: operations["delete_challenge_api_challenges__challenge_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1320,6 +1412,19 @@ export interface components {
              */
             change_id: string;
         };
+        /** CalendarRead */
+        CalendarRead: {
+            /** Month */
+            month: string;
+            /** Last Month */
+            last_month: string;
+            /** Knows Pay */
+            knows_pay: boolean;
+            /** Events */
+            events: components["schemas"]["EventRead"][];
+            /** Stretches */
+            stretches: components["schemas"]["StretchRead"][];
+        };
         /**
          * Category
          * @enum {string}
@@ -1373,6 +1478,63 @@ export interface components {
             updated: number;
         };
         Cents: number;
+        /** ChallengeInput */
+        ChallengeInput: {
+            kind: components["schemas"]["ChallengeKind"];
+            category?: components["schemas"]["AnyCategory"] | null;
+        };
+        /**
+         * ChallengeKind
+         * @enum {string}
+         */
+        ChallengeKind: "trim" | "skip" | "quiet";
+        /** ChallengeList */
+        ChallengeList: {
+            /** Offers */
+            offers: components["schemas"]["OfferRead"][];
+            /** Challenges */
+            challenges: components["schemas"]["ChallengeRead"][];
+        };
+        /** ChallengeRead */
+        ChallengeRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ChallengeKind"];
+            category: components["schemas"]["AnyCategory"] | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Target Cents */
+            target_cents: number;
+            /** Target Days */
+            target_days: number;
+            status: components["schemas"]["ChallengeStatus"];
+            /** Spent Cents */
+            spent_cents: number;
+            /** Quiet Days */
+            quiet_days: number;
+            /** Known Through */
+            known_through: string | null;
+            /** Saved Cents */
+            saved_cents: number;
+            /** Is Settled */
+            is_settled: boolean;
+        };
+        /**
+         * ChallengeStatus
+         * @enum {string}
+         */
+        ChallengeStatus: "running" | "waiting" | "won" | "missed";
         /** ChatQuestion */
         ChatQuestion: {
             /** Question */
@@ -1495,6 +1657,28 @@ export interface components {
             };
         };
         /**
+         * EventKind
+         * @enum {string}
+         */
+        EventKind: "bill" | "pay";
+        /** EventRead */
+        EventRead: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            kind: components["schemas"]["EventKind"];
+            /** Name */
+            name: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Is Done */
+            is_done: boolean;
+            /** Is Estimate */
+            is_estimate: boolean;
+        };
+        /**
          * ExplanationRead
          * @description Text with gaps. The app fills each gap with the computed fact it names.
          */
@@ -1508,7 +1692,7 @@ export interface components {
          * FactKind
          * @enum {string}
          */
-        FactKind: "money" | "date" | "months" | "days" | "count" | "shops" | "text" | "merchant" | "category";
+        FactKind: "money" | "date" | "month" | "months" | "days" | "count" | "shops" | "text" | "merchant" | "category";
         /** FactRead */
         FactRead: {
             /** Id */
@@ -2078,6 +2262,19 @@ export interface components {
          * @enum {string}
          */
         NoLine: "no_balance" | "no_history" | "gap" | "out_of_date";
+        /** OfferRead */
+        OfferRead: {
+            kind: components["schemas"]["ChallengeKind"];
+            category: components["schemas"]["AnyCategory"] | null;
+            /** Days */
+            days: number;
+            /** Target Cents */
+            target_cents: number;
+            /** Target Days */
+            target_days: number;
+            /** Usual Cents */
+            usual_cents: number;
+        };
         /**
          * Opinion
          * @enum {string}
@@ -2637,6 +2834,11 @@ export interface components {
             /** Fact */
             fact: string | null;
         };
+        /** SettleInput */
+        SettleInput: {
+            /** Goal Id */
+            goal_id?: string | null;
+        };
         /** SharedWordRead */
         SharedWordRead: {
             /** Text */
@@ -2708,6 +2910,28 @@ export interface components {
             failed: boolean;
             /** Sections */
             sections: components["schemas"]["SectionRead"][];
+        };
+        /**
+         * StretchRead
+         * @description What one pay has to cover before the next.
+         */
+        StretchRead: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Pay Cents */
+            pay_cents: number;
+            /** Bills Cents */
+            bills_cents: number;
+            /** Left Cents */
+            left_cents: number;
         };
         Symbol: string;
         /** TargetUpdate */
@@ -2989,6 +3213,39 @@ export interface components {
             goal_saving_cents: number;
             /** Monthly Free Cents */
             monthly_free_cents: number;
+        };
+        /**
+         * YearKind
+         * @enum {string}
+         */
+        YearKind: "best_month" | "biggest_slice" | "win" | "crept_up" | "regular" | "quiet_days";
+        /** YearLineRead */
+        YearLineRead: {
+            kind: components["schemas"]["YearKind"];
+            explanation: components["schemas"]["ExplanationRead"];
+        };
+        /** YearRead */
+        YearRead: {
+            /** Year */
+            year: number;
+            /** Years */
+            years: number[];
+            /** Is Whole */
+            is_whole: boolean;
+            /** In Cents */
+            in_cents: number;
+            /** Out Cents */
+            out_cents: number;
+            /** Kept Cents */
+            kept_cents: number;
+            /** Months */
+            months: components["schemas"]["MonthTotalsRead"][];
+            /** Lines */
+            lines: components["schemas"]["YearLineRead"][];
+        };
+        /** YearResponse */
+        YearResponse: {
+            recap: components["schemas"]["YearRead"] | null;
         };
     };
     responses: never;
@@ -4631,6 +4888,37 @@ export interface operations {
             };
         };
     };
+    read_year_api_insights_year_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YearResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_upcoming_api_upcoming_get: {
         parameters: {
             query?: never;
@@ -4647,6 +4935,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Upcoming"];
+                };
+            };
+        };
+    };
+    read_calendar_api_upcoming_calendar_get: {
+        parameters: {
+            query?: {
+                month?: components["schemas"]["MonthText"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4911,6 +5230,119 @@ export interface operations {
                 "application/json": components["schemas"]["Deposit"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_challenges_api_challenges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChallengeList"];
+                };
+            };
+        };
+    };
+    start_challenge_api_challenges_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChallengeInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settle_challenge_api_challenges__challenge_id__settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_challenge_api_challenges__challenge_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                challenge_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {

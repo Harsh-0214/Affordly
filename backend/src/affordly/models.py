@@ -22,6 +22,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import CategorySource
+from affordly.domain.challenges import ChallengeKind
 from affordly.domain.house import Province
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency
@@ -228,6 +229,25 @@ class SavingsGoal(Base):
     monthly_cents: Mapped[int] = cents()
     deadline: Mapped[date | None]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ChallengeRow(Base):
+    """A small savings challenge someone took on. How it goes is worked out from the statements."""
+
+    __tablename__ = "challenge"
+    __table_args__ = (Index(None, "user_id"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    kind: Mapped[ChallengeKind] = mapped_column(String(8))
+    category: Mapped[str | None] = mapped_column(String(24))
+    starts_on: Mapped[date]
+    ends_on: Mapped[date]
+    target_cents: Mapped[int] = cents()
+    target_days: Mapped[int]
+    usual_cents: Mapped[int] = cents()
+    is_settled: Mapped[bool] = mapped_column(default=False)
+    """The person has seen that they won, and decided where the money goes."""
 
 
 class ScheduledPayment(Base):

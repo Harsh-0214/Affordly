@@ -5,6 +5,7 @@ import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { ChallengeLines } from "./goals/challenges";
 import { Panel } from "./ui/page";
 import { CategoryIcon } from "./ui/icon";
 import { shade, ShareBar } from "./ui/shares";
@@ -120,6 +121,7 @@ export function GoalsPart() {
           ))}
         </ul>
       )}
+      <ChallengeLines />
       <Link href="/goals" className={MORE}>
         {data.goals.length === 0 ? "Start a goal" : "Open my goals"}
       </Link>

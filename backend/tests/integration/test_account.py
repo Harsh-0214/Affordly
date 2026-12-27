@@ -1,13 +1,15 @@
 import csv
 import io
 import json
+from datetime import date
 
 from httpx import AsyncClient
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from affordly.db import get_engine
-from affordly.models import Base, TextRuleRow, Transaction
+from affordly.domain.challenges import ChallengeKind
+from affordly.models import Base, ChallengeRow, TextRuleRow, Transaction
 from affordly.services.account import EXPORTED
 from tests.integration.conftest import PASSWORD, NewClient, SignUp
 from tests.integration.test_house import PLAN
@@ -39,6 +41,17 @@ async def fill(client: AsyncClient) -> None:
     async with async_sessionmaker(get_engine())() as session:
         owner = await session.scalar(select(Transaction.user_id).limit(1))
         session.add(TextRuleRow(user_id=owner, text="paydirect", category="entertainment"))
+        session.add(
+            ChallengeRow(
+                user_id=owner,
+                kind=ChallengeKind.QUIET,
+                starts_on=date(2026, 3, 1),
+                ends_on=date(2026, 3, 7),
+                target_cents=0,
+                target_days=3,
+                usual_cents=100,
+            )
+        )
         await session.commit()
 
 

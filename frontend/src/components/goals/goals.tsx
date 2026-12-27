@@ -7,6 +7,7 @@ import { useApi } from "@/lib/hooks";
 import { Button } from "../ui/button";
 import { EmptyState, LoadFailed, Loading } from "../ui/feedback";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
+import { ChallengePanel } from "./challenges";
 import { GoalForm, type GoalStart } from "./goal-form";
 import { GoalItem } from "./goal-item";
 
@@ -139,6 +140,7 @@ export function Goals() {
       <p className="mt-8 max-w-prose text-sm text-ink-soft">
         Dates assume you set aside the same amount every month, starting now, with no interest.
       </p>
+      <ChallengePanel goals={data.goals} />
       <Disclaimer />
     </div>
   );

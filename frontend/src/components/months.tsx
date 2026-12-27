@@ -111,6 +111,10 @@ export function Months() {
             <Icon name="months" />
             Monthly recap
           </Link>
+          <Link href="/recap/year" className={buttonClass("secondary")}>
+            <Icon name="star" />
+            Yearly recap
+          </Link>
           <Button look="secondary" onClick={save}>
             <Icon name="import" />
             Download for Excel

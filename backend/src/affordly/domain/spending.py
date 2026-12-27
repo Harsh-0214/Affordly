@@ -126,7 +126,12 @@ def compare_with_previous(entries: Sequence[Entry], month: Month) -> MonthCompar
 
 
 def monthly_totals(entries: Sequence[Entry]) -> list[MonthTotals]:
-    """Money in and out for recent months, oldest first.
+    """Money in and out for recent months, oldest first."""
+    return every_month(entries)[-MONTHS_TO_SHOW:]
+
+
+def every_month(entries: Sequence[Entry]) -> list[MonthTotals]:
+    """Money in and out for each month, oldest first.
 
     A month is left out unless every current account has statements from its start. With the pay
     but not the card, for example, it would look as if hardly anything was spent.
@@ -154,7 +159,7 @@ def monthly_totals(entries: Sequence[Entry]) -> list[MonthTotals]:
         MonthTotals(month, came_in, went_out, is_partial=(month.last - covered_to).days > EDGE_DAYS)
         for month, (came_in, went_out) in sorted(totals.items())
         if (covered_from - month.first).days <= EDGE_DAYS
-    ][-MONTHS_TO_SHOW:]
+    ]
 
 
 @dataclass(frozen=True)

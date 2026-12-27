@@ -1,6 +1,7 @@
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
 
 from affordly.api.explanations import ExplanationRead, explanation_read
@@ -9,8 +10,9 @@ from affordly.auth import CurrentUser, Session
 from affordly.domain.periods import Month
 from affordly.domain.recap import RecapKind, month_recap
 from affordly.domain.recurring import Rhythm
-from affordly.domain.spending import month_grid, monthly_totals
+from affordly.domain.spending import MonthTotals, every_month, month_grid
 from affordly.domain.tips import TipKind
+from affordly.domain.year_recap import YearKind, year_recap
 from affordly.services.insights import Overview, build_overview
 from affordly.services.ledger import load_entries
 from affordly.services.snapshot import today_for
@@ -105,6 +107,28 @@ class RecapResponse(BaseModel):
     recap: RecapRead | None
 
 
+class YearLineRead(BaseModel):
+    kind: YearKind
+    explanation: ExplanationRead
+
+
+class YearRead(BaseModel):
+    year: int
+    years: list[int]
+    """Every year that has a recap, oldest first."""
+    is_whole: bool
+    """False while months are still to come, or missing from the statements."""
+    in_cents: int
+    out_cents: int
+    kept_cents: int
+    months: list[MonthTotalsRead]
+    lines: list[YearLineRead]
+
+
+class YearResponse(BaseModel):
+    recap: YearRead | None
+
+
 class GridRow(BaseModel):
     category: AnyCategory
     cents: list[int]
@@ -121,6 +145,16 @@ class MonthGridRead(BaseModel):
 
 class OverviewResponse(BaseModel):
     insights: Insights | None
+
+
+def _month_totals(totals: MonthTotals) -> MonthTotalsRead:
+    return MonthTotalsRead(
+        month=str(totals.month),
+        in_cents=totals.in_cents,
+        out_cents=totals.out_cents,
+        kept_cents=totals.kept_cents,
+        is_partial=totals.is_partial,
+    )
 
 
 def _to_insights(overview: Overview) -> Insights:
@@ -153,16 +187,7 @@ def _to_insights(overview: Overview) -> Insights:
             )
             for tip in overview.tips
         ],
-        history=[
-            MonthTotalsRead(
-                month=str(totals.month),
-                in_cents=totals.in_cents,
-                out_cents=totals.out_cents,
-                kept_cents=totals.kept_cents,
-                is_partial=totals.is_partial,
-            )
-            for totals in overview.history
-        ],
+        history=[_month_totals(totals) for totals in overview.history],
     )
 
 
@@ -192,7 +217,7 @@ async def read_recap(
 ) -> RecapResponse:
     """How a finished month went, the newest one unless another is asked for."""
     entries = await load_entries(session, user.id)
-    recap = month_recap(entries, monthly_totals(entries), Month.parse(month) if month else None)
+    recap = month_recap(entries, every_month(entries), Month.parse(month) if month else None)
     if recap is None:
         return RecapResponse(recap=None)
     return RecapResponse(
@@ -210,5 +235,35 @@ async def read_recap(
             ],
             try_next=recap.try_next,
             try_category=recap.try_category,
+        )
+    )
+
+
+@router.get("/year")
+async def read_year(
+    user: CurrentUser,
+    session: Session,
+    year: Annotated[int | None, Query(ge=2000, le=2100)] = None,
+) -> YearResponse:
+    """How a year went so far, the newest one unless another is asked for."""
+    entries = await load_entries(session, user.id)
+    recap = year_recap(entries, every_month(entries), year)
+    if recap is None:
+        return YearResponse(recap=None)
+    return YearResponse(
+        recap=YearRead(
+            year=recap.year,
+            years=recap.years,
+            is_whole=recap.is_whole,
+            in_cents=recap.in_cents,
+            out_cents=recap.out_cents,
+            kept_cents=recap.in_cents - recap.out_cents,
+            months=[_month_totals(totals) for totals in recap.months],
+            lines=[
+                YearLineRead(
+                    kind=line.kind, explanation=explanation_read(line.segments, line.facts)
+                )
+                for line in recap.lines
+            ],
         )
     )

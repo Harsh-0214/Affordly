@@ -9,7 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.categories import Category, CategorySource, OwnCategory
 from affordly.errors import AppError, not_found
-from affordly.models import BudgetTarget, CustomCategory, MerchantRule, TextRuleRow, Transaction
+from affordly.models import (
+    BudgetTarget,
+    ChallengeRow,
+    CustomCategory,
+    MerchantRule,
+    TextRuleRow,
+    Transaction,
+)
 from affordly.services.sorting import lock_sorting, resort
 
 MAX_OWN_CATEGORIES = 40
@@ -73,7 +80,7 @@ async def remove_category(session: AsyncSession, user_id: uuid.UUID, key: str) -
     )
     if removed is None:
         raise not_found("category")
-    for table in (MerchantRule, TextRuleRow, BudgetTarget):
+    for table in (MerchantRule, TextRuleRow, BudgetTarget, ChallengeRow):
         await session.execute(delete(table).where(table.user_id == user_id, table.category == key))
     await session.execute(
         update(Transaction)

@@ -47,11 +47,11 @@ export function ComingUp() {
         </Button>
       )}
       <p className="mt-3 text-sm text-ink-soft">
-        Dates and amounts are our best guess from past bills. Something missing?{" "}
-        <Link href="/accounts" className="underline underline-offset-4">
-          Add a payment
+        Dates and amounts are our best guess from past bills.{" "}
+        <Link href="/calendar" className="underline underline-offset-4">
+          See them on a calendar
         </Link>
-        .
+        , or add one we missed there.
       </p>
     </Panel>
   );

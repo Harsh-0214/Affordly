@@ -15,6 +15,7 @@ from affordly.models import (
     BalanceRecord,
     Base,
     BudgetTarget,
+    ChallengeRow,
     CustomCategory,
     Holding,
     MerchantOpinion,
@@ -41,6 +42,7 @@ EXPORTED: dict[str, type[Base]] = {
     "worth_it_choices": MerchantOpinion,
     "budget_targets": BudgetTarget,
     "goals": SavingsGoal,
+    "challenges": ChallengeRow,
     "scheduled_payments": ScheduledPayment,
     "house_plan": SavedHousePlan,
 }

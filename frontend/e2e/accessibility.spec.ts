@@ -7,6 +7,8 @@ const PRIVATE_PAGES = [
   "/overview?month=all",
   "/months",
   "/recap",
+  "/recap/year",
+  "/calendar",
   "/sort",
   "/investments",
   "/spending",

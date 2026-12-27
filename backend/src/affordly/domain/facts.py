@@ -8,11 +8,14 @@ from datetime import date
 from enum import StrEnum
 
 from affordly.domain.money import format_cents
+from affordly.domain.periods import Month
 
 
 class FactKind(StrEnum):
     MONEY = "money"
     DATE = "date"
+    MONTH = "month"
+    """One month of the calendar, as 2026-03. MONTHS is a number of them."""
     MONTHS = "months"
     DAYS = "days"
     COUNT = "count"
@@ -63,6 +66,9 @@ def fact_text(fact: Fact) -> str:
         case FactKind.DATE:
             day = date.fromisoformat(str(fact.value))
             return f"{month_name[day.month]} {day.day}, {day.year}"
+        case FactKind.MONTH:
+            month = Month.parse(str(fact.value))
+            return f"{month_name[month.month]} {month.year}"
         case FactKind.MONTHS | FactKind.DAYS | FactKind.SHOPS:
             unit = fact.kind.value.removesuffix("s")
             return f"{fact.value} {unit}{'' if fact.value == 1 else 's'}"

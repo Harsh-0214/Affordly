@@ -1,6 +1,6 @@
 import type { Schemas } from "@/lib/api";
 import { categoryLabel } from "@/lib/categories";
-import { longDate, money, plural, readable } from "@/lib/format";
+import { longDate, money, monthName, plural, readable } from "@/lib/format";
 
 export function factText(
   { kind, value }: Pick<Schemas["FactRead"], "kind" | "value">,
@@ -12,6 +12,8 @@ export function factText(
       return money(Number(value), { round });
     case "date":
       return longDate(String(value));
+    case "month":
+      return monthName(String(value));
     case "months":
       return plural(Number(value), "month");
     case "days":

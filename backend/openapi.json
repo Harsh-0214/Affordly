@@ -2387,6 +2387,63 @@
         }
       }
     },
+    "/api/insights/year": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Year",
+        "description": "How a year went so far, the newest one unless another is asked for.",
+        "operationId": "read_year_api_insights_year_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 2100,
+                  "minimum": 2000
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YearResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/upcoming": {
       "get": {
         "tags": [
@@ -2411,6 +2468,61 @@
             "APIKeyCookie": []
           }
         ]
+      }
+    },
+    "/api/upcoming/calendar": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Calendar",
+        "description": "Bills and paydays in one month, this one unless another is asked for.",
+        "operationId": "read_calendar_api_upcoming_calendar_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MonthText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/worth-it": {
@@ -2796,6 +2908,161 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/challenges": {
+      "get": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Read Challenges",
+        "operationId": "read_challenges_api_challenges_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChallengeList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Start Challenge",
+        "operationId": "start_challenge_api_challenges_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChallengeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/challenges/{challenge_id}/settle": {
+      "post": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Settle Challenge",
+        "operationId": "settle_challenge_api_challenges__challenge_id__settle_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Challenge Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/challenges/{challenge_id}": {
+      "delete": {
+        "tags": [
+          "goals"
+        ],
+        "summary": "Delete Challenge",
+        "operationId": "delete_challenge_api_challenges__challenge_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "challenge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Challenge Id"
+            }
+          }
+        ],
         "responses": {
           "204": {
             "description": "Successful Response"
@@ -4077,6 +4344,45 @@
         ],
         "title": "BulkUpdated"
       },
+      "CalendarRead": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "last_month": {
+            "type": "string",
+            "title": "Last Month"
+          },
+          "knows_pay": {
+            "type": "boolean",
+            "title": "Knows Pay"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventRead"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "stretches": {
+            "items": {
+              "$ref": "#/components/schemas/StretchRead"
+            },
+            "type": "array",
+            "title": "Stretches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "last_month",
+          "knows_pay",
+          "events",
+          "stretches"
+        ],
+        "title": "CalendarRead"
+      },
       "Category": {
         "type": "string",
         "enum": [
@@ -4236,6 +4542,159 @@
         "type": "integer",
         "maximum": 10000000000.0,
         "minimum": 0.0
+      },
+      "ChallengeInput": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChallengeKind"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "ChallengeInput"
+      },
+      "ChallengeKind": {
+        "type": "string",
+        "enum": [
+          "trim",
+          "skip",
+          "quiet"
+        ],
+        "title": "ChallengeKind"
+      },
+      "ChallengeList": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OfferRead"
+            },
+            "type": "array",
+            "title": "Offers"
+          },
+          "challenges": {
+            "items": {
+              "$ref": "#/components/schemas/ChallengeRead"
+            },
+            "type": "array",
+            "title": "Challenges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offers",
+          "challenges"
+        ],
+        "title": "ChallengeList"
+      },
+      "ChallengeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChallengeKind"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "target_cents": {
+            "type": "integer",
+            "title": "Target Cents"
+          },
+          "target_days": {
+            "type": "integer",
+            "title": "Target Days"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChallengeStatus"
+          },
+          "spent_cents": {
+            "type": "integer",
+            "title": "Spent Cents"
+          },
+          "quiet_days": {
+            "type": "integer",
+            "title": "Quiet Days"
+          },
+          "known_through": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Through"
+          },
+          "saved_cents": {
+            "type": "integer",
+            "title": "Saved Cents"
+          },
+          "is_settled": {
+            "type": "boolean",
+            "title": "Is Settled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "category",
+          "starts_on",
+          "ends_on",
+          "target_cents",
+          "target_days",
+          "status",
+          "spent_cents",
+          "quiet_days",
+          "known_through",
+          "saved_cents",
+          "is_settled"
+        ],
+        "title": "ChallengeRead"
+      },
+      "ChallengeStatus": {
+        "type": "string",
+        "enum": [
+          "running",
+          "waiting",
+          "won",
+          "missed"
+        ],
+        "title": "ChallengeStatus"
       },
       "ChatQuestion": {
         "properties": {
@@ -4576,6 +5035,52 @@
         ],
         "title": "ErrorModel"
       },
+      "EventKind": {
+        "type": "string",
+        "enum": [
+          "bill",
+          "pay"
+        ],
+        "title": "EventKind"
+      },
+      "EventRead": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "is_done": {
+            "type": "boolean",
+            "title": "Is Done"
+          },
+          "is_estimate": {
+            "type": "boolean",
+            "title": "Is Estimate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "kind",
+          "name",
+          "amount_cents",
+          "is_done",
+          "is_estimate"
+        ],
+        "title": "EventRead"
+      },
       "ExplanationRead": {
         "properties": {
           "segments": {
@@ -4606,6 +5111,7 @@
         "enum": [
           "money",
           "date",
+          "month",
           "months",
           "days",
           "count",
@@ -6320,6 +6826,49 @@
         ],
         "title": "NoLine"
       },
+      "OfferRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ChallengeKind"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "target_cents": {
+            "type": "integer",
+            "title": "Target Cents"
+          },
+          "target_days": {
+            "type": "integer",
+            "title": "Target Days"
+          },
+          "usual_cents": {
+            "type": "integer",
+            "title": "Usual Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "category",
+          "days",
+          "target_cents",
+          "target_days",
+          "usual_cents"
+        ],
+        "title": "OfferRead"
+      },
       "Opinion": {
         "type": "string",
         "enum": [
@@ -8024,6 +8573,24 @@
         ],
         "title": "SegmentRead"
       },
+      "SettleInput": {
+        "properties": {
+          "goal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Id"
+          }
+        },
+        "type": "object",
+        "title": "SettleInput"
+      },
       "SharedWordRead": {
         "properties": {
           "text": {
@@ -8219,6 +8786,42 @@
           "sections"
         ],
         "title": "StepRead"
+      },
+      "StretchRead": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "pay_cents": {
+            "type": "integer",
+            "title": "Pay Cents"
+          },
+          "bills_cents": {
+            "type": "integer",
+            "title": "Bills Cents"
+          },
+          "left_cents": {
+            "type": "integer",
+            "title": "Left Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "pay_cents",
+          "bills_cents",
+          "left_cents"
+        ],
+        "title": "StretchRead",
+        "description": "What one pay has to cover before the next."
       },
       "Symbol": {
         "type": "string",
@@ -8889,6 +9492,110 @@
         ],
         "title": "Working",
         "description": "Every number behind the answer, so the person can check it."
+      },
+      "YearKind": {
+        "type": "string",
+        "enum": [
+          "best_month",
+          "biggest_slice",
+          "win",
+          "crept_up",
+          "regular",
+          "quiet_days"
+        ],
+        "title": "YearKind"
+      },
+      "YearLineRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/YearKind"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "explanation"
+        ],
+        "title": "YearLineRead"
+      },
+      "YearRead": {
+        "properties": {
+          "year": {
+            "type": "integer",
+            "title": "Year"
+          },
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "is_whole": {
+            "type": "boolean",
+            "title": "Is Whole"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "kept_cents": {
+            "type": "integer",
+            "title": "Kept Cents"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthTotalsRead"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/YearLineRead"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "years",
+          "is_whole",
+          "in_cents",
+          "out_cents",
+          "kept_cents",
+          "months",
+          "lines"
+        ],
+        "title": "YearRead"
+      },
+      "YearResponse": {
+        "properties": {
+          "recap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YearRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "recap"
+        ],
+        "title": "YearResponse"
       }
     }
   }
