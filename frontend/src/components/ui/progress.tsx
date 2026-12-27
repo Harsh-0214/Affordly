@@ -2,7 +2,7 @@
 export function ProgressBar({
   percent,
   thick = false,
-  tone = "bg-in",
+  tone = "bg-chart",
 }: {
   percent: number;
   thick?: boolean;

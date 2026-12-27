@@ -3,8 +3,9 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import type { ReactNode } from "react";
-import { parseTheme, THEME_COOKIE } from "@/lib/theme-cookie";
+import type { CSSProperties, ReactNode } from "react";
+import { paletteFor } from "@/lib/palette";
+import { COLOUR_COOKIE, parseColour, parseTheme, THEME_COOKIE } from "@/lib/theme-cookie";
 
 export const metadata: Metadata = {
   title: { default: "Affordly: your money, month by month", template: "%s · Affordly" },
@@ -16,6 +17,12 @@ const PAGE = { light: "#f4f1e8", dark: "#0f0f0f" };
 
 async function pickedTheme() {
   return parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+}
+
+/** Sent with the page itself, so nothing is ever painted in the wrong colour first. */
+async function pickedColours(): Promise<CSSProperties | undefined> {
+  const picked = parseColour((await cookies()).get(COLOUR_COOKIE)?.value);
+  return picked ? (paletteFor(picked) as CSSProperties) : undefined;
 }
 
 export async function generateViewport(): Promise<Viewport> {
@@ -34,7 +41,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Each page carries a fresh security nonce, so pages are rendered per request.
   await connection();
   return (
-    <html lang="en-CA" data-theme={await pickedTheme()}>
+    <html lang="en-CA" data-theme={await pickedTheme()} style={await pickedColours()}>
       <body>
         <a
           href="#main"

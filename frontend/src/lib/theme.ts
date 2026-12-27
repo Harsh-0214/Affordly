@@ -1,11 +1,21 @@
 import { useSyncExternalStore } from "react";
-import { parseTheme, type Theme, THEME_COOKIE } from "./theme-cookie";
+import { paletteFor, TODAY } from "./palette";
+import { COLOUR_COOKIE, parseColour, parseTheme, type Theme, THEME_COOKIE } from "./theme-cookie";
 
 export type ThemeChoice = Theme | "system";
 
 const ONE_YEAR = 31_536_000;
 const CHANGED = "themechange";
 const DARK = "(prefers-color-scheme: dark)";
+
+// Cookies, not local storage, so the server can send the right colours from the first paint.
+function keep(cookie: string, value: string) {
+  document.cookie = `${cookie}=${value}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+}
+
+function forget(cookie: string) {
+  document.cookie = `${cookie}=; path=/; max-age=0; samesite=lax`;
+}
 
 function subscribe(onChange: () => void): () => void {
   const device = matchMedia(DARK);
@@ -39,13 +49,12 @@ export function useTheme(): Theme {
 
 function apply(choice: ThemeChoice) {
   const root = document.documentElement;
-  // A cookie, not local storage, so the server can send the right colours from the first paint.
   if (choice === "system") {
     delete root.dataset.theme;
-    document.cookie = `${THEME_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    forget(THEME_COOKIE);
   } else {
     root.dataset.theme = choice;
-    document.cookie = `${THEME_COOKIE}=${choice}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+    keep(THEME_COOKIE, choice);
   }
   dispatchEvent(new Event(CHANGED));
 }
@@ -72,4 +81,31 @@ export function setTheme(choice: ThemeChoice, from?: { x: number; y: number }) {
       ),
     )
     .catch(() => undefined);
+}
+
+/** The app colour kept on this device, if one was picked. */
+export function savedColour(): string | undefined {
+  const pair = document.cookie.split("; ").find((part) => part.startsWith(`${COLOUR_COOKIE}=`));
+  return parseColour(pair?.slice(COLOUR_COOKIE.length + 1));
+}
+
+/** Puts the whole app in this colour, without keeping it yet. */
+export function showColour(hex: string) {
+  const { style } = document.documentElement;
+  for (const [name, value] of Object.entries(paletteFor(hex))) {
+    style.setProperty(name, value);
+  }
+}
+
+export function saveColour(hex: string) {
+  showColour(hex);
+  keep(COLOUR_COOKIE, hex);
+}
+
+/** Back to the colours the app comes in. */
+export function clearColour() {
+  forget(COLOUR_COOKIE);
+  const root = document.documentElement;
+  for (const token of Object.keys(TODAY)) root.style.removeProperty(`--color-${token}`);
+  if (root.style.length === 0) root.removeAttribute("style");
 }

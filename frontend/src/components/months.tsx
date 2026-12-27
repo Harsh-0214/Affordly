@@ -19,7 +19,7 @@ const NUMBER = "figure h-12 px-3 text-right whitespace-nowrap";
 function shade(cents: number, usual: number): string | undefined {
   const above = usual > 0 ? cents / usual - 1 : 0;
   if (above < 0.1) return undefined;
-  return `color-mix(in oklab, var(--color-in) ${Math.round(12 + Math.min(above, 1) * 30)}%, transparent)`;
+  return `color-mix(in oklab, var(--color-chart) ${Math.round(12 + Math.min(above, 1) * 30)}%, transparent)`;
 }
 
 /** The newest months sit at the right, so that is where the table starts. */
