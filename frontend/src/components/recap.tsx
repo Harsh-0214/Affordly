@@ -192,7 +192,7 @@ export function RecapLink({ insights }: { insights: Schemas["Insights"] }) {
       <span className="min-w-0 grow">
         <strong>How {monthName(about)} went.</strong>{" "}
         {kept
-          ? `You kept ${money(totals.kept_cents, { round: true })}. See your biggest win.`
+          ? `You kept ${money(totals.kept_cents, { round: true })}. See what stood out.`
           : "The good bits, and one thing to try."}
       </span>
       <Icon
