@@ -239,6 +239,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/{account_id}/payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Payoff
+         * @description Leave out the payment to start from what usually goes onto the card.
+         */
+        get: operations["read_payoff_api_accounts__account_id__payoff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{account_id}/balances/{day}": {
         parameters: {
             query?: never;
@@ -511,6 +531,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/bulk/shops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Shops
+         * @description An answer for each of several shops, so our guesses can be accepted in one press.
+         */
+        post: operations["answer_shops_api_transactions_bulk_shops_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions/bulk/{change_id}/undo": {
         parameters: {
             query?: never;
@@ -667,6 +707,26 @@ export interface paths {
         };
         /** Read Months */
         get: operations["read_months_api_insights_months_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/recap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Recap
+         * @description How a finished month went, the newest one unless another is asked for.
+         */
+        get: operations["read_recap_api_insights_recap_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1448,7 +1508,7 @@ export interface components {
          * FactKind
          * @enum {string}
          */
-        FactKind: "money" | "date" | "months" | "days" | "count" | "purchases" | "text" | "merchant" | "category";
+        FactKind: "money" | "date" | "months" | "days" | "count" | "shops" | "text" | "merchant" | "category";
         /** FactRead */
         FactRead: {
             /** Id */
@@ -2171,6 +2231,31 @@ export interface components {
             /** In Statements */
             in_statements: boolean;
         };
+        /** PayoffPlan */
+        PayoffPlan: {
+            /** Months */
+            months: number;
+            /** Interest Cents */
+            interest_cents: number;
+        };
+        /**
+         * PayoffRead
+         * @description What it takes to clear a card, if nothing new goes on it.
+         */
+        PayoffRead: {
+            /** Owed Cents */
+            owed_cents: number;
+            /** Rate Bps */
+            rate_bps: number;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Month Interest Cents */
+            month_interest_cents: number;
+            plan: components["schemas"]["PayoffPlan"] | null;
+            /** Extra Cents */
+            extra_cents: number;
+            faster: components["schemas"]["PayoffPlan"] | null;
+        };
         /**
          * PickFilter
          * @description The same filters the list of transactions takes.
@@ -2297,6 +2382,38 @@ export interface components {
          * @enum {string}
          */
         Reason: "covered" | "save_first" | "takes_too_long" | "nothing_left_over";
+        /**
+         * RecapKind
+         * @enum {string}
+         */
+        RecapKind: "win" | "crept_up" | "regular" | "quiet_days";
+        /** RecapLineRead */
+        RecapLineRead: {
+            kind: components["schemas"]["RecapKind"];
+            explanation: components["schemas"]["ExplanationRead"];
+        };
+        /** RecapRead */
+        RecapRead: {
+            /** Month */
+            month: string;
+            /** Months */
+            months: string[];
+            /** In Cents */
+            in_cents: number;
+            /** Out Cents */
+            out_cents: number;
+            /** Kept Cents */
+            kept_cents: number;
+            /** Lines */
+            lines: components["schemas"]["RecapLineRead"][];
+            /** Try Next */
+            try_next: string;
+            try_category: components["schemas"]["AnyCategory"] | null;
+        };
+        /** RecapResponse */
+        RecapResponse: {
+            recap: components["schemas"]["RecapRead"] | null;
+        };
         /** Format: date */
         RecentDate: string;
         /** RecurringRead */
@@ -2527,6 +2644,20 @@ export interface components {
             /** Shops */
             shops: number;
         };
+        /** ShopAnswer */
+        ShopAnswer: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            category: components["schemas"]["AnyCategory"];
+        };
+        /** ShopAnswers */
+        ShopAnswers: {
+            /** Answers */
+            answers: components["schemas"]["ShopAnswer"][];
+        };
         /** ShopRead */
         ShopRead: {
             /** Merchant */
@@ -2603,7 +2734,7 @@ export interface components {
          * TipKind
          * @enum {string}
          */
-        TipKind: "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "category_record" | "subscriptions" | "start_a_goal" | "double_charge" | "big_purchase" | "missing_statement" | "sort" | "old_balance";
+        TipKind: "over_limit" | "near_limit" | "overspending" | "waste" | "fees" | "price_rise" | "goal_behind" | "category_rise" | "category_record" | "subscriptions" | "start_a_goal" | "double_charge" | "big_purchase" | "missing_statement" | "sort" | "old_balance";
         /** TipRead */
         TipRead: {
             kind: components["schemas"]["TipKind"];
@@ -3413,6 +3544,40 @@ export interface operations {
             };
         };
     };
+    read_payoff_api_accounts__account_id__payoff_get: {
+        parameters: {
+            query?: {
+                monthly_cents?: number | null;
+                rate_bps?: number;
+            };
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoffRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remove_balance_api_accounts__account_id__balances__day__delete: {
         parameters: {
             query?: never;
@@ -4000,6 +4165,39 @@ export interface operations {
             };
         };
     };
+    answer_shops_api_transactions_bulk_shops_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopAnswers"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkUpdated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     undo_many_api_transactions_bulk__change_id__undo_post: {
         parameters: {
             query?: never;
@@ -4398,6 +4596,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MonthGridRead"];
+                };
+            };
+        };
+    };
+    read_recap_api_insights_recap_get: {
+        parameters: {
+            query?: {
+                month?: components["schemas"]["MonthText"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecapResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -20,9 +20,10 @@ from affordly.domain.spending import (
     month_grid,
     monthly_totals,
 )
-from affordly.domain.tips import Tip, TipInput, find_tips
+from affordly.domain.tips import Limit, Tip, TipInput, find_tips
 from affordly.domain.watch import big_purchase, double_charge
 from affordly.models import Account
+from affordly.services.budget import chosen_limits
 from affordly.services.ledger import list_accounts
 from affordly.services.snapshot import load_snapshot
 from affordly.services.worth import load_review
@@ -69,7 +70,15 @@ async def build_overview(
     chosen = month or months[0]
     accounts = await list_accounts(session, user_id)
     unsorted_count = sum(entry.category == Category.UNCATEGORIZED for entry in money.entries)
+    unsorted_shops = {e.merchant for e in money.entries if e.category == Category.UNCATEGORIZED}
     comparison = compare_with_previous(money.entries, chosen)
+    limits = []
+    if chosen == months[0]:
+        spent = {change.category: change.current_cents for change in comparison.categories}
+        limits = [
+            Limit(category, cents, spent.get(category, 0))
+            for category, cents in (await chosen_limits(session, user_id)).items()
+        ]
     return Overview(
         months=months,
         comparison=comparison,
@@ -87,7 +96,8 @@ async def build_overview(
                 goals=money.goals,
                 as_of=today,
                 wasted_monthly_cents=review.waste_cents,
-                unsorted_count=unsorted_count,
+                unsorted_shops=len(unsorted_shops),
+                limits=limits,
                 double_charge=double_charge(money.entries, chosen),
                 big_purchase=big_purchase(money.entries, chosen),
                 missing=_newest_gap(accounts, money.entries),

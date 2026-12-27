@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from collections import defaultdict
 from datetime import date
 from typing import Annotated, Literal, Self
 
@@ -261,6 +262,16 @@ class BulkUpdated(CategoryUpdated):
     change_id: uuid.UUID
 
 
+class ShopAnswer(BaseModel):
+    transaction_id: uuid.UUID
+    """Any purchase there. The answer is for the whole shop."""
+    category: AnyCategory
+
+
+class ShopAnswers(BaseModel):
+    answers: Annotated[list[ShopAnswer], Field(min_length=1, max_length=MAX_IDS)]
+
+
 def _preview(content: str) -> Suggestion:
     return suggest_mapping(read_table(content))
 
@@ -483,6 +494,17 @@ async def set_many(body: BulkUpdate, user: CurrentUser, session: Session) -> Bul
     changed = await bulk.assign(
         session, user.id, body.category, picked, remember_shops=body.remember_shops
     )
+    await session.commit()
+    return BulkUpdated.model_validate(changed)
+
+
+@router.post("/transactions/bulk/shops", tags=["transactions"])
+async def answer_shops(body: ShopAnswers, user: CurrentUser, session: Session) -> BulkUpdated:
+    """An answer for each of several shops, so our guesses can be accepted in one press."""
+    answers: dict[str, list[uuid.UUID]] = defaultdict(list)
+    for answer in body.answers:
+        answers[answer.category].append(answer.transaction_id)
+    changed = await bulk.answer_shops(session, user.id, answers)
     await session.commit()
     return BulkUpdated.model_validate(changed)
 

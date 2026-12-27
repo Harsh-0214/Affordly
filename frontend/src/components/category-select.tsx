@@ -12,7 +12,16 @@ import { SelectField, TextField } from "./ui/field";
 /** The value of the choice that opens the form, which no category can have. */
 export const ADD_CATEGORY = "add";
 
-export function CategoryOptions({ own }: { own: OwnCategory[] }) {
+/** Money that comes in or moves between accounts, and what is not sorted yet. */
+const NOT_SPENDING = ["pay", "income", "transfers", "uncategorized"];
+
+export function CategoryOptions({
+  own,
+  spendingOnly = false,
+}: {
+  own: OwnCategory[];
+  spendingOnly?: boolean;
+}) {
   return (
     <>
       {own.length > 0 && (
@@ -25,11 +34,13 @@ export function CategoryOptions({ own }: { own: OwnCategory[] }) {
         </optgroup>
       )}
       <optgroup label="Categories">
-        {BUILT_IN.map(([key, label]) => (
-          <option key={key} value={key}>
-            {label}
-          </option>
-        ))}
+        {BUILT_IN.filter(([key]) => !spendingOnly || !NOT_SPENDING.includes(key)).map(
+          ([key, label]) => (
+            <option key={key} value={key}>
+              {label}
+            </option>
+          ),
+        )}
       </optgroup>
     </>
   );
@@ -114,8 +125,8 @@ export function CategoryDialog({
   onSaved,
   close,
 }: {
-  /** The shop that will move to the new category. */
-  forWhat: string;
+  /** The shop that will move to the new category, if any. */
+  forWhat?: string;
   submitLabel?: string;
   onSaved: (saved: OwnCategory) => unknown;
   close: () => void;
@@ -123,7 +134,11 @@ export function CategoryDialog({
   return (
     <Dialog
       title="Add your own category"
-      about={`${forWhat} will move to it. You can use it for anything else too.`}
+      about={
+        forWhat
+          ? `${forWhat} will move to it. You can use it for anything else too.`
+          : "Call it whatever makes sense to you."
+      }
       close={close}
     >
       <CategoryForm submitLabel={submitLabel} onSaved={onSaved} close={close} />

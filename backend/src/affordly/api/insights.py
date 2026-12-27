@@ -7,8 +7,9 @@ from affordly.api.explanations import ExplanationRead, explanation_read
 from affordly.api.fields import AnyCategory, MonthText
 from affordly.auth import CurrentUser, Session
 from affordly.domain.periods import Month
+from affordly.domain.recap import RecapKind, month_recap
 from affordly.domain.recurring import Rhythm
-from affordly.domain.spending import month_grid
+from affordly.domain.spending import month_grid, monthly_totals
 from affordly.domain.tips import TipKind
 from affordly.services.insights import Overview, build_overview
 from affordly.services.ledger import load_entries
@@ -81,6 +82,27 @@ class Insights(BaseModel):
     data_through: date
     tips: list[TipRead]
     history: list[MonthTotalsRead]
+
+
+class RecapLineRead(BaseModel):
+    kind: RecapKind
+    explanation: ExplanationRead
+
+
+class RecapRead(BaseModel):
+    month: str
+    months: list[str]
+    """Every month that has a recap, oldest first."""
+    in_cents: int
+    out_cents: int
+    kept_cents: int
+    lines: list[RecapLineRead]
+    try_next: str
+    try_category: AnyCategory | None
+
+
+class RecapResponse(BaseModel):
+    recap: RecapRead | None
 
 
 class GridRow(BaseModel):
@@ -161,4 +183,32 @@ async def read_months(user: CurrentUser, session: Session) -> MonthGridRead:
         rows=[GridRow(category=category, cents=cents) for category, cents in grid.rows],
         in_cents=grid.in_cents,
         out_cents=grid.out_cents,
+    )
+
+
+@router.get("/recap")
+async def read_recap(
+    user: CurrentUser, session: Session, month: MonthText | None = None
+) -> RecapResponse:
+    """How a finished month went, the newest one unless another is asked for."""
+    entries = await load_entries(session, user.id)
+    recap = month_recap(entries, monthly_totals(entries), Month.parse(month) if month else None)
+    if recap is None:
+        return RecapResponse(recap=None)
+    return RecapResponse(
+        recap=RecapRead(
+            month=str(recap.totals.month),
+            months=[str(known) for known in recap.months],
+            in_cents=recap.totals.in_cents,
+            out_cents=recap.totals.out_cents,
+            kept_cents=recap.totals.kept_cents,
+            lines=[
+                RecapLineRead(
+                    kind=line.kind, explanation=explanation_read(line.segments, line.facts)
+                )
+                for line in recap.lines
+            ],
+            try_next=recap.try_next,
+            try_category=recap.try_category,
+        )
     )

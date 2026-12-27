@@ -6,6 +6,7 @@ const PRIVATE_PAGES = [
   "/overview",
   "/overview?month=all",
   "/months",
+  "/recap",
   "/sort",
   "/investments",
   "/spending",
@@ -57,7 +58,7 @@ test("pages use the whole width of a very wide window", async ({ page, isMobile 
   test.skip(isMobile, "phones are never this wide");
   await page.setViewportSize({ width: 2560, height: 1270 });
   await startDemo(page);
-  for (const path of ["/overview", "/months", "/goals", "/ask", "/learn", "/settings"]) {
+  for (const path of ["/overview", "/months", "/recap", "/goals", "/ask", "/learn", "/settings"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     const main = await page.locator("main").boundingBox();

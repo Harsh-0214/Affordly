@@ -10,7 +10,7 @@ from affordly.domain.periods import Month
 from affordly.domain.recurring import RecurringCharge, Rhythm
 from affordly.domain.spending import CategoryChange, MonthComparison, MonthGrid
 from affordly.domain.tip_words import ANY_SUGGESTION, MORE, SUGGESTIONS
-from affordly.domain.tips import MAX_TIPS, TipInput, TipKind, find_tips
+from affordly.domain.tips import MAX_TIPS, Limit, TipInput, TipKind, find_tips
 
 TODAY = date(2026, 3, 20)
 CALM = TipInput(
@@ -120,7 +120,7 @@ def test_at_most_a_few_tips() -> None:
         recurring=[charge("A", 100), charge("B")],
     )
     data = replace(data, goals=[Goal("1", "Trip", 100_000, 0, 10_000, date(2026, 7, 20))])
-    data = replace(data, unsorted_count=2, oldest_balance=("Visa", date(2026, 1, 1)))
+    data = replace(data, unsorted_shops=2, oldest_balance=("Visa", date(2026, 1, 1)))
     tips = find_tips(data)
     watch = [tip.kind for tip in tips if tip.is_warning]
     steps = [tip.kind for tip in tips if not tip.is_warning]
@@ -212,3 +212,34 @@ def test_own_categories_are_named() -> None:
     change = CategoryChange("own_1", 50_000, 10_000)
     data = replace(CALM, comparison=replace(CALM.comparison, categories=[change]))
     assert said(data).startswith("<category> cost you a lot more this month")
+
+
+def test_a_limit_warns_when_it_is_close_and_when_it_is_passed() -> None:
+    def kinds(spent: int, limit: int = 10_000) -> list[TipKind]:
+        data = replace(CALM, limits=[Limit(Category.DINING, limit, spent)])
+        return [tip.kind for tip in find_tips(data)]
+
+    assert kinds(7_999) == kinds(0, 0) == []
+    assert kinds(8_000) == kinds(10_000) == [TipKind.NEAR_LIMIT]
+    assert kinds(10_001) == kinds(1, 0) == [TipKind.OVER_LIMIT]
+
+
+def test_the_limit_that_matters_most_is_the_one_we_mention() -> None:
+    limits = [
+        Limit(Category.DINING, 10_000, 10_500),
+        Limit(Category.SHOPPING, 10_000, 14_000),
+        Limit(Category.TRAVEL, 10_000, 8_500),
+    ]
+    over, near = find_tips(replace(CALM, limits=limits))
+    assert {fact.id: fact.value for fact in over.facts} == {
+        "category": Category.SHOPPING,
+        "over": 4_000,
+        "limit": 10_000,
+    }
+    assert {fact.id: fact.value for fact in near.facts}["days"] == 11
+
+
+def test_a_month_that_is_over_has_nothing_left_to_be_careful_with() -> None:
+    month = replace(CALM.comparison, through_day=31)
+    data = replace(CALM, comparison=month, limits=[Limit(Category.DINING, 10_000, 9_000)])
+    assert find_tips(data) == []

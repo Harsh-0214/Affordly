@@ -16,7 +16,7 @@ class FactKind(StrEnum):
     MONTHS = "months"
     DAYS = "days"
     COUNT = "count"
-    PURCHASES = "purchases"
+    SHOPS = "shops"
     TEXT = "text"
     MERCHANT = "merchant"
     CATEGORY = "category"
@@ -63,11 +63,9 @@ def fact_text(fact: Fact) -> str:
         case FactKind.DATE:
             day = date.fromisoformat(str(fact.value))
             return f"{month_name[day.month]} {day.day}, {day.year}"
-        case FactKind.MONTHS | FactKind.DAYS:
+        case FactKind.MONTHS | FactKind.DAYS | FactKind.SHOPS:
             unit = fact.kind.value.removesuffix("s")
             return f"{fact.value} {unit}{'' if fact.value == 1 else 's'}"
-        case FactKind.PURCHASES:
-            return f"{fact.value} purchase{'' if fact.value == 1 else 's'}"
         case _:
             return str(fact.value)
 

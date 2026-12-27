@@ -8,19 +8,19 @@ test("change a target, reset it, and change pay", async ({ page }) => {
   await expect(heading).toContainText("This plan leaves you");
   const before = await heading.textContent();
 
-  await page.getByRole("button", { name: "Change target for Eating out" }).click();
-  const target = page.getByLabel("Monthly target for eating out");
+  await page.getByRole("button", { name: "Change limit for Eating out" }).click();
+  const target = page.getByLabel("Monthly limit for eating out");
   await target.fill("a lot");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(target).toHaveAccessibleDescription(/Enter an amount such as/);
   await target.fill("100");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("of $100, your target")).toBeVisible();
+  await expect(page.getByText("of $100, your limit")).toBeVisible();
   // The form closes once every number has been refreshed.
   await expect(target).toBeHidden();
   await expect(heading).not.toHaveText(before ?? "");
 
-  await page.getByRole("button", { name: "Change target for Eating out" }).click();
+  await page.getByRole("button", { name: "Change limit for Eating out" }).click();
   await page.getByRole("button", { name: "Use our suggestion" }).click();
   await expect(heading).toHaveText(before ?? "");
 

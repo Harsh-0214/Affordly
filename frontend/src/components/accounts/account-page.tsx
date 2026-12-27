@@ -18,6 +18,7 @@ import { AccountForm } from "./account-form";
 import { BalanceChart } from "./balance-chart";
 import { MonthTable } from "./month-table";
 import { KnownBalances } from "./known-balances";
+import { Payoff } from "./payoff";
 import { RemoveAccount } from "./remove-account";
 import { TrendText } from "./trend";
 import { balanceWords } from "./words";
@@ -302,6 +303,9 @@ export function AccountPage({ id }: { id: string }) {
           <Missing account={data} onEdit={() => setOpen("edit")} />
           <KnownBalances account={data} />
         </Panel>
+        {data.kind === "credit_card" && (data.balance_cents ?? 0) > 0 && (
+          <Payoff key={data.balance_cents} account={data} />
+        )}
         {(hasRows || hasHoldings) && (
           <div className={`grid items-start gap-6 ${hasRows ? "xl:grid-cols-2" : ""}`}>
             <div className="space-y-6">

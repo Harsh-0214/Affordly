@@ -7,6 +7,8 @@ import { Icon, type IconName } from "./ui/icon";
 type Tip = Schemas["TipRead"];
 
 const STEPS: Record<Schemas["TipKind"], { href: string; label: string }> = {
+  over_limit: { href: "/spending", label: "See where it went" },
+  near_limit: { href: "/spending", label: "See the purchases" },
   overspending: { href: "/budget", label: "Open my budget" },
   waste: { href: "/worth-it", label: "See what to cut" },
   fees: { href: "/worth-it", label: "See the fees" },

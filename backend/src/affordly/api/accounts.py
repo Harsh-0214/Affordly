@@ -1,20 +1,26 @@
 import uuid
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict
 
-from affordly.api.fields import AnyCategory, Cents, MonthText, ShortName
+from affordly.api.fields import MAX_AMOUNT_CENTS, AnyCategory, Cents, MonthText, ShortName
 from affordly.api.investments import HoldingRead
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import OWED, AccountKind, total_owed, total_owned, total_spendable
 from affordly.domain.balance_history import NoLine
+from affordly.domain.payoff import USUAL_CARD_RATE_BPS, first_interest, pay_off, usual_payment
+from affordly.errors import AppError
 from affordly.services import ledger
 from affordly.services.account_detail import AccountSummary, account_detail, summaries
 from affordly.services.accounts import AccountDetails, balances, forget_balance, save_account
 from affordly.services.snapshot import today_for
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
+
+EXTRA_CENTS = 5_000
+"""What we show it would do to pay this much more each month."""
 
 
 class AccountInput(BaseModel):
@@ -108,6 +114,26 @@ class AccountList(BaseModel):
     net_cents: int
 
 
+class PayoffPlan(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    months: int
+    interest_cents: int
+
+
+class PayoffRead(BaseModel):
+    """What it takes to clear a card, if nothing new goes on it."""
+
+    owed_cents: int
+    rate_bps: int
+    monthly_cents: int
+    month_interest_cents: int
+    plan: PayoffPlan | None
+    """None if the payment does not even cover the interest."""
+    extra_cents: int
+    faster: PayoffPlan | None
+
+
 def _summary(summary: AccountSummary) -> AccountRead:
     account = summary.account
     return AccountRead(
@@ -170,6 +196,37 @@ async def read_account(
 def _details(body: AccountInput) -> AccountDetails:
     spendable = body.is_spendable and body.kind not in OWED
     return AccountDetails(body.name, body.kind, body.balance_cents, spendable)
+
+
+@router.get("/{account_id}/payoff")
+async def read_payoff(
+    account_id: uuid.UUID,
+    user: CurrentUser,
+    session: Session,
+    monthly_cents: Annotated[int | None, Query(gt=0, le=MAX_AMOUNT_CENTS)] = None,
+    rate_bps: Annotated[int, Query(ge=0, le=9_999)] = USUAL_CARD_RATE_BPS,
+) -> PayoffRead:
+    """Leave out the payment to start from what usually goes onto the card."""
+    detail = await account_detail(session, user.id, account_id, today_for(user))
+    account = detail.summary.account
+    owed = account.balance_cents
+    if account.kind != AccountKind.CREDIT_CARD or not owed or owed < 0:
+        raise AppError(422, "nothing_owed", "There is nothing to pay off here.")
+    monthly = monthly_cents or usual_payment(owed, [month.in_cents for month in detail.months])
+    return PayoffRead(
+        owed_cents=owed,
+        rate_bps=rate_bps,
+        monthly_cents=monthly,
+        month_interest_cents=first_interest(owed, rate_bps),
+        plan=_plan(owed, rate_bps, monthly),
+        extra_cents=EXTRA_CENTS,
+        faster=_plan(owed, rate_bps, monthly + EXTRA_CENTS),
+    )
+
+
+def _plan(owed: int, rate_bps: int, monthly: int) -> PayoffPlan | None:
+    plan = pay_off(owed, rate_bps, monthly)
+    return PayoffPlan.model_validate(plan) if plan else None
 
 
 @router.post("", status_code=204)

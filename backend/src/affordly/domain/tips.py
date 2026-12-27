@@ -22,9 +22,12 @@ NOTICEABLE_RISE_CENTS = 4_000
 NOTICEABLE_FEES_CENTS = 500
 NOTICEABLE_WASTE_CENTS = 2_000
 MONTHS_FOR_A_RECORD = 3
+NEAR_LIMIT_PERCENT = 80
 
 
 class TipKind(StrEnum):
+    OVER_LIMIT = "over_limit"
+    NEAR_LIMIT = "near_limit"
     OVERSPENDING = "overspending"
     WASTE = "waste"
     FEES = "fees"
@@ -43,6 +46,8 @@ class TipKind(StrEnum):
 
 WARNINGS = frozenset(
     {
+        TipKind.OVER_LIMIT,
+        TipKind.NEAR_LIMIT,
         TipKind.OVERSPENDING,
         TipKind.PRICE_RISE,
         TipKind.GOAL_BEHIND,
@@ -69,6 +74,15 @@ class Tip:
 
 
 @dataclass(frozen=True)
+class Limit:
+    """What someone wants to stay under in a month, and how far along they are."""
+
+    category: str
+    limit_cents: int
+    spent_cents: int
+
+
+@dataclass(frozen=True)
 class TipInput:
     comparison: MonthComparison
     grid: MonthGrid
@@ -78,7 +92,9 @@ class TipInput:
     goals: Sequence[Goal]
     as_of: date
     wasted_monthly_cents: int = 0
-    unsorted_count: int = 0
+    unsorted_shops: int = 0
+    limits: Sequence[Limit] = ()
+    """Only for the newest month. An older one cannot be helped any more."""
     double_charge: Entry | None = None
     big_purchase: Entry | None = None
     missing: tuple[str, Gap] | None = None
@@ -89,6 +105,8 @@ class TipInput:
 def find_tips(data: TipInput) -> list[Tip]:
     """What to watch, then what to do next. The most useful first, and few enough to get read."""
     found = (
+        _over_limit(data),
+        _near_limit(data),
         _double_charge(data),
         _overspending(data),
         _missing_statement(data),
@@ -124,6 +142,44 @@ def _merchant(entry: Entry) -> Fact:
 
 def _date(name: str, day: date, meaning: str) -> Fact:
     return Fact(name, FactKind.DATE, day.isoformat(), meaning)
+
+
+def _over_limit(data: TipInput) -> Tip | None:
+    over = [limit for limit in data.limits if limit.spent_cents > limit.limit_cents]
+    if not over:
+        return None
+    limit = max(over, key=lambda found: found.spent_cents - found.limit_cents)
+    return _tip(
+        TipKind.OVER_LIMIT,
+        "{category} went {over} past the {limit} limit you set.",
+        "No lecture from us. You can pause it here and still win the rest of the month, or raise"
+        " the limit if it was too tight.",
+        Fact("category", FactKind.CATEGORY, limit.category, "category with a limit"),
+        _money("over", limit.spent_cents - limit.limit_cents, "spent above the limit"),
+        _money("limit", limit.limit_cents, "limit for the month"),
+    )
+
+
+def _near_limit(data: TipInput) -> Tip | None:
+    near = [
+        limit
+        for limit in data.limits
+        if 0 < limit.spent_cents <= limit.limit_cents
+        and limit.spent_cents * 100 >= limit.limit_cents * NEAR_LIMIT_PERCENT
+    ]
+    days = data.comparison.month.days - data.comparison.through_day
+    if not near or days == 0:
+        return None
+    limit = min(near, key=lambda found: found.limit_cents - found.spent_cents)
+    return _tip(
+        TipKind.NEAR_LIMIT,
+        "{category} is at {spent} of the {limit} limit you set, with {days} to go.",
+        "You are still under it. Go easy until the month turns over and this one is a win!",
+        Fact("category", FactKind.CATEGORY, limit.category, "category with a limit"),
+        _money("spent", limit.spent_cents, "spent so far this month"),
+        _money("limit", limit.limit_cents, "limit for the month"),
+        Fact("days", FactKind.DAYS, days, "days left in the month"),
+    )
 
 
 def _double_charge(data: TipInput) -> Tip | None:
@@ -168,13 +224,13 @@ def _missing_statement(data: TipInput) -> Tip | None:
 
 
 def _sort(data: TipInput) -> Tip | None:
-    if data.unsorted_count == 0:
+    if data.unsorted_shops == 0:
         return None
     return _tip(
         TipKind.SORT,
         "Still looking for a home: {count}.",
-        "Tell us once where each shop belongs and we will remember it forever.",
-        Fact("count", FactKind.PURCHASES, data.unsorted_count, "purchases without a category"),
+        "Tell us once where each one belongs and we will remember it forever.",
+        Fact("count", FactKind.SHOPS, data.unsorted_shops, "shops without a category"),
     )
 
 

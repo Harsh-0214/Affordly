@@ -21,6 +21,12 @@ class MonthlyBudget:
     typical_months_used: int
 
 
+async def chosen_limits(session: AsyncSession, user_id: uuid.UUID) -> dict[str, int]:
+    """The monthly amounts someone set themselves, rather than the ones we suggest."""
+    targets = await session.scalars(select(BudgetTarget).where(BudgetTarget.user_id == user_id))
+    return {target.category: target.target_cents for target in targets}
+
+
 async def load_budget(
     session: AsyncSession, user_id: uuid.UUID, today: date
 ) -> MonthlyBudget | None:
@@ -29,11 +35,10 @@ async def load_budget(
     if money.data_through is None:
         return None
     month = Month.of(money.data_through)
-    targets = await session.scalars(select(BudgetTarget).where(BudgetTarget.user_id == user_id))
     budget = build_budget(
         typical=money.typical.by_category,
         spent=spent_by_category(money.entries, month.first, month.last),
-        custom={target.category: target.target_cents for target in targets},
+        custom=await chosen_limits(session, user_id),
         income_cents=money.income_cents,
         saving_cents=money.goal_saving_cents,
         scheduled_cents=money.payment_plan.monthly_cents,

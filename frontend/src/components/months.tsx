@@ -106,10 +106,16 @@ export function Months() {
           All your months side by side. A coloured cell cost more than usual for that category.
           Press any number to see what is behind it.
         </PageHeader>
-        <Button look="secondary" className="mb-7" onClick={save}>
-          <Icon name="import" />
-          Download for Excel
-        </Button>
+        <div className="mb-7 flex flex-wrap gap-3">
+          <Link href="/recap" className={buttonClass("secondary")}>
+            <Icon name="months" />
+            Monthly recap
+          </Link>
+          <Button look="secondary" onClick={save}>
+            <Icon name="import" />
+            Download for Excel
+          </Button>
+        </div>
       </div>
       <div
         role="region"

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { MoneyGroup } from "@/lib/accounts";
 import type { Schemas } from "@/lib/api";
-import { longDate, money, plural } from "@/lib/format";
+import { money, nearDate, plural } from "@/lib/format";
 import { type Mapping, type StatementFile, swapDirection } from "@/lib/import";
 import { Button } from "../ui/button";
 import { ErrorNote } from "../ui/feedback";
@@ -10,10 +10,10 @@ import { Icon } from "../ui/icon";
 import { ColumnPicker } from "./column-picker";
 
 const BALANCE_NOTES = {
-  matches: "Every row adds up with the balances printed on your statement.",
+  matches: "Adds up with the balances on your statement.",
   differs:
     "These rows do not add up with the balances on your statement, so we may have misread or missed one. Compare them before you import.",
-  none: "Your statement prints no running balance, so we could not check this ourselves. Compare the totals with your statement.",
+  none: "No running balance on it to check against. Do these totals look right?",
 };
 
 function Rows({ check, group }: { check: Schemas["ImportCheck"]; group: MoneyGroup }) {
@@ -65,43 +65,26 @@ function Rows({ check, group }: { check: Schemas["ImportCheck"]; group: MoneyGro
   );
 }
 
-function Totals({
-  check,
-  group,
-  swap,
-}: {
-  check: Schemas["ImportCheck"];
-  group: MoneyGroup;
-  swap?: () => void;
-}) {
+function Totals({ check, group }: { check: Schemas["ImportCheck"]; group: MoneyGroup }) {
+  const amounts = [
+    { label: group.outLabel, cents: check.out_cents, tone: "" },
+    { label: group.inLabel, cents: check.in_cents, tone: "text-go" },
+  ];
   return (
-    <>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
       <p className="text-sm text-ink-soft">
-        {plural(check.row_count, "transaction")}, {longDate(check.first_date)} to{" "}
-        {longDate(check.last_date)}
+        {plural(check.row_count, "transaction")}, {nearDate(check.first_date)} to{" "}
+        {nearDate(check.last_date)}
       </p>
-      <dl className="flex flex-wrap gap-x-10 gap-y-2">
-        <div>
-          <dt className="text-sm text-ink-soft">{group.outLabel}</dt>
-          <dd className="figure text-xl font-bold">{money(check.out_cents)}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-ink-soft">{group.inLabel}</dt>
-          <dd className="figure text-xl font-bold text-go">{money(check.in_cents)}</dd>
-        </div>
+      <dl className="flex flex-wrap gap-x-6 gap-y-1">
+        {amounts.map(({ label, cents, tone }) => (
+          <div key={label} className="flex items-baseline gap-2">
+            <dt className="text-sm text-ink-soft">{label}</dt>
+            <dd className={`figure font-bold ${tone}`}>{money(cents)}</dd>
+          </div>
+        ))}
       </dl>
-      {swap && (
-        <p className="text-sm">
-          {group.id !== "savings" && check.out_cents === 0 && (
-            <strong>There is no spending in this file, which is unusual. </strong>
-          )}
-          Are these two the wrong way round?{" "}
-          <button type="button" onClick={swap} className="min-h-6 underline underline-offset-4">
-            Swap them
-          </button>
-        </p>
-      )}
-    </>
+    </div>
   );
 }
 
@@ -122,6 +105,10 @@ export function FileCard({
 }) {
   const { mapping, preview, check, error, balanceCheck, missed = [] } = file;
   const datesUnclear = preview && preview.date_formats.length > 1;
+  // Most files are right the first time, so the ways to fix one wait behind a press.
+  const noSpending = check?.out_cents === 0 && group?.id !== "savings";
+  const lookCloser = file.sure === false || noSpending || Boolean(error || datesUnclear);
+  const canSwap = check && mapping && onMapping && !(file.isPdf && mapping.amount_column == null);
   const isReading = !check && !error && !(mapping && !mapping.date_format);
   return (
     <li className="animate-rise space-y-3 rounded-sm bg-canvas p-4 sm:p-5">
@@ -136,7 +123,6 @@ export function FileCard({
           Remove
         </Button>
       </div>
-      {children}
       {isReading && (
         <p role="status" className="text-ink-soft">
           Reading this file
@@ -163,15 +149,7 @@ export function FileCard({
       )}
       {check && mapping && group && onMapping && (
         <>
-          <Totals
-            check={check}
-            group={group}
-            swap={
-              file.isPdf && mapping.amount_column == null
-                ? undefined
-                : () => onMapping(swapDirection(mapping))
-            }
-          />
+          <Totals check={check} group={group} />
           {balanceCheck && (
             <p
               className={`flex items-start gap-2 text-sm ${balanceCheck === "matches" ? "text-go" : "text-wait"}`}
@@ -192,16 +170,40 @@ export function FileCard({
               </span>
             </p>
           )}
-          <Rows check={check} group={group} />
         </>
       )}
-      {mapping && onMapping && preview && !file.isPdf && (
-        <ColumnPicker
-          preview={preview}
-          mapping={mapping}
-          onChange={onMapping}
-          startOpen={Boolean(error)}
-        />
+      {children && (
+        <details open={lookCloser}>
+          <summary className="cursor-pointer text-sm font-semibold">Check or change this</summary>
+          <div className="mt-3 space-y-4 border-t border-line pt-4">
+            {children}
+            {canSwap && group && (
+              <p className="text-sm">
+                {noSpending && (
+                  <strong>There is no spending in this file, which is unusual. </strong>
+                )}
+                Are {group.outLabel.toLowerCase()} and {group.inLabel.toLowerCase()} the wrong way
+                round?{" "}
+                <button
+                  type="button"
+                  onClick={() => onMapping(swapDirection(mapping))}
+                  className="min-h-6 underline underline-offset-4"
+                >
+                  Swap them
+                </button>
+              </p>
+            )}
+            {check && group && <Rows check={check} group={group} />}
+            {mapping && onMapping && preview && !file.isPdf && (
+              <ColumnPicker
+                preview={preview}
+                mapping={mapping}
+                onChange={onMapping}
+                startOpen={Boolean(error)}
+              />
+            )}
+          </div>
+        </details>
       )}
     </li>
   );

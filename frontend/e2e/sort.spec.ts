@@ -36,8 +36,10 @@ test("a new goal can start from what a month costs", async ({ page }) => {
   await signUp(page);
   await importCsv(page, STATEMENT);
   await page.goto("/goals");
+  const idea = page.getByRole("button", { name: /^Rainy day fund/ });
+  await expect(idea).toBeVisible();
   await expectAccessible(page);
-  await page.getByRole("button", { name: /^Rainy day fund/ }).click();
+  await idea.click();
   await expect(page.getByLabel("What are you saving for?")).toHaveValue("Rainy day fund");
   await expect(page.getByLabel("How much do you need?")).not.toHaveValue("");
   await page.getByRole("button", { name: "Add goal" }).click();

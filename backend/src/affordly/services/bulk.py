@@ -1,7 +1,7 @@
 """Puts many transactions in one category at once, and takes that back again."""
 
 import uuid
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import ColumnElement, delete, func, or_, select, update
@@ -77,6 +77,45 @@ async def assign(
         await check_own_rows(session, user_id, picked)
         conditions = [Transaction.user_id == user_id, Transaction.id.in_(picked)]
 
+    updated, by_hand = await _answer(
+        session, user_id, category, change_id, conditions, remember_shops=remember_shops
+    )
+    changed = await resort(session, user_id)
+    return BulkChange(updated + (changed if remember_shops else 0), by_hand, change_id)
+
+
+async def answer_shops(
+    session: AsyncSession, user_id: uuid.UUID, answers: Mapping[str, Sequence[uuid.UUID]]
+) -> BulkChange:
+    """Several answers at once, each for whole shops. One undo takes back all of them."""
+    await lock_sorting(session, user_id)
+    change_id = uuid.uuid4()
+    updated = by_hand = 0
+    for category, ids in answers.items():
+        await check_category(session, user_id, category)
+        await check_own_rows(session, user_id, ids)
+        more, moved = await _answer(
+            session,
+            user_id,
+            category,
+            change_id,
+            [Transaction.user_id == user_id, Transaction.id.in_(ids)],
+            remember_shops=True,
+        )
+        updated, by_hand = updated + more, by_hand + moved
+    return BulkChange(updated + await resort(session, user_id), by_hand, change_id)
+
+
+async def _answer(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    category: str,
+    change_id: uuid.UUID,
+    conditions: Sequence[ColumnElement[bool]],
+    *,
+    remember_shops: bool,
+) -> tuple[int, int]:
+    """How many rows it set, and how many of those the person had put somewhere else."""
     rows = await _set_by_hand(session, category, change_id, conditions)
     updated = len(rows)
     if remember_shops:
@@ -86,9 +125,8 @@ async def assign(
             updated += await _remember(
                 session, user_id, category, change_id, shops, is_money_in=is_money_in
             )
-    changed = await resort(session, user_id)
     by_hand = sum(row.was_by_hand and row.before not in (category, UNSORTED) for row in rows)
-    return BulkChange(updated + (changed if remember_shops else 0), by_hand, change_id)
+    return updated, by_hand
 
 
 @dataclass(frozen=True)

@@ -719,6 +719,85 @@
         }
       }
     },
+    "/api/accounts/{account_id}/payoff": {
+      "get": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Read Payoff",
+        "description": "Leave out the payment to start from what usually goes onto the card.",
+        "operationId": "read_payoff_api_accounts__account_id__payoff_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "account_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Account Id"
+            }
+          },
+          {
+            "name": "monthly_cents",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 10000000000,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Monthly Cents"
+            }
+          },
+          {
+            "name": "rate_bps",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 9999,
+              "minimum": 0,
+              "default": 2099,
+              "title": "Rate Bps"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoffRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/accounts/{account_id}/balances/{day}": {
       "delete": {
         "tags": [
@@ -1626,6 +1705,53 @@
         ]
       }
     },
+    "/api/transactions/bulk/shops": {
+      "post": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Answer Shops",
+        "description": "An answer for each of several shops, so our guesses can be accepted in one press.",
+        "operationId": "answer_shops_api_transactions_bulk_shops_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShopAnswers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkUpdated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/transactions/bulk/{change_id}/undo": {
       "post": {
         "tags": [
@@ -2204,6 +2330,61 @@
             "APIKeyCookie": []
           }
         ]
+      }
+    },
+    "/api/insights/recap": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Recap",
+        "description": "How a finished month went, the newest one unless another is asked for.",
+        "operationId": "read_recap_api_insights_recap_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/MonthText"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecapResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/upcoming": {
@@ -4428,7 +4609,7 @@
           "months",
           "days",
           "count",
-          "purchases",
+          "shops",
           "text",
           "merchant",
           "category"
@@ -6563,6 +6744,80 @@
         ],
         "title": "PaymentRead"
       },
+      "PayoffPlan": {
+        "properties": {
+          "months": {
+            "type": "integer",
+            "title": "Months"
+          },
+          "interest_cents": {
+            "type": "integer",
+            "title": "Interest Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "months",
+          "interest_cents"
+        ],
+        "title": "PayoffPlan"
+      },
+      "PayoffRead": {
+        "properties": {
+          "owed_cents": {
+            "type": "integer",
+            "title": "Owed Cents"
+          },
+          "rate_bps": {
+            "type": "integer",
+            "title": "Rate Bps"
+          },
+          "monthly_cents": {
+            "type": "integer",
+            "title": "Monthly Cents"
+          },
+          "month_interest_cents": {
+            "type": "integer",
+            "title": "Month Interest Cents"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoffPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extra_cents": {
+            "type": "integer",
+            "title": "Extra Cents"
+          },
+          "faster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PayoffPlan"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "owed_cents",
+          "rate_bps",
+          "monthly_cents",
+          "month_interest_cents",
+          "plan",
+          "extra_cents",
+          "faster"
+        ],
+        "title": "PayoffRead",
+        "description": "What it takes to clear a card, if nothing new goes on it."
+      },
       "PickFilter": {
         "properties": {
           "month": {
@@ -7053,6 +7308,111 @@
           "nothing_left_over"
         ],
         "title": "Reason"
+      },
+      "RecapKind": {
+        "type": "string",
+        "enum": [
+          "win",
+          "crept_up",
+          "regular",
+          "quiet_days"
+        ],
+        "title": "RecapKind"
+      },
+      "RecapLineRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RecapKind"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "explanation"
+        ],
+        "title": "RecapLineRead"
+      },
+      "RecapRead": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "in_cents": {
+            "type": "integer",
+            "title": "In Cents"
+          },
+          "out_cents": {
+            "type": "integer",
+            "title": "Out Cents"
+          },
+          "kept_cents": {
+            "type": "integer",
+            "title": "Kept Cents"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/RecapLineRead"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "try_next": {
+            "type": "string",
+            "title": "Try Next"
+          },
+          "try_category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "months",
+          "in_cents",
+          "out_cents",
+          "kept_cents",
+          "lines",
+          "try_next",
+          "try_category"
+        ],
+        "title": "RecapRead"
+      },
+      "RecapResponse": {
+        "properties": {
+          "recap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecapRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "recap"
+        ],
+        "title": "RecapResponse"
       },
       "RecentDate": {
         "type": "string",
@@ -7682,6 +8042,42 @@
         ],
         "title": "SharedWordRead"
       },
+      "ShopAnswer": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "category"
+        ],
+        "title": "ShopAnswer"
+      },
+      "ShopAnswers": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/ShopAnswer"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "ShopAnswers"
+      },
       "ShopRead": {
         "properties": {
           "merchant": {
@@ -7888,6 +8284,8 @@
       "TipKind": {
         "type": "string",
         "enum": [
+          "over_limit",
+          "near_limit",
           "overspending",
           "waste",
           "fees",

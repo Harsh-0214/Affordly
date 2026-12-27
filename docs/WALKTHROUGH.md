@@ -41,7 +41,7 @@ The person adds files under an account, so the kind of account settles what plus
 - `domain/statements.py` reads the CSV, masks long numbers, parses dates and money, and gives each row a **fingerprint**: a hash of account, date, amount, description and how many times that exact row has appeared so far. Two identical coffees are both kept. The same file twice adds nothing, because the database has a unique constraint on the fingerprint.
 - `services/sorting.py` then sorts every row again that the person did not set by hand, so the order files arrive in does not matter and a better rule also repairs old rows. `decide` in `domain/sorting.py` holds the order: the person's text rules, their answer for that shop, the two halves of a transfer (`domain/transfers.py`), pay (`domain/pay.py`), then `domain/categorize.py` (real bank fees, card payments and transfers by their wording, the word list, a similar shop, the AI's answer), and last "not sorted yet". The words banks use are in `domain/bank_words.py`. The AI cannot answer fees or transfers.
 - `domain/hints.py` holds guesses for the shops that are left, by words too loose to sort by, and finds a word that several of them share. These are only offered. Nothing is saved until the person presses one.
-- `services/bulk.py` sorts many rows at once and takes it back. Each change has an ID, and every row remembers what it was before.
+- `services/bulk.py` sorts many rows at once, or several shops with an answer each, and takes it back. Each change has an ID, and every row remembers what it was before.
 - `services/ledger.py` saves the rows. The file itself is never stored.
 
 ## Accounts, pay and colour

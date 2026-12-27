@@ -30,7 +30,8 @@ test("import a bank statement in PDF", async ({ page }) => {
   const pdf = await printPdf(page, "Statement period: Dec 5, 2025 to Jan 5, 2026", BANK_ROWS);
 
   await chooseFiles(page, { name: "statement.pdf", content: pdf });
-  await expect(page.getByText("Every row adds up")).toBeVisible();
+  await expect(page.getByText("Adds up with the balances")).toBeVisible();
+  await page.getByText("Check or change this").click();
   await page.getByText("See the rows").click();
   const table = page.getByRole("region", { name: "Rows in this file" });
   await expect(table.getByRole("row", { name: "2025-12-12 KESTREL & CO $46.50" })).toBeVisible();
@@ -59,7 +60,7 @@ test("a card statement in PDF counts purchases as spending", async ({ page }) =>
     ["Mar 9", "PAYMENT THANK YOU", "-60.00"],
   ]);
   await chooseFiles(page, { name: "card.pdf", content: pdf });
-  await expect(page.getByText("prints no running balance")).toBeVisible();
+  await expect(page.getByText("No running balance on it")).toBeVisible();
   const cards = page.getByRole("region", { name: "Credit card", exact: true });
   await expect(cards.locator("dl")).toHaveText(
     "Purchases and fees$101.20Payments and refunds$60.00",
@@ -78,6 +79,7 @@ test("rows that cannot be read are named, and shops called New Balance are kept"
   ]);
   await chooseFiles(page, { name: "card.pdf", content: pdf });
   await expect(page.getByText("We could not read 1 row")).toContainText("MYSTERY SHOP");
+  // We are not sure which account it is, so the details are open already.
   await page.getByText("See the rows").click();
   await expect(page.getByRole("row", { name: "NEW BALANCE TORONTO" })).toBeVisible();
   await expectAccessible(page);

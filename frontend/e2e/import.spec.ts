@@ -66,6 +66,7 @@ test("several statements for a bank account, savings and a card go in together",
   await expect(totals("TFSA")).toHaveText("Taken out$0.00Put in$12.00");
   await expect(totals("Visa")).toHaveText("Purchases and fees$70.00Payments and refunds$50.00");
   const card = page.getByRole("region", { name: "Visa", exact: true });
+  await card.getByText("Check or change this").click();
   await card.getByRole("button", { name: "Swap them" }).click();
   await expect(totals("Visa")).toContainText("Purchases and fees$50.00");
   await card.getByRole("button", { name: "Swap them" }).click();

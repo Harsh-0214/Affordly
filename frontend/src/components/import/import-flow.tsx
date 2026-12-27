@@ -34,9 +34,6 @@ const MAX_FILES = 40;
 const explain = (caught: unknown) =>
   caught instanceof PdfProblem ? caught.message : messageFrom(caught);
 
-/** What happened to the purchases nobody recognised, once all files are in. */
-export type Sorted = { left: number };
-
 function known(account: Schemas["AccountRead"]): Slot {
   const { id, name, kind } = account;
   return { key: id, group: groupOf(kind).id, name, kind, isNew: false };
@@ -57,7 +54,7 @@ export function ImportFlow() {
   const [pictures, setPictures] = useState<{ id: string; file: File }[]>([]);
   const [importing, setImporting] = useState<number>();
   const [problem, setProblem] = useState<string>();
-  const [finished, setFinished] = useState<Sorted>();
+  const [finished, setFinished] = useState(false);
   const me = useApi<Schemas["Me"]>("/me").data;
   // Files are read one after another, so each one has to see the accounts the last one added.
   const newest = useRef<Slot[]>([]);
@@ -227,21 +224,17 @@ export function ImportFlow() {
     }
     if (unsorted > 0 && me?.ai_available && me.ai_enabled) {
       // A bonus. If the helper is busy, the shops simply stay on the list to sort.
-      const { updated } = await api<Schemas["CategoryUpdated"]>(
-        "/transactions/sort-with-ai",
-        "POST",
-      ).catch(() => ({ updated: 0 }));
-      unsorted = Math.max(0, unsorted - updated);
+      await api("/transactions/sort-with-ai", "POST").catch(() => undefined);
     }
     await refresh();
     setImporting(undefined);
-    setFinished({ left: unsorted });
+    setFinished(true);
   }
 
   function restart() {
     setFiles([]);
     setSlots(() => []);
-    setFinished(undefined);
+    setFinished(false);
   }
 
   const inUse = slots.filter(({ key }) => files.some((file) => file.slot === key));
@@ -251,7 +244,7 @@ export function ImportFlow() {
   return (
     <>
       {finished ? (
-        <ImportDone files={files} accounts={accounts} left={finished.left} onMore={restart} />
+        <ImportDone files={files} accounts={accounts} onMore={restart} />
       ) : (
         <PageHeader title="Import files">
           Put everything in here at once. We work out which account each file belongs to and sort

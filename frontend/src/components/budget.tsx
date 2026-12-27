@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, moneyInputValue, monthName, parseMoney, plural } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
+import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { PayNote } from "./pay-note";
 import { FREQUENCY_LABELS, ProfileForm } from "./profile-form";
 import { Button, buttonClass } from "./ui/button";
-import { EmptyState, ErrorNote, LoadFailed, Loading } from "./ui/feedback";
-import { MoneyField } from "./ui/field";
+import { EmptyState, ErrorNote, LoadFailed, Loading, SuccessNote } from "./ui/feedback";
+import { MoneyField, SelectField } from "./ui/field";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
 import { ProgressBar } from "./ui/progress";
 
@@ -40,7 +42,7 @@ function TargetForm({ line, close }: { line: Line; close: () => void }) {
   return (
     <form onSubmit={save} className="mt-3 max-w-md space-y-3">
       <MoneyField
-        label={`Monthly target for ${label(line.category).toLowerCase()}`}
+        label={`Monthly limit for ${label(line.category).toLowerCase()}`}
         name="target"
         hint={`You usually spend ${money(line.typical_cents)}. We suggest ${money(line.suggested_cents, { round: true })}.`}
         defaultValue={moneyInputValue(line.target_cents)}
@@ -65,6 +67,89 @@ function TargetForm({ line, close }: { line: Line; close: () => void }) {
   );
 }
 
+const NEAR = 80;
+
+/** One amount to stay under. Works for any category, spent on before or not. */
+function LimitPanel({ lines }: { lines: Line[] }) {
+  const { own, label } = useCategories();
+  const asked = useSearchParams().get("limit") ?? "";
+  const { run, busy, error } = useAction();
+  const [category, setCategory] = useState(asked);
+  const [amount, setAmount] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [problems, setProblems] = useState<{ category?: string; amount?: string }>({});
+  const [saved, setSaved] = useState<string>();
+  const usual = lines.find((line) => line.category === category)?.typical_cents ?? 0;
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaved(undefined);
+    const cents = parseMoney(amount);
+    setProblems({
+      category: category ? undefined : "Pick what to keep an eye on.",
+      amount: cents === null ? "Enter an amount such as 100." : undefined,
+    });
+    if (!category || cents === null) return;
+    if (await run(() => api(`/budget/targets/${category}`, "PUT", { target_cents: cents }))) {
+      setSaved(
+        `Deal! ${label(category)} stays under ${money(cents, { round: cents % 100 === 0 })} a month. We'll give you a nudge when you get close.`,
+      );
+      setCategory("");
+      setAmount("");
+    }
+  }
+
+  return (
+    <Panel title="Set a spending limit">
+      <p className="mb-4">
+        Pick one thing to keep in check. We&apos;ll give you a heads-up on your overview before you
+        reach it.
+      </p>
+      <form onSubmit={save} noValidate className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:max-xl:grid-cols-1">
+          <SelectField
+            label="Keep this under"
+            value={category}
+            error={problems.category}
+            onChange={({ target }) =>
+              target.value === ADD_CATEGORY ? setAdding(true) : setCategory(target.value)
+            }
+          >
+            <option value="">Pick a category</option>
+            <option value={ADD_CATEGORY}>+ Add your own category</option>
+            <CategoryOptions own={own} spendingOnly />
+          </SelectField>
+          <MoneyField
+            label="A month"
+            value={amount}
+            error={problems.amount}
+            onChange={({ target }) => setAmount(target.value)}
+          />
+        </div>
+        {usual > 0 && (
+          <p className="text-sm text-ink-soft">
+            You usually spend about {money(usual, { round: true })} on this.
+          </p>
+        )}
+        {error && <ErrorNote>{error}</ErrorNote>}
+        <Button type="submit" busy={busy}>
+          Set limit
+        </Button>
+        {saved && <SuccessNote>{saved}</SuccessNote>}
+      </form>
+      {adding && (
+        <CategoryDialog
+          close={() => setAdding(false)}
+          onSaved={({ key }) => {
+            setCategory(key);
+            setAdding(false);
+          }}
+        />
+      )}
+    </Panel>
+  );
+}
+
 function leftText(left: number): string {
   if (left === 0) return "All used";
   const size = Math.abs(left);
@@ -80,6 +165,7 @@ function BudgetRow({ line }: { line: Line }) {
       : line.spent_cents > 0
         ? 100
         : 0;
+  const near = line.is_custom && !over && used >= NEAR;
   const label = useCategories().label(line.category);
   return (
     <li className="py-4">
@@ -89,7 +175,7 @@ function BudgetRow({ line }: { line: Line }) {
           <p className="text-sm text-ink-soft">
             <span className="figure font-bold text-ink">{money(line.spent_cents)}</span> of{" "}
             <span className="figure">{money(line.target_cents, { round: true })}</span>
-            {line.is_custom && ", your target"}
+            {line.is_custom && ", your limit"}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -100,7 +186,7 @@ function BudgetRow({ line }: { line: Line }) {
             look="quiet"
             className="-mr-3 px-3! font-normal!"
             aria-expanded={editing}
-            aria-label={`Change target for ${label}`}
+            aria-label={`Change limit for ${label}`}
             onClick={() => setEditing(!editing)}
           >
             Change
@@ -108,7 +194,7 @@ function BudgetRow({ line }: { line: Line }) {
         </div>
       </div>
       <div className="mt-2">
-        <ProgressBar percent={used} tone={over ? "bg-stop" : undefined} />
+        <ProgressBar percent={used} tone={over ? "bg-stop" : near ? "bg-wait" : undefined} />
       </div>
       {editing && <TargetForm line={line} close={() => setEditing(false)} />}
     </li>
@@ -323,7 +409,10 @@ export function Budget() {
       </PageHeader>
       <PayNote />
       <div className="stagger grid items-start gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <PayPanel profile={profileCall.data} budget={budget} />
+        <div className="space-y-6">
+          <PayPanel profile={profileCall.data} budget={budget} />
+          <LimitPanel lines={budget.lines} />
+        </div>
         <Panel
           title={`${monthName(budget.month)} so far`}
           aside={
@@ -336,6 +425,7 @@ export function Budget() {
           <ul className="divide-y divide-line border-t border-line">
             {budget.lines
               .filter(({ category }) => category !== "uncategorized")
+              .toSorted((a, b) => Number(b.is_custom) - Number(a.is_custom))
               .map((line) => (
                 <BudgetRow key={line.category} line={line} />
               ))}

@@ -17,6 +17,7 @@ import { PayNote, usePay } from "./pay-note";
 import { AllCategories, GoalsPart, InvestmentsPart } from "./overview-parts";
 import { MonthStrip } from "./month-strip";
 import { PeriodBar } from "./period-bar";
+import { RecapLink } from "./recap";
 import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
 import { Button, buttonClass } from "./ui/button";
@@ -234,6 +235,7 @@ export function Overview() {
       </div>
       <CardPaymentsNote />
       <PayNote />
+      {!everything && <RecapLink insights={insights} />}
       <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
