@@ -29,6 +29,7 @@ import { Rolling } from "./ui/rolling";
 import { WeekLink, useWeek } from "./week";
 import { WhereItWent } from "./where-it-went";
 import { RateLink } from "./rate-shops";
+import { WishLink } from "./wishes";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -256,6 +257,7 @@ export function Overview() {
       <PayNote />
       {!everything && (
         <div className="mb-4 grid gap-4 empty:hidden xl:grid-flow-col xl:auto-cols-fr">
+          {isLatest && <WishLink />}
           {isLatest && Boolean(picture.data?.to_rate_count) && (
             <RateLink count={picture.data!.to_rate_count} />
           )}

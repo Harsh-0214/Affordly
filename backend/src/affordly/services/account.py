@@ -29,6 +29,7 @@ from affordly.models import (
     Transaction,
     TransactionPart,
     User,
+    Wish,
 )
 from affordly.services.categories import list_own
 
@@ -46,6 +47,7 @@ EXPORTED: dict[str, type[Base]] = {
     "worth_it_choices": MerchantOpinion,
     "budget_targets": BudgetTarget,
     "goals": SavingsGoal,
+    "slept_on": Wish,
     "challenges": ChallengeRow,
     "scheduled_payments": ScheduledPayment,
     "house_plan": SavedHousePlan,

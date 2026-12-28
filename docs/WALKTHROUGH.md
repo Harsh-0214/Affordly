@@ -75,6 +75,7 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 | Change how a refund is matched | `domain/refunds.py` |
 | Change which listing a holding follows | `domain/prices.py`. The source itself is in `quotes.py` |
 | Change adding with a few taps | `domain/quick_add.py` and `components/quick-add.tsx` |
+| Change how long to sleep on something | `WAITS` in `domain/wishes.py` |
 | Change how pages are cut into sections | `lib/screens.ts` and `components/screens.tsx` |
 | Change what can be split, or how a friend's payment is matched | `domain/splits.py` |
 | Change the one thing the weekly check-in suggests | `domain/week.py` |

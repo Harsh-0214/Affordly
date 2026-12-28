@@ -967,6 +967,57 @@
         ]
       }
     },
+    "/api/investments/prices/{symbol}": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Read Price",
+        "description": "More than one when the same letters are different companies. None when we cannot tell.",
+        "operationId": "read_price_api_investments_prices__symbol__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[A-Za-z0-9.\\-]+$",
+              "title": "Symbol"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceChoices"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/pay": {
       "get": {
         "tags": [
@@ -3060,6 +3111,161 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishes": {
+      "get": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Read Wishes",
+        "operationId": "read_wishes_api_wishes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Create Wish",
+        "operationId": "create_wish_api_wishes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WishInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/wishes/{wish_id}/decision": {
+      "post": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Decide On Wish",
+        "operationId": "decide_on_wish_api_wishes__wish_id__decision_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Wish Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishes/{wish_id}": {
+      "delete": {
+        "tags": [
+          "affordability"
+        ],
+        "summary": "Delete Wish",
+        "operationId": "delete_wish_api_wishes__wish_id__delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wish_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Wish Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -5649,6 +5855,33 @@
           "label"
         ],
         "title": "DateFormatOption"
+      },
+      "Decision": {
+        "type": "string",
+        "enum": [
+          "bought",
+          "skipped"
+        ],
+        "title": "Decision"
+      },
+      "DecisionInput": {
+        "properties": {
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Decision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DecisionInput"
       },
       "DeleteRequest": {
         "properties": {
@@ -8779,6 +9012,40 @@
         ],
         "title": "PreviewRequest"
       },
+      "PriceChoice": {
+        "properties": {
+          "listing": {
+            "type": "string",
+            "title": "Listing"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "listing",
+          "price_cents"
+        ],
+        "title": "PriceChoice"
+      },
+      "PriceChoices": {
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/PriceChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "choices"
+        ],
+        "title": "PriceChoices"
+      },
       "PricesRead": {
         "properties": {
           "updated": {
@@ -11341,6 +11608,89 @@
           "ai_failed"
         ],
         "title": "WhyBuiltIn"
+      },
+      "WishInput": {
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ShortName"
+          },
+          "price_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "price_cents"
+        ],
+        "title": "WishInput"
+      },
+      "WishList": {
+        "properties": {
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/WishRead"
+            },
+            "type": "array",
+            "title": "Waiting"
+          },
+          "skipped_count": {
+            "type": "integer",
+            "title": "Skipped Count"
+          },
+          "skipped_cents": {
+            "type": "integer",
+            "title": "Skipped Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "waiting",
+          "skipped_count",
+          "skipped_cents"
+        ],
+        "title": "WishList"
+      },
+      "WishRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "price_cents": {
+            "type": "integer",
+            "title": "Price Cents"
+          },
+          "added_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Added On"
+          },
+          "ready_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ready On"
+          },
+          "days_left": {
+            "type": "integer",
+            "title": "Days Left"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "price_cents",
+          "added_on",
+          "ready_on",
+          "days_left"
+        ],
+        "title": "WishRead"
       },
       "WorkStatus": {
         "type": "string",

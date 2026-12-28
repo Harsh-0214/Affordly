@@ -25,3 +25,20 @@ test("holdings follow the market by themselves", async ({ page }) => {
   await expect(account.getByText("We can't follow NOPE yet")).toBeVisible();
   await expectAccessible(page);
 });
+
+test("type a symbol and a number of shares, and the price is found for you", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/investments");
+  await page.getByRole("button", { name: "Or type them in" }).click();
+  await page.getByLabel("Symbol").fill("xeqt");
+  await page.getByLabel("Shares").fill("10");
+  await page.getByRole("button", { name: "Use $400.00, at $40.00 a share" }).click();
+  await expect(page.getByLabel("Worth now ($)")).toHaveValue("400");
+
+  await page.getByLabel("Worth now ($)").fill("");
+  await page.getByLabel("Symbol").fill("t");
+  await page.getByLabel("Shares").click();
+  await expect(page.getByRole("button", { name: /a share in Canada/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /a share in the US/ })).toBeVisible();
+  await expectAccessible(page);
+});

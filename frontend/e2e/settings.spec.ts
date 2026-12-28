@@ -5,7 +5,7 @@ import { chooseFiles, expectAccessible, PASSWORD, signUp, startDemo } from "./he
 test("the AI helper appears only after it is turned on", async ({ page }) => {
   await startDemo(page);
   await page.goto("/house");
-  await expect(page.getByText("Cash you need")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cash you need" })).toBeVisible();
   const another = page.getByRole("button", { name: "Explain it another way" });
   await expect(another).toHaveCount(0);
 

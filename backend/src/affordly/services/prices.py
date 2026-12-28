@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly.domain.prices import QUIET_DAYS, USD_RATE, Chart, follow, listings_for
+from affordly.domain.prices import QUIET_DAYS, USD_RATE, Chart, choices, follow, listings_for
 from affordly.models import Account, Holding
 from affordly.quotes import Quotes, QuotesDown
 from affordly.services.accounts import record_balance
@@ -43,6 +43,21 @@ async def _charts(
 
 def _candidates(holding: Holding) -> list[str]:
     return [holding.listing] if holding.listing else listings_for(holding.symbol)
+
+
+async def look_up(quotes: Quotes, symbol: str, today: date) -> list[tuple[str, int]]:
+    """What one share costs in Canadian cents, on each market that has this symbol."""
+    since = today - timedelta(days=QUIET_DAYS)
+    listings = listings_for(symbol)
+    answers = await asyncio.gather(
+        *(quotes.chart(listing, since) for listing in (*listings, USD_RATE)),
+        return_exceptions=True,
+    )
+    for answer in answers:
+        if isinstance(answer, BaseException) and not isinstance(answer, QuotesDown):
+            raise answer
+    *charts, usd = (answer if isinstance(answer, Chart) else None for answer in answers)
+    return choices([chart for chart in charts if chart], usd, today)
 
 
 async def update_prices(

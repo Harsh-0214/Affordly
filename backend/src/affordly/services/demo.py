@@ -17,6 +17,7 @@ from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.domain.sorting import SORTER_VERSION
 from affordly.domain.splits import owed_part, own_part
 from affordly.domain.statements import StatementRow
+from affordly.domain.wishes import Decision, ready_on
 from affordly.domain.work import WorkStatus
 from affordly.models import (
     AccessToken,
@@ -27,6 +28,7 @@ from affordly.models import (
     ScheduledPayment,
     Transaction,
     User,
+    Wish,
 )
 from affordly.services.accounts import AccountDetails, record_balance, save_account
 from affordly.services.investments import HoldingDetails, save_holdings
@@ -38,6 +40,13 @@ TO_SAVINGS_CENTS = 18_000
 TO_TFSA_CENTS = 45_000
 TFSA_BEFORE = (2_005_000, 1_845_000, 1_870_000, 1_731_000, 1_690_000, 1_542_000)
 """What the TFSA was worth one month ago, two months ago and so on."""
+WISHES = (
+    ("Noise-cancelling headphones", 349_00, 15, None),
+    ("Air fryer", 119_00, 2, None),
+    ("Smart watch", 299_00, 40, Decision.SKIPPED),
+    ("Concert tee", 48_00, 25, Decision.SKIPPED),
+)
+"""What it is, what it costs, how many days ago it was added, and what they decided."""
 
 
 def money_moved(chequing: list[StatementRow]) -> tuple[list[StatementRow], list[StatementRow]]:
@@ -174,6 +183,19 @@ async def create_demo_user(
         ],
         today,
     )
+    for name, price_cents, days_ago, decision in WISHES:
+        added_on = today - timedelta(days=days_ago)
+        session.add(
+            Wish(
+                user_id=user.id,
+                name=name,
+                price_cents=price_cents,
+                added_on=added_on,
+                ready_on=ready_on(price_cents, added_on),
+                decision=decision,
+                decided_on=today if decision else None,
+            )
+        )
     session.add(
         ScheduledPayment(
             user_id=user.id,

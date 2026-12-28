@@ -337,6 +337,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/investments/prices/{symbol}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Price
+         * @description More than one when the same letters are different companies. None when we cannot tell.
+         */
+        get: operations["read_price_api_investments_prices__symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pay": {
         parameters: {
             query?: never;
@@ -1020,6 +1040,58 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Wishes */
+        get: operations["read_wishes_api_wishes_get"];
+        put?: never;
+        /** Create Wish */
+        post: operations["create_wish_api_wishes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishes/{wish_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide On Wish */
+        post: operations["decide_on_wish_api_wishes__wish_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishes/{wish_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Wish */
+        delete: operations["delete_wish_api_wishes__wish_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1925,6 +1997,15 @@ export interface components {
             value: string;
             /** Label */
             label: string;
+        };
+        /**
+         * Decision
+         * @enum {string}
+         */
+        Decision: "bought" | "skipped";
+        /** DecisionInput */
+        DecisionInput: {
+            decision: components["schemas"]["Decision"] | null;
         };
         /** DeleteRequest */
         DeleteRequest: {
@@ -2953,6 +3034,18 @@ export interface components {
         PreviewRequest: {
             content: components["schemas"]["StatementText"];
         };
+        /** PriceChoice */
+        PriceChoice: {
+            /** Listing */
+            listing: string;
+            /** Price Cents */
+            price_cents: number;
+        };
+        /** PriceChoices */
+        PriceChoices: {
+            /** Choices */
+            choices: components["schemas"]["PriceChoice"][];
+        };
         /** PricesRead */
         PricesRead: {
             /** Updated */
@@ -3879,6 +3972,44 @@ export interface components {
          * @enum {string}
          */
         WhyBuiltIn: "ai_not_set_up" | "ai_off" | "ai_failed";
+        /** WishInput */
+        WishInput: {
+            name: components["schemas"]["ShortName"];
+            price_cents: components["schemas"]["PositiveCents"];
+        };
+        /** WishList */
+        WishList: {
+            /** Waiting */
+            waiting: components["schemas"]["WishRead"][];
+            /** Skipped Count */
+            skipped_count: number;
+            /** Skipped Cents */
+            skipped_cents: number;
+        };
+        /** WishRead */
+        WishRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Price Cents */
+            price_cents: number;
+            /**
+             * Added On
+             * Format: date
+             */
+            added_on: string;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
+            /** Days Left */
+            days_left: number;
+        };
         /**
          * WorkStatus
          * @enum {string}
@@ -4679,6 +4810,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PricesRead"];
+                };
+            };
+        };
+    };
+    read_price_api_investments_prices__symbol__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceChoices"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6053,6 +6215,119 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CalendarRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_wishes_api_wishes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WishList"];
+                };
+            };
+        };
+    };
+    create_wish_api_wishes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WishInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_on_wish_api_wishes__wish_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_wish_api_wishes__wish_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                wish_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

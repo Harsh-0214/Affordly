@@ -1,11 +1,11 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
-import { money } from "@/lib/format";
+import { money, moneyInputValue } from "@/lib/format";
 import { type AccountKind, KIND_LABELS } from "@/lib/accounts";
 import { api, type Schemas } from "@/lib/api";
-import { useAction } from "@/lib/hooks";
-import { type Draft, emptyDraft, mergeHoldings, readDrafts } from "@/lib/portfolio/draft";
+import { useAction, useApi } from "@/lib/hooks";
+import { type Draft, emptyDraft, mergeHoldings, readDrafts, worthAt } from "@/lib/portfolio/draft";
 import { Button } from "../ui/button";
 import { ErrorNote } from "../ui/feedback";
 import { CheckField, SelectField, TextField } from "../ui/field";
@@ -36,6 +36,35 @@ const SPANS: Record<(typeof COLUMNS)[number]["key"], string> = {
 const BOX =
   "min-h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-base sm:px-3";
 
+/** Which market a listing is on, for when the same letters are two companies. */
+const place = (listing: string) => (/\.(TO|V|NE)$/.test(listing) ? "in Canada" : "in the US");
+
+/** One tap instead of looking the price up. */
+function PriceOffer({ draft, onUse }: { draft: Draft; onUse: (value: string) => void }) {
+  const symbol = draft.symbol.trim().toUpperCase();
+  const canAsk = /^[A-Z0-9.-]{1,16}$/.test(symbol) && symbol !== "CASH";
+  const { data } = useApi<Schemas["PriceChoices"]>(canAsk ? `/investments/prices/${symbol}` : null);
+  const offers = (data?.choices ?? []).flatMap(({ listing, price_cents: each }) => {
+    const cents = worthAt(draft.quantity, each);
+    return cents ? [{ listing, each, cents }] : [];
+  });
+  if (offers.length === 0) return null;
+  return (
+    <div className="col-span-full flex flex-wrap items-center gap-x-4 text-sm">
+      {offers.map(({ listing, each, cents }) => (
+        <Button
+          key={listing}
+          look="quiet"
+          className="px-0! text-left text-sm!"
+          onClick={() => onUse(moneyInputValue(cents))}
+        >
+          Use {money(cents)}, at {money(each)} a share{offers.length > 1 && ` ${place(listing)}`}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function DraftRow({
   draft,
   place,
@@ -47,6 +76,7 @@ function DraftRow({
   onChange: (draft: Draft) => void;
   onRemove: () => void;
 }) {
+  const [settled, setSettled] = useState(false);
   const what = draft.symbol || `row ${place + 1}`;
   return (
     <li className="group grid grid-cols-6 items-end gap-2 border-t border-line py-3 first:border-0 md:grid-cols-[5.5rem_1fr_6rem_5.5rem_7rem_7rem_2.75rem]">
@@ -72,6 +102,8 @@ function DraftRow({
               {...extra}
               value={draft[key]}
               autoComplete="off"
+              onFocus={() => setSettled(key !== "symbol")}
+              onBlur={() => setSettled(true)}
               onChange={(event) => onChange({ ...draft, [key]: event.target.value })}
               className={`${BOX} ${
                 key === "symbol" ? "font-bold uppercase" : key === "name" ? "" : "figure text-right"
@@ -84,10 +116,16 @@ function DraftRow({
         type="button"
         aria-label={`Remove ${what}`}
         onClick={onRemove}
-        className="col-span-6 flex min-h-11 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink md:col-span-1"
+        className="order-last col-span-6 flex min-h-11 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink md:order-none md:col-span-1"
       >
         <Icon name="cross" />
       </button>
+      {settled && !draft.value.trim() && (
+        <PriceOffer
+          draft={draft}
+          onUse={(value) => onChange({ ...draft, value, currency: "CAD" })}
+        />
+      )}
     </li>
   );
 }

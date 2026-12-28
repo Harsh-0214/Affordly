@@ -4,12 +4,13 @@ import Link from "next/link";
 import { type FormEvent, useRef, useState } from "react";
 import { api, messageFrom, type Schemas } from "@/lib/api";
 import { longDate, money, parseMoney } from "@/lib/format";
-import { useApi } from "@/lib/hooks";
+import { useAction, useApi } from "@/lib/hooks";
 import { ProfileForm } from "../profile-form";
 import { Button, buttonClass } from "../ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading } from "../ui/feedback";
 import { MoneyField, TextField } from "../ui/field";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
+import { WishesPanel } from "../wishes";
 import { AnswerPanel } from "./answer";
 
 type Reply = Schemas["NeedsPrice"] | Schemas["NeedsDetails"] | Schemas["AnswerRead"];
@@ -25,6 +26,8 @@ export function Afford() {
   const [error, setError] = useState<string>();
   const [priceError, setPriceError] = useState<string>();
   const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState<string>();
+  const later = useAction();
   const form = useRef<HTMLFormElement>(null);
 
   async function ask(next: Question) {
@@ -58,8 +61,24 @@ export function Afford() {
       return;
     }
     setPriceError(undefined);
+    setSaved(undefined);
     setEditing(false);
     void ask({ item: String(data.get("item")), price_cents: cents });
+  }
+
+  async function sleepOnIt() {
+    if (!form.current) return;
+    const item = form.current.querySelector<HTMLInputElement>("[name=item]");
+    if (!item?.reportValidity()) return;
+    const cents = parseMoney(String(new FormData(form.current).get("price")));
+    if (!cents) return askForPrice("Enter a price such as 900 or 1,249.99.");
+    setPriceError(undefined);
+    const wish = { name: item.value, price_cents: cents };
+    if (await later.run(() => api("/wishes", "POST", wish))) {
+      setSaved(`${item.value.trim()} is on your list. We'll ask again when the rush has worn off.`);
+      setReply(undefined);
+      form.current?.reset();
+    }
   }
 
   if (profile.error) return <LoadFailed error={profile.error} retry={() => profile.mutate()} />;
@@ -98,13 +117,28 @@ export function Afford() {
           />
           <MoneyField label="Price" name="price" error={priceError} />
         </div>
-        <Button type="submit" busy={busy} className="mt-5 w-full sm:w-auto">
-          {busy ? "Working it out" : "Can I afford it?"}
-        </Button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button type="submit" busy={busy} className="w-full sm:w-auto">
+            {busy ? "Working it out" : "Can I afford it?"}
+          </Button>
+          <Button
+            look="secondary"
+            busy={later.busy}
+            className="w-full sm:w-auto"
+            onClick={sleepOnIt}
+          >
+            Sleep on it
+          </Button>
+        </div>
+        <p className="mt-4 text-sm">
+          Not sure? Sleep on it. We hold on to it for a few nights, more for bigger things, then ask
+          if you still want it.
+        </p>
       </form>
 
       <div aria-live="polite" className="mt-6 space-y-6">
-        {error && <ErrorNote>{error}</ErrorNote>}
+        {(error ?? later.error) && <ErrorNote>{error ?? later.error}</ErrorNote>}
+        {saved && !reply && <p className="rounded-md bg-tint px-5 py-4 sm:px-7">{saved}</p>}
         {needsSpending && (
           <EmptyState
             title="First we need to see your spending"
@@ -169,6 +203,7 @@ export function Afford() {
           </button>
         </p>
       )}
+      <WishesPanel />
       <Disclaimer />
     </div>
   );

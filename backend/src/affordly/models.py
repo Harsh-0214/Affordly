@@ -27,6 +27,7 @@ from affordly.domain.house import Province
 from affordly.domain.ledger import Rating
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency
+from affordly.domain.wishes import Decision
 from affordly.domain.worth import Opinion
 
 
@@ -154,6 +155,22 @@ class AwaitedRefund(Base):
     amount_cents: Mapped[int] = cents()
     asked_on: Mapped[date]
     refunded_on: Mapped[date | None]
+
+
+class Wish(Base):
+    """Something the person wants, and sleeps on first."""
+
+    __tablename__ = "wish"
+    __table_args__ = (Index(None, "user_id"),)
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    name: Mapped[str] = mapped_column(String(60))
+    price_cents: Mapped[int] = cents()
+    added_on: Mapped[date]
+    ready_on: Mapped[date]
+    decision: Mapped[Decision | None] = mapped_column(String(8))
+    decided_on: Mapped[date | None]
 
 
 class TransactionPart(Base):

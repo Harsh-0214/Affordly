@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from affordly.domain.prices import Chart, Update, follow, listings_for
+from affordly.domain.prices import Chart, Update, choices, follow, listings_for
 from affordly.quotes import QuotesDown, read_chart
 
 THEN, NOW = date(2026, 12, 4), date(2026, 12, 28)
@@ -59,3 +59,11 @@ def test_reading_the_source() -> None:
     assert read_chart("X", b'{"chart": {"result": null, "error": {"code": "Not Found"}}}') is None
     with pytest.raises(QuotesDown):
         read_chart("X", b"<html>")
+
+
+def test_one_choice_for_each_company() -> None:
+    telus, att = chart("T.TO", "20", "19"), chart("T", "27", "28", "USD")
+    same = chart("T.NE", "20", "19.10")
+    usd = chart("USDCAD=X", "1.4", "1.5")
+    assert choices([telus, same, att], usd, NOW) == [("T.TO", 1_900), ("T", 4_200)]
+    assert choices([att], None, NOW) == []

@@ -54,6 +54,12 @@ export function parseUsdRate(text: string): number | null {
   return rate >= 0.8 && rate <= 2.5 ? rate : null;
 }
 
+/** What this many shares come to, in cents, or null while the number is not clear. */
+export function worthAt(quantity: string, eachCents: number): number | null {
+  const shares = Number(quantity.replace(/[,\s]/g, ""));
+  return shares > 0 && Number.isFinite(shares) ? Math.round(shares * eachCents) || null : null;
+}
+
 /** What to send, or which row is not clear yet. Rows left empty are ignored. */
 export function readDrafts(
   drafts: Draft[],

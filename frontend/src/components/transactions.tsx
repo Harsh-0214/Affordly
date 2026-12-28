@@ -474,7 +474,7 @@ export function Transactions() {
           value={side}
           onChange={(event) => show({ side: event.target.value })}
         >
-          <option value="">Good, bad and the rest</option>
+          <option value="">Any</option>
           {SIDES.map(({ side: key, label: name }) => (
             <option key={key} value={key}>
               {name}
@@ -590,7 +590,11 @@ export function Transactions() {
                 {pages > 1 ? "Select all on this page" : `Select all ${data.total}`}
               </PickBox>
               {filtered && pages > 1 && !hasPick && (
-                <Button look="quiet" className="-my-2 px-0! text-left!" onClick={() => pickAll()}>
+                <Button
+                  look="quiet"
+                  className="px-0! text-left! sm:-my-2"
+                  onClick={() => pickAll()}
+                >
                   Select all {data.total} that match
                 </Button>
               )}

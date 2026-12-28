@@ -33,6 +33,7 @@ from affordly.api import (
     transactions,
     transfers,
     upcoming,
+    wishes,
     worth,
 )
 from affordly.config import get_settings
@@ -94,6 +95,7 @@ def create_app() -> FastAPI:
         categories,
         insights,
         upcoming,
+        wishes,
         worth,
         budget,
         goals,

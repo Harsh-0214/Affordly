@@ -109,3 +109,15 @@ async def test_silence_changes_nothing(
     await days_go_by(db)
     assert await refresh(alice) == 0
     assert await held(alice) == {"XEQT": (40_000, None)}
+
+
+async def test_a_price_can_be_looked_up_before_saving(alice: AsyncClient) -> None:
+    async def prices(symbol: str) -> list[tuple[str, int]]:
+        answer = await alice.get(f"/api/investments/prices/{symbol}")
+        assert answer.status_code == 200, answer.text
+        return [(choice["listing"], choice["price_cents"]) for choice in answer.json()["choices"]]
+
+    assert await prices("xeqt") == [("XEQT.TO", 4_200)]
+    assert await prices("T") == [("T.TO", 1_900), ("T", 3_920)]
+    assert await prices("NOPE") == []
+    assert (await alice.get("/api/investments/prices/a%20b")).status_code == 422

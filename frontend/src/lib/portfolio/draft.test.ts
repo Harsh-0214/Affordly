@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyDraft, mergeHoldings, readDrafts } from "./draft";
+import { emptyDraft, mergeHoldings, readDrafts, worthAt } from "./draft";
 
 const draft = (change: object) => ({ ...emptyDraft(), ...change });
 const OLD = [
@@ -59,5 +59,12 @@ describe("mergeHoldings", () => {
   it("forgets the price paid once the number of shares changes", () => {
     const more = [{ ...next[0]!, quantity: "12" }];
     expect(mergeHoldings(more, OLD, false)[0]!.cost_cents).toBeNull();
+  });
+});
+
+describe("worthAt", () => {
+  it("adds up the shares, or waits", () => {
+    expect(worthAt("1,000.5", 4_200)).toBe(4_202_100);
+    for (const text of ["", "ten", "0", "-2", "."]) expect(worthAt(text, 4_200)).toBeNull();
   });
 });

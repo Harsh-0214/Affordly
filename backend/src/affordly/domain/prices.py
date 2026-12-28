@@ -15,6 +15,7 @@ CURRENCIES = ("CAD", "USD")
 USD_RATE = "USDCAD=X"
 FARTHEST = Decimal("0.10")
 """How far a price may be from what the person told us. Prices move during a day."""
+SAME_SHARE = Decimal("0.03")
 QUIET_DAYS = 10
 """Weekends and holidays have no price. Longer than this without one means it stopped trading."""
 
@@ -87,3 +88,16 @@ def follow(
     if not worth:
         return None
     return Update(chart.listing, worth, max(day for day in chart.closes if day <= as_of))
+
+
+def choices(charts: Sequence[Chart], usd: Chart | None, as_of: date) -> list[tuple[str, int]]:
+    """The price of one share by listing, once for each company.
+
+    A share costs about the same on every exchange, so a price that is far off is something else.
+    """
+    found: list[tuple[str, int]] = []
+    for chart in charts:
+        price = _worth(chart, Decimal(1), as_of, usd)
+        if price and all(abs(price - known) > known * SAME_SHARE for _, known in found):
+            found.append((chart.listing, price))
+    return found

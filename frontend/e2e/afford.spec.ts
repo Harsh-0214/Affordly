@@ -61,3 +61,29 @@ test("a new person is asked only for what is missing", async ({ page }) => {
   await page.getByRole("button", { name: "Save and get my answer" }).click();
   await expect(page.getByText("Yes", { exact: true })).toBeVisible();
 });
+
+test("sleep on it, then let it go", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/afford");
+  await page.getByLabel("What do you want to buy?").fill("Fancy kettle");
+  await page.getByRole("button", { name: "Sleep on it" }).click();
+  await expect(page.getByLabel("Price")).toBeFocused();
+  await page.getByLabel("Price").fill("120");
+  await page.getByRole("button", { name: "Sleep on it" }).click();
+  await expect(page.getByText("Fancy kettle is on your list.")).toBeVisible();
+
+  const list = page.getByRole("region", { name: "Sleeping on it" });
+  await expect(list.getByText("7 more nights")).toBeVisible();
+  await list.getByRole("button", { name: "Not anymore: Fancy kettle" }).click();
+  await expect(list.getByText("$120.00 back in your corner.")).toBeVisible();
+  await expect(list.getByText("You let 1 thing go")).toBeVisible();
+  await expectAccessible(page);
+  await list.getByRole("button", { name: "Undo" }).click();
+  await expect(list.getByText("7 more nights")).toBeVisible();
+});
+
+test("the overview asks once the waiting is over", async ({ page }) => {
+  await startDemo(page);
+  await page.getByRole("link", { name: /Slept on it\? Noise-cancelling headphones/ }).click();
+  await expect(page.getByText("You slept on it. Still want it?")).toBeVisible();
+});

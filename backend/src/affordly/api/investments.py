@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from limits import parse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from affordly.api.fields import Cents, ShortName
@@ -11,8 +12,9 @@ from affordly.auth import CurrentUser, Session
 from affordly.config import get_settings
 from affordly.domain.accounts import INVESTABLE, AccountKind
 from affordly.quotes import FakeQuotes, Quotes, YahooQuotes
+from affordly.rate_limit import check_limit
 from affordly.services.investments import HoldingDetails, list_holdings, save_holdings
-from affordly.services.prices import update_prices
+from affordly.services.prices import look_up, update_prices
 from affordly.services.snapshot import today_for
 
 
@@ -22,6 +24,8 @@ def get_quotes() -> Quotes | None:
         return None
     return FakeQuotes() if mode == "fake" else YahooQuotes()
 
+
+LOOK_UPS = parse("120 per hour")
 
 router = APIRouter(prefix="/investments", tags=["investments"])
 
@@ -64,6 +68,16 @@ class HoldingRead(BaseModel):
 
 class PricesRead(BaseModel):
     updated: int
+
+
+class PriceChoice(BaseModel):
+    listing: str
+    price_cents: int
+    """One share, in Canadian dollars."""
+
+
+class PriceChoices(BaseModel):
+    choices: list[PriceChoice]
 
 
 class InvestmentAccount(BaseModel):
@@ -143,3 +157,17 @@ async def refresh_prices(
     today = today_for(user)
     updated = await update_prices(session, user.id, quotes, today=today, at=datetime.now(UTC))
     return PricesRead(updated=updated)
+
+
+@router.get("/prices/{symbol}")
+async def read_price(
+    symbol: Symbol, user: CurrentUser, quotes: Annotated[Quotes | None, Depends(get_quotes)]
+) -> PriceChoices:
+    """More than one when the same letters are different companies. None when we cannot tell."""
+    if quotes is None:
+        return PriceChoices(choices=[])
+    await check_limit(LOOK_UPS, "price", str(user.id))
+    found = await look_up(quotes, symbol, today_for(user))
+    return PriceChoices(
+        choices=[PriceChoice(listing=listing, price_cents=cents) for listing, cents in found]
+    )
