@@ -35,6 +35,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.11.32"
+      - name: Starts with only what production installs
+        run: uv sync --locked --no-dev && .venv/bin/python -c "import affordly.asgi"
       - run: uv sync --locked
       - name: Format
         run: uv run ruff format --check .
