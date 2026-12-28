@@ -50,7 +50,7 @@ async def test_bad_holdings_are_refused(alice: AsyncClient) -> None:
 
 async def test_holdings_are_private(alice: AsyncClient, bob: AsyncClient) -> None:
     await alice.put("/api/investments", json=body(XEQT))
-    assert (await bob.get("/api/investments")).json() == {"accounts": []}
+    assert (await bob.get("/api/investments")).json() == {"accounts": [], "history": []}
     await bob.put("/api/investments", json=body(CASH))
     [account] = (await alice.get("/api/investments")).json()["accounts"]
     assert account["holdings"][0]["symbol"] == "XEQT"

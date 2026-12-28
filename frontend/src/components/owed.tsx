@@ -69,7 +69,7 @@ export function OwedPanel({ onPaid }: { onPaid: (text: string) => void }) {
       aria-labelledby="owed-title"
       className="mb-6 scroll-mt-20 animate-rise rounded-md bg-surface px-5 pt-5 pb-1 sm:px-7"
     >
-      <h2 id="owed-title" className="text-xl">
+      <h2 id="owed-title" className="card-title">
         Friends owe you <span className="figure">{money(data.total_cents)}</span>
       </h2>
       <p className="mt-1 text-sm text-ink-soft">

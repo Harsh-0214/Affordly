@@ -6,11 +6,11 @@ person suddenly got richer the day they added it.
 """
 
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 
-from affordly.domain.balance_history import History
+from affordly.domain.balance_history import History, Point
 
 MOST_WEEKS = 104
 WEEK = timedelta(days=7)
@@ -99,3 +99,17 @@ def net_worth(accounts: Sequence[AccountHistory], as_of: date) -> NetWorth | Non
         ],
         assumed=[account.name for account, track in tracks if track.days[0] > first],
     )
+
+
+def added_up(accounts: Sequence[Mapping[date, int]]) -> list[Point]:
+    """Several accounts as one, on each day that any of them has something new.
+
+    An account that came later counts from the start, so adding one never looks like a gain.
+    """
+    tracks = [
+        _Track(History([Point(day, known[day]) for day in sorted(known)], [], None))
+        for known in accounts
+        if known
+    ]
+    days = sorted({day for track in tracks for day in track.days})
+    return [Point(day, sum(track.on(day) for track in tracks)) for day in days]

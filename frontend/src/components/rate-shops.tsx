@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, plural, readable, shortDate } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import { OPINIONS, rate, Thumbs, type Verdict } from "./sides";
+import { Nudge } from "./nudge";
 import { Button } from "./ui/button";
 import { ErrorNote } from "./ui/feedback";
 import { CategoryIcon, Icon } from "./ui/icon";
@@ -163,18 +163,8 @@ export function RateShops({ shops, count }: { shops: Shop[]; count: number }) {
 /** The way in from the overview. */
 export function RateLink({ count }: { count: number }) {
   return (
-    <Link
-      href="/worth-it"
-      className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
-    >
-      <Icon name="good" className="size-6 shrink-0 text-accent" />
-      <span className="min-w-0 grow">
-        <strong>Good buy or regret?</strong> {plural(count, "shop")} to rate, one tap each.
-      </span>
-      <Icon
-        name="arrow"
-        className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-      />
-    </Link>
+    <Nudge href="/worth-it" icon="good" title="Good buy or regret?">
+      {plural(count, "shop")} to rate, one tap each.
+    </Nudge>
   );
 }

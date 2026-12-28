@@ -6,6 +6,7 @@ import type { Schemas } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { Icon, type IconName } from "./ui/icon";
+import { Panel } from "./ui/page";
 
 const ICONS: Record<GroupId, IconName> = { everyday: "accounts", savings: "savings", owed: "card" };
 
@@ -18,11 +19,8 @@ export function MoneyNow() {
   const accounts = useAccounts().data?.accounts;
   if (!accounts) return null;
   return (
-    <section
-      aria-label="Your money today"
-      className="flex animate-rise flex-col justify-center rounded-md bg-surface px-2 py-3 sm:px-3"
-    >
-      <ul>
+    <Panel title="Your money today">
+      <ul className="-mx-3 -mb-3">
         {MONEY_GROUPS.map(({ id, title, kinds }) => {
           const known = accounts.filter(
             (account) => kinds.includes(account.kind) && account.balance_cents !== null,
@@ -32,7 +30,7 @@ export function MoneyNow() {
             <li key={id}>
               <Link
                 href="/accounts"
-                className="flex min-h-17 items-center gap-4 rounded-sm px-3 py-2 transition-colors hover:bg-canvas sm:px-4"
+                className="flex min-h-15 items-center gap-4 rounded-sm px-3 py-2 transition-colors hover:bg-canvas "
               >
                 <span
                   aria-hidden
@@ -44,7 +42,7 @@ export function MoneyNow() {
                 {known.length === 0 ? (
                   <span className="font-semibold underline underline-offset-4">Add a balance</span>
                 ) : (
-                  <span className="figure text-right text-xl font-bold">
+                  <span className="figure text-right text-lg font-bold">
                     {money(total)}
                     {id === "owed" && (
                       <span className="text-base font-normal text-ink-soft"> owed</span>
@@ -56,6 +54,6 @@ export function MoneyNow() {
           );
         })}
       </ul>
-    </section>
+    </Panel>
   );
 }

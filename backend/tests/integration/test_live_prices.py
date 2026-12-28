@@ -1,4 +1,6 @@
-from datetime import date
+from datetime import date, datetime, timedelta
+from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from httpx import AsyncClient
@@ -70,6 +72,8 @@ async def test_holdings_follow_their_price(
     }
     [account] = (await alice.get("/api/investments")).json()["accounts"]
     assert account["balance_cents"] == 119_300
+    moved = {h["symbol"]: h["day_change_cents"] for h in account["holdings"]}
+    assert moved == {"XEQT": 0, "VOO": 0, "MYSTERY": None, "CASH": None}
     assert await held(bob) == {"XEQT": (4_000, None)}
     # Looked up a moment ago.
     assert await refresh(alice) == 0
@@ -132,3 +136,29 @@ async def test_the_us_dollar_rate_is_looked_up(
     assert (await alice.get("/api/investments/usd-rate")).json() == {"rate": 1.4}
     monkeypatch.setattr(FakeQuotes, "chart", silent)
     assert (await alice.get("/api/investments/usd-rate")).json() == {"rate": None}
+
+
+async def test_the_last_day_and_the_line_over_time(
+    alice: AsyncClient, bob: AsyncClient, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def two_days(self: FakeQuotes, listing: str, since: date) -> Chart | None:
+        if listing != "XEQT.TO":
+            return None
+        today = datetime.now(ZoneInfo("America/Toronto")).date()
+        return Chart(
+            listing,
+            "CAD",
+            {today - timedelta(days=count): Decimal(price) for count, price in prices.items()},
+        )
+
+    prices = {4: "40", 1: "42", 0: "41"}
+    monkeypatch.setattr(FakeQuotes, "chart", two_days)
+    await alice.put("/api/investments", json=body(("XEQT", "10", 40_000)))
+    await db.execute(text("UPDATE balance_record SET as_of = as_of - 3"))
+    await days_go_by(db)
+    await refresh(alice)
+    found = (await alice.get("/api/investments")).json()
+    [holding] = found["accounts"][0]["holdings"]
+    assert holding["day_change_cents"] == -1_000
+    assert [point["cents"] for point in found["history"]] == [40_000, 41_000]
+    assert (await bob.get("/api/investments")).json()["history"] == []

@@ -10,7 +10,7 @@ import { shade, ShareBar } from "./ui/shares";
 
 type Row = Schemas["CategoryChangeRead"];
 
-const SHOWN_FIRST = 6;
+const SHOWN_FIRST = 5;
 const NOTICEABLE_CENTS = 2_000;
 
 /** Said in words, and only when it is big enough to matter. */

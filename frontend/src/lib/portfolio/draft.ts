@@ -2,7 +2,10 @@ import type { Schemas } from "../api";
 import { moneyInputValue, parseMoney } from "../format";
 import type { Currency, FoundHolding } from "./parse";
 
-type Holding = Omit<Schemas["HoldingRead"], "priced_on" | "listing">;
+type Holding = Pick<
+  Schemas["HoldingRead"],
+  "symbol" | "name" | "quantity" | "value_cents" | "cost_cents"
+>;
 
 /** A holding while it is being typed, so everything is still text. */
 export type Draft = {

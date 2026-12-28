@@ -5,9 +5,9 @@ import { useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
 import { useAction, useApi } from "@/lib/hooks";
+import { Nudge } from "./nudge";
 import { Button } from "./ui/button";
 import { ErrorNote } from "./ui/feedback";
-import { Icon } from "./ui/icon";
 
 type Wish = Schemas["WishRead"];
 type Decision = "bought" | "skipped";
@@ -76,7 +76,7 @@ export function WishesPanel() {
       aria-labelledby="wishes-title"
       className="mt-6 scroll-mt-20 animate-rise rounded-md bg-surface p-5 sm:p-7"
     >
-      <h2 id="wishes-title" className="text-xl">
+      <h2 id="wishes-title" className="card-title">
         Sleeping on it
       </h2>
       {data.skipped_count > 0 && (
@@ -130,19 +130,9 @@ export function WishLink() {
   const [first, ...rest] = data?.waiting.filter((wish) => wish.days_left === 0) ?? [];
   if (!first) return null;
   return (
-    <Link
-      href="/afford#wishes"
-      className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
-    >
-      <Icon name="moon" className="size-6 shrink-0 text-accent" />
-      <span className="min-w-0 grow break-words">
-        <strong>Slept on it?</strong> {first.name}
-        {rest.length > 0 && ` and ${rest.length} more`}: still want it?
-      </span>
-      <Icon
-        name="arrow"
-        className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-      />
-    </Link>
+    <Nudge href="/afford#wishes" icon="moon" title="Slept on it?">
+      {first.name}
+      {rest.length > 0 && ` and ${rest.length} more`}: still want it?
+    </Nudge>
   );
 }

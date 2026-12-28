@@ -15,6 +15,8 @@ import {
 
 export const metadata: Metadata = {
   title: { default: "Affordly: your money, month by month", template: "%s · Affordly" },
+  // An iPhone reads these instead of the manifest.
+  appleWebApp: { capable: true, title: "Affordly" },
   description:
     "A personal finance tracker for Canada. Bring in statements and portfolio screenshots, and see every account, every month, sorted for you.",
 };

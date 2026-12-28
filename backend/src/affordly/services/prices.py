@@ -136,6 +136,8 @@ async def update_prices(
         moved[holding.account_id] = moved.get(holding.account_id, 0) + change
         before[holding.account_id] = max(priced_on, before.get(holding.account_id, priced_on))
         holding.value_cents = found.value_cents
+        holding.day_change_cents = found.change_cents
+        holding.day_change_on = found.traded_on
         holding.priced_on = today
     await session.flush()
     for account_id, change in moved.items():

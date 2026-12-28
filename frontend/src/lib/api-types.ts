@@ -2233,6 +2233,10 @@ export interface components {
             priced_on: string | null;
             /** Listing */
             listing: string | null;
+            /** Day Change Cents */
+            day_change_cents: number | null;
+            /** Day Change On */
+            day_change_on: string | null;
             /** Gain Cents */
             gain_cents: number | null;
         };
@@ -2276,6 +2280,10 @@ export interface components {
             priced_on: string | null;
             /** Listing */
             listing: string | null;
+            /** Day Change Cents */
+            day_change_cents: number | null;
+            /** Day Change On */
+            day_change_on: string | null;
         };
         /**
          * HoldingsInput
@@ -2455,6 +2463,8 @@ export interface components {
         Investments: {
             /** Accounts */
             accounts: components["schemas"]["InvestmentAccount"][];
+            /** History */
+            history: components["schemas"]["ValuePoint"][];
         };
         /** KeyNumberRead */
         KeyNumberRead: {
@@ -3922,6 +3932,16 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValuePoint */
+        ValuePoint: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Cents */
+            cents: number;
         };
         /**
          * Verdict

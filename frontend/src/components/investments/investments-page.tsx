@@ -5,8 +5,10 @@ import { KIND_LABELS } from "@/lib/accounts";
 import type { Schemas } from "@/lib/api";
 import { longDate, money, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { lastDay } from "@/lib/portfolio/day";
 import { draftFromHolding } from "@/lib/portfolio/draft";
 import { isPicture } from "@/lib/statement-file";
+import { BalanceChart } from "../accounts/balance-chart";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
 import { DropZone } from "../ui/drop-zone";
@@ -15,7 +17,7 @@ import { LearnLink } from "../learn/learn-link";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { Icon } from "../ui/icon";
 import { shade, ShareBar } from "../ui/shares";
-import { Change, HoldingList, isKnown } from "./holding-list";
+import { Change, Day, HoldingList, isKnown } from "./holding-list";
 import { HoldingsEditor } from "./holdings-editor";
 import { PictureReview } from "./picture-review";
 
@@ -131,15 +133,21 @@ function Mix({ holdings }: { holdings: Holding[] }) {
 
 export function InvestmentsPage() {
   const { data, error, mutate } = useApi<Schemas["Investments"]>("/investments");
+  if (error) return <LoadFailed error={error} retry={() => mutate()} />;
+  if (!data) return <Loading what="your investments" />;
+  return <Investments data={data} />;
+}
+
+function Investments({ data }: { data: Schemas["Investments"] }) {
   const [pictures, setPictures] = useState<{ id: string; file: File }[]>([]);
   const [editing, setEditing] = useState<Account | "new">();
   const [notice, setNotice] = useState<string>();
   const [problem, setProblem] = useState<string>();
-  if (error) return <LoadFailed error={error} retry={() => mutate()} />;
-  if (!data) return <Loading what="your investments" />;
-
-  const { accounts } = data;
+  const { accounts, history } = data;
   const holdings = accounts.flatMap((account) => account.holdings);
+  // Someone who has holdings came to see them. This stays put while a picture is being read.
+  const [startsEmpty] = useState(holdings.length === 0);
+  const move = lastDay(holdings);
   const total = accounts.reduce((sum, account) => sum + (account.balance_cents ?? 0), 0);
   // Cash has no gain, and a holding without a price paid says nothing about one.
   const known = holdings.filter(isKnown);
@@ -157,12 +165,45 @@ export function InvestmentsPage() {
     setPictures((all) => [...all, ...usable.map((file) => ({ id: crypto.randomUUID(), file }))]);
   }
 
+  const adding = (
+    <>
+      {pictures.map(({ id, file }) => (
+        <PictureReview
+          key={id}
+          file={file}
+          onRemove={() => setPictures((all) => all.filter((picture) => picture.id !== id))}
+        />
+      ))}
+      <DropZone
+        label="Choose screenshots"
+        accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
+        compact={holdings.length > 0}
+        onFiles={addFiles}
+      >
+        <div>
+          <h2 className="text-lg">
+            {holdings.length > 0 ? "Update from a screenshot" : "Add a screenshot of your holdings"}
+          </h2>
+          <p className="mt-1 max-w-prose text-ink-soft">
+            Wealthsimple, Questrade or any other broker. Drop, choose or paste it. It is read on
+            your device and never sent to us.
+          </p>
+        </div>
+      </DropZone>
+    </>
+  );
+
   return (
     <>
       <PageHeader title="Investments">
         {total > 0 ? (
           <>
             <p className="display figure mt-5 text-5xl text-ink sm:text-7xl">{money(total)}</p>
+            {move && (
+              <p className="mt-2 text-lg font-semibold text-ink">
+                <Day move={move} />
+              </p>
+            )}
             <p className="mt-1">
               in {plural(accounts.length, "account")}
               {known.length > 0 && worth !== cost && (
@@ -184,31 +225,18 @@ export function InvestmentsPage() {
       <div className="space-y-4">
         {notice && <SuccessNote>{notice}</SuccessNote>}
         {problem && <ErrorNote>{problem}</ErrorNote>}
-        {pictures.map(({ id, file }) => (
-          <PictureReview
-            key={id}
-            file={file}
-            onRemove={() => setPictures((all) => all.filter((picture) => picture.id !== id))}
-          />
-        ))}
-        <DropZone
-          label="Choose screenshots"
-          accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp"
-          compact={holdings.length > 0}
-          onFiles={addFiles}
-        >
-          <div>
-            <h2 className="text-lg">
-              {holdings.length > 0
-                ? "Update from a screenshot"
-                : "Add a screenshot of your holdings"}
-            </h2>
-            <p className="mt-1 max-w-prose text-ink-soft">
-              Wealthsimple, Questrade or any other broker. Drop, choose or paste it. It is read on
-              your device and never sent to us.
+        {startsEmpty && adding}
+        {history.length > 1 && (
+          <Panel title="Worth over time">
+            <BalanceChart
+              history={{ known: [], lines: [history] }}
+              what="What your investments were worth, day by day"
+            />
+            <p className="mt-4 text-sm text-ink-soft">
+              This includes money you put in or took out, not only what the market did.
             </p>
-          </div>
-        </DropZone>
+          </Panel>
+        )}
         {accounts.length > 0 && (
           <div className="grid items-start gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]">
             {accounts.map((account) => (
@@ -217,6 +245,7 @@ export function InvestmentsPage() {
             {holdings.length > 1 && <Mix holdings={holdings} />}
           </div>
         )}
+        {!startsEmpty && adding}
         <Button look="quiet" className="px-2!" onClick={() => setEditing("new")}>
           Or type them in
         </Button>

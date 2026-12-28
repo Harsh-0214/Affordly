@@ -271,6 +271,15 @@
   line-height: 0.95;
 }
 
+/* The name of a card. Nothing else inside a card is written this big, apart from its one number. */
+@utility card-title {
+  font-size: clamp(1.625rem, 1.45rem + 0.75vw, 2rem);
+  font-weight: 760;
+  font-stretch: 114%;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
 /* An icon that draws itself. No line in the set is longer than 64. */
 @utility drawn {
   & > * {

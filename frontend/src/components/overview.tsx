@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { type Schemas } from "@/lib/api";
-import { money, monthAndYear, monthName, plural } from "@/lib/format";
+import { money, monthAndYear, monthName, monthShort, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
 import { type Part, USUAL_LAYOUT } from "@/lib/layout";
 import { ALL, previousMonth, useMonths, usePeriod } from "@/lib/period";
@@ -60,40 +60,42 @@ function Totals({ came, went, sides }: { came: number; went: number; sides?: Sid
   // Without a single answer there is nothing to tell apart yet.
   const felt = sides && (sides.good_cents > 0 || sides.bad_cents > 0) ? sides : undefined;
   return (
-    <dl className="flex animate-rise flex-col gap-8 rounded-md bg-surface p-5 [animation-delay:60ms] sm:p-7">
-      {[
-        { label: "Money in", cents: came, tone: "bg-in" },
-        { label: "Money out", cents: went, tone: "bg-out", sides: felt },
-      ].map(({ label, cents, tone, sides: split }) => (
-        <div key={label}>
-          <dt className="font-semibold">{label}</dt>
-          <dd className="figure mt-1 mb-4 text-4xl lg:text-5xl font-bold tracking-tight">
-            {money(cents, { round: true })}
-          </dd>
-          <dd>
-            {split ? (
-              <Link href="/worth-it" className="block rounded-sm hover:opacity-85">
-                <SidesBar sides={split} top={top} className="h-4 lg:h-7" />
-                <SidesLegend sides={split} className="mt-3" />
-              </Link>
-            ) : (
-              <span aria-hidden className="block h-4 overflow-hidden lg:h-7 rounded-full bg-well">
-                <span
-                  className={`block h-full animate-grow rounded-full ${tone}`}
-                  style={{ width: `${(Math.max(cents, 0) / top) * 100}%` }}
-                />
-              </span>
-            )}
+    <Panel title="In and out" className="flex flex-col [animation-delay:60ms]">
+      <dl className="flex grow flex-col gap-7">
+        {[
+          { label: "Money in", cents: came, tone: "bg-in" },
+          { label: "Money out", cents: went, tone: "bg-out", sides: felt },
+        ].map(({ label, cents, tone, sides: split }) => (
+          <div key={label}>
+            <dt className="font-semibold">{label}</dt>
+            <dd className="figure mt-0.5 mb-3 text-3xl font-bold tracking-tight">
+              {money(cents, { round: true })}
+            </dd>
+            <dd>
+              {split ? (
+                <Link href="/worth-it" className="block rounded-sm hover:opacity-85">
+                  <SidesBar sides={split} top={top} className="h-4 lg:h-7" />
+                  <SidesLegend sides={split} className="mt-3" />
+                </Link>
+              ) : (
+                <span aria-hidden className="block h-4 overflow-hidden lg:h-7 rounded-full bg-well">
+                  <span
+                    className={`block h-full animate-grow rounded-full ${tone}`}
+                    style={{ width: `${(Math.max(cents, 0) / top) * 100}%` }}
+                  />
+                </span>
+              )}
+            </dd>
+          </div>
+        ))}
+        <div className="mt-auto flex items-baseline justify-between gap-4 border-t border-line pt-5">
+          <dt className="font-semibold">{kept < 0 ? "Overspent" : "Kept"}</dt>
+          <dd className={`display figure text-4xl ${kept < 0 ? "text-stop" : "text-go"}`}>
+            {money(Math.abs(kept), { round: true })}
           </dd>
         </div>
-      ))}
-      <div className="mt-auto flex items-baseline justify-between gap-4 border-t border-line pt-5">
-        <dt className="font-semibold">{kept < 0 ? "Overspent" : "Kept"}</dt>
-        <dd className={`display figure text-4xl ${kept < 0 ? "text-stop" : "text-go"}`}>
-          {money(Math.abs(kept), { round: true })}
-        </dd>
-      </div>
-    </dl>
+      </dl>
+    </Panel>
   );
 }
 
@@ -191,6 +193,8 @@ export function Overview() {
   const felt = picture.data?.months.find(({ month }) => month === comparison.month);
   const isLatest = place === grid.months.length - 1;
   const layout = me.overview_layout ?? USUAL_LAYOUT;
+  // Over many months, the months next to each other are the story.
+  const shown: Part[] = !me.overview_layout && everything ? ["chart", ...layout] : layout;
 
   const parts: Record<Part, () => ReactNode> = {
     safe: () => <SafeToSpend />,
@@ -201,7 +205,7 @@ export function Overview() {
         <AllCategories grid={grid} />
       ) : (
         <Panel
-          title={`Where it went in ${monthName(comparison.month)}`}
+          title="Where it went"
           aside={
             <Link
               href="/worth-it"
@@ -217,7 +221,7 @@ export function Overview() {
             sides={Object.fromEntries((felt?.categories ?? []).map((row) => [row.category, row]))}
             before={
               comparison.is_partial
-                ? `the first ${plural(comparison.through_day, "day")} of ${before}`
+                ? `${monthShort(previousMonth(comparison.month))} 1 to ${comparison.through_day}`
                 : before
             }
           />
@@ -246,25 +250,19 @@ export function Overview() {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-5 flex items-center justify-between gap-1 sm:gap-3">
         <PeriodBar months={grid.months} value={everything ? ALL : comparison.month} onPick={pick} />
-        <Button look="quiet" className="px-2! no-underline!" onClick={() => setCustomizing(true)}>
+        <Button
+          look="quiet"
+          className="px-2! no-underline! max-sm:hidden!"
+          onClick={() => setCustomizing(true)}
+        >
           <Icon name="layout" />
           Customize
         </Button>
       </div>
       <CardPaymentsNote />
       <PayNote />
-      {!everything && (
-        <div className="mb-4 grid gap-4 empty:hidden xl:grid-flow-col xl:auto-cols-fr">
-          {isLatest && <WishLink />}
-          {isLatest && Boolean(picture.data?.to_rate_count) && (
-            <RateLink count={picture.data!.to_rate_count} />
-          )}
-          {week.data?.week && isLatest && <WeekLink week={week.data.week} />}
-          <RecapLink insights={insights} />
-        </div>
-      )}
       <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
@@ -276,16 +274,37 @@ export function Overview() {
           sides={everything ? undefined : felt}
         />
       </div>
+      {!everything && (
+        // Without anything to do there is no list, and then no card either.
+        <Panel title="Waiting for you" className="mb-4 not-has-[li]:hidden">
+          <ul className="-mb-2 grid gap-x-8 md:grid-cols-2 2xl:grid-cols-4">
+            {isLatest && <WishLink />}
+            {isLatest && Boolean(picture.data?.to_rate_count) && (
+              <RateLink count={picture.data!.to_rate_count} />
+            )}
+            {week.data?.week && isLatest && <WeekLink week={week.data.week} />}
+            <RecapLink insights={insights} />
+          </ul>
+        </Panel>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
-        {layout.map((part) => (
+        {shown.map((part) => (
           <div
             key={part}
-            className={`min-w-0 empty:hidden *:h-full ${WIDE.includes(part) ? "lg:col-span-2" : ""}`}
+            className={`min-w-0 empty:hidden *:h-full ${WIDE.includes(part) || (everything && part === "chart") ? "lg:col-span-2" : ""}`}
           >
             {parts[part]()}
           </div>
         ))}
       </div>
+      <Button
+        look="secondary"
+        className="mt-4 w-full sm:hidden!"
+        onClick={() => setCustomizing(true)}
+      >
+        <Icon name="layout" />
+        Customize this page
+      </Button>
       <Disclaimer />
       {customizing && <Customize layout={layout} close={() => setCustomizing(false)} />}
     </>

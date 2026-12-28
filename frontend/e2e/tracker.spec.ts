@@ -47,18 +47,19 @@ test("the month table adds up and opens what is behind a number", async ({ page 
 test("choose what the overview shows and in which order", async ({ page }) => {
   await startDemo(page);
   const headings = page.getByRole("main").getByRole("heading", { level: 2 });
-  await expect(headings.first()).toHaveText("Safe to spend");
-  await page.getByRole("button", { name: "Customize" }).click();
+  // The month and the small things to do always come first.
+  await expect(headings).toContainText(["In and out", "Waiting for you", "Safe to spend"]);
+  await page.getByRole("button", { name: /^Customize/ }).click();
   const dialog = page.getByRole("dialog", { name: "Customize the overview" });
   await expectAccessible(page);
   await dialog.getByRole("checkbox", { name: "Watch out for" }).uncheck();
-  for (let step = 0; step < 7; step++) {
+  for (let step = 0; step < 5; step++) {
     await dialog.getByRole("button", { name: "Move Goals up" }).click();
   }
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   await page.reload();
-  await expect(headings.first()).toHaveText("Goals");
+  await expect(headings.nth(2)).toHaveText("Goals");
   await expect(page.getByRole("region", { name: "Watch out for" })).toHaveCount(0);
 });
 

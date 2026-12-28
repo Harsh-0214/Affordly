@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible, signUp } from "./helpers";
+import { expectAccessible, signUp, startDemo } from "./helpers";
 
 test("holdings follow the market by themselves", async ({ page }) => {
   await signUp(page);
@@ -67,4 +67,14 @@ test("the US dollar rate is only asked for when we cannot find it", async ({ pag
   await expect(dialog.getByText("$140.00")).toBeVisible();
   await dialog.getByRole("button", { name: "Save holdings" }).click();
   await expect(page.getByText("TFSA is up to date.")).toBeVisible();
+});
+
+test("shows how the day went, and the value over time", async ({ page }) => {
+  await startDemo(page);
+  await expect(page.getByRole("region", { name: "Investments" })).toContainText("Up $117");
+  await page.goto("/investments");
+  await expect(page.getByText("Up $117 (0.7%) today")).toBeVisible();
+  const chart = page.getByRole("region", { name: "Worth over time" });
+  await expect(chart).toContainText("$21,000.00");
+  await expectAccessible(page);
 });

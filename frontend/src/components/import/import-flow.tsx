@@ -262,7 +262,7 @@ export function ImportFlow() {
           >
             {files.length === 0 && (
               <div>
-                <h2 className="text-xl">Drop your files here</h2>
+                <h2 className="card-title">Drop your files here</h2>
                 <p className="mt-1 max-w-md text-ink-soft">
                   Credit card, chequing and savings statements as CSV or PDF, and screenshots of
                   your investments.

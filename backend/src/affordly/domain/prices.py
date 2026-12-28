@@ -37,7 +37,9 @@ class Chart:
 class Update:
     listing: str
     value_cents: int
-    priced_on: date
+    traded_on: date
+    change_cents: int | None
+    """How much that day moved it. None without a day before it."""
 
 
 def listings_for(symbol: str) -> list[str]:
@@ -87,7 +89,10 @@ def follow(
     worth = _worth(chart, quantity, as_of, usd)
     if not worth:
         return None
-    return Update(chart.listing, worth, max(day for day in chart.closes if day <= as_of))
+    *earlier, traded_on = sorted(day for day in chart.closes if day <= as_of)
+    before = _worth(chart, quantity, earlier[-1], usd) if earlier else None
+    change = None if before is None else worth - before
+    return Update(chart.listing, worth, traded_on, change)
 
 
 def choices(charts: Sequence[Chart], usd: Chart | None, as_of: date) -> list[tuple[str, int]]:

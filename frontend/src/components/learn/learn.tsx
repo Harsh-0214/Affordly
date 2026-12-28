@@ -124,7 +124,7 @@ export function Learn() {
           <div className="rounded-md bg-surface p-3 sm:p-5">
             {GROUPS.map((group) => (
               <section key={group.id} aria-labelledby={`group-${group.id}`} className="pt-4 pb-2">
-                <h2 id={`group-${group.id}`} className="px-3 pb-2 text-xl">
+                <h2 id={`group-${group.id}`} className="px-3 pb-2 card-title">
                   {group.title}
                 </h2>
                 <ul className="grid gap-x-4 md:grid-cols-2 min-[120rem]:grid-cols-3">

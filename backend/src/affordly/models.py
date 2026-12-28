@@ -226,6 +226,9 @@ class Holding(Base):
     listing: Mapped[str | None] = mapped_column(String(24))
     """Whose price it follows, such as XEQT.TO. Empty when we looked and nothing fits."""
     checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    day_change_cents: Mapped[int | None] = mapped_column(BigInteger)
+    day_change_on: Mapped[date | None]
+    """The last trading day, and how much it moved the value."""
 
 
 class MerchantRule(Base):

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { useAction } from "@/lib/hooks";
-import { movePart, type Part, PART_NAMES, USUAL_LAYOUT } from "@/lib/layout";
+import { movePart, type Part, PART_NAMES, ALL_PARTS } from "@/lib/layout";
 import { Button } from "./ui/button";
 import { Dialog } from "./ui/dialog";
 import { ErrorNote } from "./ui/feedback";
@@ -16,7 +16,7 @@ const MOVE =
 export function Customize({ layout, close }: { layout: Part[]; close: () => void }) {
   const { run, busy, error } = useAction();
   const [shown, setShown] = useState(layout);
-  const hidden = USUAL_LAYOUT.filter((part) => !shown.includes(part));
+  const hidden = ALL_PARTS.filter((part) => !shown.includes(part));
 
   async function save() {
     if (await run(() => api("/me", "PATCH", { overview_layout: shown }))) close();
@@ -78,7 +78,7 @@ export function Customize({ layout, close }: { layout: Part[]; close: () => void
         <Button busy={busy} onClick={save}>
           Save
         </Button>
-        <Button look="quiet" onClick={() => setShown(USUAL_LAYOUT)}>
+        <Button look="quiet" onClick={() => setShown(ALL_PARTS)}>
           Back to the usual
         </Button>
       </div>

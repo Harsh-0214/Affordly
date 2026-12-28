@@ -1,6 +1,7 @@
 """What an investment account holds. The holdings also set the balance of the account."""
 
 import uuid
+from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -10,8 +11,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.accounts import INVESTABLE, AccountKind
+from affordly.domain.balance_history import Point
+from affordly.domain.net_worth import added_up
 from affordly.errors import AppError
-from affordly.models import Account, Holding
+from affordly.models import Account, BalanceRecord, Holding
 from affordly.services.accounts import record_balance
 from affordly.services.ledger import find_or_create_account, list_accounts
 
@@ -40,6 +43,18 @@ async def list_holdings(
         for account in await list_accounts(session, user_id)
         if account.kind in INVESTABLE
     ]
+
+
+async def load_history(session: AsyncSession, user_id: uuid.UUID) -> list[Point]:
+    """What everything invested was worth together, day by day."""
+    known: dict[uuid.UUID, dict[date, int]] = defaultdict(dict)
+    for record in await session.scalars(
+        select(BalanceRecord)
+        .join(Account, Account.id == BalanceRecord.account_id)
+        .where(BalanceRecord.user_id == user_id, Account.kind.in_(INVESTABLE))
+    ):
+        known[record.account_id][record.as_of] = record.cents
+    return added_up(list(known.values()))
 
 
 def _is_same_price(item: HoldingDetails, before: Holding) -> bool:

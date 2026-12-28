@@ -1,5 +1,6 @@
 import type { Schemas } from "@/lib/api";
 import { money } from "@/lib/format";
+import type { DayMove } from "@/lib/portfolio/day";
 
 type Holding = Schemas["HoldingRead"];
 
@@ -15,6 +16,15 @@ export function Change({ value, cost }: { value: number; cost: number }) {
       {change < 0 ? "Down" : "Up"} {money(Math.abs(change), { round: true })}
       {percent}
     </span>
+  );
+}
+
+export function Day({ move }: { move: DayMove }) {
+  if (move.cents === 0) return <>No change {move.when}</>;
+  return (
+    <>
+      <Change value={move.before_cents + move.cents} cost={move.before_cents} /> {move.when}
+    </>
   );
 }
 

@@ -9,6 +9,7 @@ import { previousMonth, usePeriod } from "@/lib/period";
 import { Explanation } from "./explanation";
 import { buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
+import { Nudge } from "./nudge";
 import { Icon, type IconName } from "./ui/icon";
 import { PageHeader } from "./ui/page";
 
@@ -37,7 +38,7 @@ export function RecapCard({
   if (about) query.set(about.kind === "category" ? "category" : "search", String(about.value));
   return (
     <li className="flex animate-rise flex-col rounded-md bg-surface p-5 sm:p-7">
-      <h2 className="flex items-center gap-3 text-xl">
+      <h2 className="flex items-center gap-3 card-title">
         <span
           aria-hidden
           className={`flex size-10 shrink-0 items-center justify-center rounded-sm ${tone}`}
@@ -186,7 +187,7 @@ export function Recap() {
           />
         ))}
         <li className="flex animate-rise flex-col rounded-md bg-tint p-5 sm:p-7">
-          <h2 className="flex items-center gap-3 text-xl">
+          <h2 className="flex items-center gap-3 card-title">
             <span
               aria-hidden
               className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-accent"
@@ -226,23 +227,16 @@ export function RecapLink({ insights }: { insights: Schemas["Insights"] }) {
   // Once December is in, the whole year is the better story. Its months are one press away.
   const isYear = number === "12" && finished.length >= MONTHS_FOR_A_YEAR;
   return (
-    <Link
+    <Nudge
       href={isYear ? `/recap/year?year=${year}` : `/recap?month=${about}`}
-      className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
+      icon={isYear ? "star" : "months"}
+      title={isYear ? `That is a wrap on ${year}!` : `How ${monthName(about)} went`}
     >
-      <Icon name={isYear ? "star" : "months"} className="size-6 shrink-0 text-accent" />
-      <span className="min-w-0 grow">
-        <strong>{isYear ? `That is a wrap on ${year}!` : `How ${monthName(about)} went.`}</strong>{" "}
-        {isYear
-          ? "Your best month, your regular spot and what you kept."
-          : kept
-            ? `You kept ${money(totals.kept_cents, { round: true })}. See what stood out.`
-            : "The good bits, and one thing to try."}
-      </span>
-      <Icon
-        name="arrow"
-        className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-      />
-    </Link>
+      {isYear
+        ? "Your best month, your regular spot and what you kept."
+        : kept
+          ? `You kept ${money(totals.kept_cents, { round: true })}. See what stood out.`
+          : "The good bits, and one thing to try."}
+    </Nudge>
   );
 }

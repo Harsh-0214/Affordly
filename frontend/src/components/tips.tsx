@@ -42,10 +42,10 @@ function List({ title, tips, month }: { title: string; tips: Tip[]; month: strin
   const watch = tips[0]?.is_warning;
   return (
     <section aria-labelledby={id} className="p-5 sm:p-7">
-      <h2 id={id} className="text-xl">
+      <h2 id={id} className="card-title">
         {title}
       </h2>
-      <ul className="mt-3 divide-y divide-line">
+      <ul className="mt-4 divide-y divide-line">
         {tips.map(({ kind, explanation, suggestion }) => {
           const step = STEPS[kind];
           const about = explanation.facts.find(({ kind: sort }) =>
@@ -71,9 +71,9 @@ function List({ title, tips, month }: { title: string; tips: Tip[]; month: strin
                 <Explanation
                   explanation={explanation}
                   categoryName={label}
-                  className="max-w-prose text-lg leading-snug font-medium"
+                  className="max-w-prose leading-snug font-semibold"
                 />
-                <p className="mt-1.5 max-w-prose text-ink-soft">{suggestion}</p>
+                <p className="mt-1 max-w-prose text-sm text-ink-soft">{suggestion}</p>
                 <Link
                   href={query.size ? `${step.href}?${query}` : step.href}
                   className="group inline-flex min-h-9 items-center gap-1.5 font-semibold text-accent underline-offset-4 hover:underline"

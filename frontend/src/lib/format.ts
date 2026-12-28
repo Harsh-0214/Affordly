@@ -45,6 +45,7 @@ function dateFormat(options: Intl.DateTimeFormatOptions): (isoDate: string) => s
 
 export const shortDate = dateFormat({ month: "short", day: "numeric" });
 export const longDate = dateFormat({ month: "long", day: "numeric", year: "numeric" });
+export const weekday = dateFormat({ weekday: "long" });
 const monthAndDay = dateFormat({ month: "long", day: "numeric" });
 export const monthName = dateFormat({ month: "long" });
 export const monthAndYear = dateFormat({ month: "long", year: "numeric" });

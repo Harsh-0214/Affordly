@@ -6482,6 +6482,29 @@
             ],
             "title": "Listing"
           },
+          "day_change_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Cents"
+          },
+          "day_change_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change On"
+          },
           "gain_cents": {
             "anyOf": [
               {
@@ -6503,6 +6526,8 @@
           "cost_cents",
           "priced_on",
           "listing",
+          "day_change_cents",
+          "day_change_on",
           "gain_cents"
         ],
         "title": "HeldRead"
@@ -6652,6 +6677,29 @@
               }
             ],
             "title": "Listing"
+          },
+          "day_change_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change Cents"
+          },
+          "day_change_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day Change On"
           }
         },
         "type": "object",
@@ -6662,7 +6710,9 @@
           "value_cents",
           "cost_cents",
           "priced_on",
-          "listing"
+          "listing",
+          "day_change_cents",
+          "day_change_on"
         ],
         "title": "HoldingRead"
       },
@@ -7186,11 +7236,19 @@
             },
             "type": "array",
             "title": "Accounts"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ValuePoint"
+            },
+            "type": "array",
+            "title": "History"
           }
         },
         "type": "object",
         "required": [
-          "accounts"
+          "accounts",
+          "history"
         ],
         "title": "Investments"
       },
@@ -11410,6 +11468,25 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValuePoint": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "cents"
+        ],
+        "title": "ValuePoint"
       },
       "Verdict": {
         "type": "string",

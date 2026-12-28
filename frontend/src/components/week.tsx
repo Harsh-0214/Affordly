@@ -5,6 +5,7 @@ import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, nearDate, plural, readable, shortDate } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { Nudge } from "./nudge";
 import { Explanation } from "./explanation";
 import { buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
@@ -93,7 +94,7 @@ function OneThing({ week }: { week: WeekRead }) {
       aria-labelledby="one-thing"
       className="flex animate-rise flex-col rounded-md bg-tint p-5 sm:p-7"
     >
-      <h2 id="one-thing" className="flex items-center gap-3 text-xl">
+      <h2 id="one-thing" className="flex items-center gap-3 card-title">
         <span
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-accent"
@@ -259,21 +260,14 @@ export function Week() {
 export function WeekLink({ week }: { week: WeekRead }) {
   const quiet = week.days.filter((cents) => cents <= 0).length;
   return (
-    <Link
+    <Nudge
       href="/week"
-      className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
+      icon="clock"
+      title={`Your week: ${money(week.spent_cents, { round: true })}`}
     >
-      <Icon name="clock" className="size-6 shrink-0 text-accent" />
-      <span className="min-w-0 grow">
-        <strong>Your week: {money(week.spent_cents, { round: true })}.</strong>{" "}
-        {comparison(week) ??
-          (quiet > 0 ? `${plural(quiet, "day")} without spending.` : "Have a look.")}{" "}
-        {week.action.kind === "carry_on" ? "Nothing to fix." : "One thing to do."}
-      </span>
-      <Icon
-        name="arrow"
-        className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
-      />
-    </Link>
+      {comparison(week) ??
+        (quiet > 0 ? `${plural(quiet, "day")} without spending.` : "Have a look.")}{" "}
+      {week.action.kind === "carry_on" ? "Nothing to fix." : "One thing to do."}
+    </Nudge>
   );
 }

@@ -54,7 +54,7 @@ export function QuickBalances({ accounts }: { accounts: Schemas["AccountRead"][]
       aria-labelledby="quick-balances"
       className="animate-rise rounded-md bg-tint p-5 sm:px-7 sm:py-6"
     >
-      <h2 id="quick-balances" className="text-xl">
+      <h2 id="quick-balances" className="card-title">
         How much is in each one today?
       </h2>
       <p className="mt-1 max-w-prose">

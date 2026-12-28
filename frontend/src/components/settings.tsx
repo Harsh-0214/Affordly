@@ -8,6 +8,7 @@ import { forgetFiles } from "@/lib/guess-account";
 import { useAction, useApi, useForget } from "@/lib/hooks";
 import { setTheme, type ThemeChoice, useThemeChoice } from "@/lib/theme";
 import { AppColour } from "./settings/app-colour";
+import { OnYourPhone } from "./settings/on-your-phone";
 import { TextRules } from "./settings/text-rules";
 import { WorkAndPay } from "./settings/work-and-pay";
 import { OwnCategories } from "./own-categories";
@@ -262,6 +263,7 @@ export function Settings() {
         <OwnCategories />
         <TextRules />
         <Appearance />
+        <OnYourPhone />
         <TimeZone me={me} />
         <AiHelper me={me} />
         <YourData />

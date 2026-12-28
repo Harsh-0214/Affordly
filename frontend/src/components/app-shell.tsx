@@ -2,7 +2,7 @@
 
 import { Dialog } from "radix-ui";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
 import { useApi, useForget, useRefresh } from "@/lib/hooks";
@@ -115,6 +115,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const keepPeriod = useKeepPeriod();
   const { data: me, error, mutate } = useApi<Schemas["Me"]>("/me");
   const signedOut = error?.status === 401;
+  const isIn = Boolean(me);
 
   useEffect(() => {
     if (!signedOut) return;
@@ -122,9 +123,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     router.replace("/login");
   }, [signedOut, router]);
 
+  // The app icon on a phone has a shortcut that goes straight to adding something.
+  const asked = useSearchParams().has("add");
+  const stopAdding = () => {
+    setAdding(false);
+    if (asked) router.replace(pathname);
+  };
+
   // Prices move while nobody is looking, so catch up once each time the app opens.
   const caughtUp = useRef(false);
-  const isIn = Boolean(me);
   useEffect(() => {
     if (!isIn || caughtUp.current) return;
     caughtUp.current = true;
@@ -321,7 +328,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </div>
       </nav>
-      {adding && <QuickAdd close={() => setAdding(false)} />}
+      {isIn && (adding || asked) && <QuickAdd close={stopAdding} />}
     </div>
   );
 }

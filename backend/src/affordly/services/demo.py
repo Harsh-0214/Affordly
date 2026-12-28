@@ -21,6 +21,7 @@ from affordly.domain.wishes import Decision, ready_on
 from affordly.domain.work import WorkStatus
 from affordly.models import (
     AccessToken,
+    Holding,
     Profile,
     RateLimitCount,
     SavedHousePlan,
@@ -40,6 +41,7 @@ TO_SAVINGS_CENTS = 18_000
 TO_TFSA_CENTS = 45_000
 TFSA_BEFORE = (2_005_000, 1_845_000, 1_870_000, 1_731_000, 1_690_000, 1_542_000)
 """What the TFSA was worth one month ago, two months ago and so on."""
+DAY_CHANGES = {"XEQT": 9_300, "VFV": 5_040, "SHOP": -2_640}
 WISHES = (
     ("Noise-cancelling headphones", 349_00, 15, None),
     ("Air fryer", 119_00, 2, None),
@@ -183,6 +185,9 @@ async def create_demo_user(
         ],
         today,
     )
+    for holding in await session.scalars(select(Holding).where(Holding.user_id == user.id)):
+        holding.day_change_cents = DAY_CHANGES.get(holding.symbol)
+        holding.day_change_on = today if holding.symbol in DAY_CHANGES else None
     for name, price_cents, days_ago, decision in WISHES:
         added_on = today - timedelta(days=days_ago)
         session.add(

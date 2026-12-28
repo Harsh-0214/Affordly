@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from affordly.domain.balance_history import History, Point
 from affordly.domain.categories import ESSENTIAL, Category
 from affordly.domain.ledger import Entry
-from affordly.domain.net_worth import AccountHistory, net_worth
+from affordly.domain.net_worth import AccountHistory, added_up, net_worth
 from affordly.domain.recurring import find_recurring
 from affordly.domain.refunds import MoneyBack, Returned, is_late, match_refunds
 from affordly.domain.subscriptions import subscriptions
@@ -54,6 +54,15 @@ def test_no_line_without_two_days() -> None:
     assert net_worth([], DAY) is None
     assert net_worth([account("Bank", (0, 100))], DAY) is None
     assert net_worth([AccountHistory("Bank", False, History([], [], None))], DAY) is None
+
+
+def test_a_new_account_never_looks_like_a_gain() -> None:
+    points = added_up([{ago(9): 1_000, ago(2): 1_200}, {ago(2): 5_000, ago(0): 4_900}, {}])
+    assert [(point.day, point.cents) for point in points] == [
+        (ago(9), 6_000),
+        (ago(2), 6_200),
+        (ago(0), 6_100),
+    ]
 
 
 def charge(month: int, cents: int, shop: str, category: str) -> Entry:

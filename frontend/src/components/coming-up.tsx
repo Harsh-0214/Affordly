@@ -8,7 +8,7 @@ import { useApi } from "@/lib/hooks";
 import { Button } from "./ui/button";
 import { Panel } from "./ui/page";
 
-const SHOWN_FIRST = 6;
+const SHOWN_FIRST = 4;
 
 export function useUpcoming() {
   return useApi<Schemas["Upcoming"]>("/upcoming");
@@ -21,8 +21,15 @@ export function ComingUp() {
   const { bills } = upcoming;
   return (
     <Panel
-      title="Bills in the next 30 days"
-      aside={<p className="figure font-bold">{money(upcoming.total_cents, { round: true })}</p>}
+      title="Coming bills"
+      aside={
+        <p className="text-ink-soft">
+          <strong className="figure text-ink">
+            {money(upcoming.total_cents, { round: true })}
+          </strong>{" "}
+          in 30 days
+        </p>
+      }
     >
       {bills.length === 0 ? (
         <p className="text-ink-soft">
@@ -68,7 +75,7 @@ export function SafeToSpend() {
       className="on-night flex animate-rise flex-col justify-between gap-6 rounded-md bg-night p-5 text-white sm:p-7"
     >
       <div>
-        <h2 id="safe" className="text-xl">
+        <h2 id="safe" className="card-title">
           {safe && safe.cents < 0 ? "You are short by" : "Safe to spend"}
         </h2>
         <p className="mt-3 text-3xl font-bold">

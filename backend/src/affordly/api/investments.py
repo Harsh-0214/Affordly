@@ -13,7 +13,12 @@ from affordly.config import get_settings
 from affordly.domain.accounts import INVESTABLE, AccountKind
 from affordly.quotes import FakeQuotes, Quotes, YahooQuotes
 from affordly.rate_limit import check_limit
-from affordly.services.investments import HoldingDetails, list_holdings, save_holdings
+from affordly.services.investments import (
+    HoldingDetails,
+    list_holdings,
+    load_history,
+    save_holdings,
+)
 from affordly.services.prices import look_up, update_prices, usd_rate
 from affordly.services.snapshot import today_for
 
@@ -64,6 +69,9 @@ class HoldingRead(BaseModel):
     priced_on: date | None
     listing: str | None
     """Whose price it follows, such as XEQT.TO. Empty when we looked and nothing fits."""
+    day_change_cents: int | None
+    day_change_on: date | None
+    """The last trading day, and how much it moved the value."""
 
 
 class PricesRead(BaseModel):
@@ -94,8 +102,17 @@ class InvestmentAccount(BaseModel):
     holdings: list[HoldingRead]
 
 
+class ValuePoint(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    cents: int
+
+
 class Investments(BaseModel):
     accounts: list[InvestmentAccount]
+    history: list[ValuePoint]
+    """All of the accounts together, on each day we know something new. Oldest first."""
 
 
 class HoldingsInput(BaseModel):
@@ -135,7 +152,10 @@ async def read_investments(user: CurrentUser, session: Session) -> Investments:
                 holdings=[HoldingRead.model_validate(holding) for holding in holdings],
             )
             for account, holdings in await list_holdings(session, user.id)
-        ]
+        ],
+        history=[
+            ValuePoint.model_validate(point) for point in await load_history(session, user.id)
+        ],
     )
 
 

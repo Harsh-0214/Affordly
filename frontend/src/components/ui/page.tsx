@@ -26,8 +26,8 @@ export function Panel({
       aria-labelledby={id}
       className={`animate-rise rounded-md bg-surface p-5 sm:p-7 ${className}`}
     >
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id={id} className="text-xl">
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <h2 id={id} className="card-title">
           {title}
         </h2>
         {aside}

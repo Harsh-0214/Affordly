@@ -14,8 +14,18 @@ export const PART_NAMES: Record<Part, string> = {
   goals: "Goals",
 };
 
-/** The usual order. A person's own choice replaces it. */
-export const USUAL_LAYOUT = Object.keys(PART_NAMES) as Part[];
+export const ALL_PARTS = Object.keys(PART_NAMES) as Part[];
+
+/** The usual parts, in order. The rest repeats what is above it, so it waits under Customize. */
+export const USUAL_LAYOUT: Part[] = [
+  "safe",
+  "balances",
+  "categories",
+  "bills",
+  "noticed",
+  "investments",
+  "goals",
+];
 
 /** Moves one part by one place, among the ones shown. */
 export function movePart(layout: Part[], part: Part, step: -1 | 1): Part[] {

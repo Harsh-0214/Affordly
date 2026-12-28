@@ -44,5 +44,7 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|icon.svg|ocr/).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|icon.svg|apple-icon.png|icons/|manifest.webmanifest|ocr/).*)",
+  ],
 };

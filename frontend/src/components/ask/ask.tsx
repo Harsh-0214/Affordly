@@ -117,7 +117,7 @@ export function Ask() {
 
       {!asked && (
         <section aria-labelledby="examples" className="mt-6">
-          <h2 id="examples" className="text-xl">
+          <h2 id="examples" className="card-title">
             Try one of these
           </h2>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

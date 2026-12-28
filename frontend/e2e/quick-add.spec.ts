@@ -66,3 +66,17 @@ test("a typed name is sorted, and money can come in", async ({ page, isMobile })
   await page.goto("/spending");
   await expect(page.getByText("+$60.00")).toBeVisible();
 });
+
+test("the app can be installed, with a shortcut to adding something", async ({ page }) => {
+  await startDemo(page);
+  const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+  for (const { src } of manifest.icons) {
+    expect((await page.request.get(src)).headers()["content-type"]).toBe("image/png");
+  }
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  await page.goto(manifest.shortcuts[0].url);
+  await page.getByRole("dialog", { name: "Add a transaction" }).getByLabel("Close").click();
+  await expect(page).toHaveURL("/overview");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

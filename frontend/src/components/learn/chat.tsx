@@ -140,7 +140,7 @@ export function Chat({ examples }: { examples: string[] }) {
       className="flex animate-rise flex-col rounded-md bg-surface p-5 xl:max-h-[calc(100dvh-2.5rem)]"
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h2 id="chat-title" className="flex items-center gap-2.5 text-xl">
+        <h2 id="chat-title" className="flex items-center gap-2.5 card-title">
           <Icon name="ask" className="size-6 text-accent" />
           Ask me anything money
         </h2>

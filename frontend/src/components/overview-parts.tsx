@@ -5,6 +5,8 @@ import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money, plural } from "@/lib/format";
 import { useApi } from "@/lib/hooks";
+import { lastDay } from "@/lib/portfolio/day";
+import { Day } from "./investments/holding-list";
 import { ChallengeLines } from "./goals/challenges";
 import { Panel } from "./ui/page";
 import { CategoryIcon } from "./ui/icon";
@@ -62,6 +64,7 @@ export function InvestmentsPart() {
   if (!data) return null;
   const holdings = data.accounts.flatMap((account) => account.holdings);
   const total = data.accounts.reduce((sum, { balance_cents: cents }) => sum + (cents ?? 0), 0);
+  const move = lastDay(holdings);
   const biggest = holdings.toSorted((a, b) => b.value_cents - a.value_cents).slice(0, 4);
   return (
     <Panel
@@ -70,6 +73,11 @@ export function InvestmentsPart() {
         total > 0 && <p className="figure text-xl font-bold">{money(total, { round: true })}</p>
       }
     >
+      {move && (
+        <p className="-mt-4 mb-4">
+          <Day move={move} />
+        </p>
+      )}
       {holdings.length === 0 ? (
         <p className="mb-2 text-ink-soft">
           Drop in a screenshot of Wealthsimple or another broker and we read the holdings from it.

@@ -33,8 +33,8 @@ def test_every_market_a_symbol_can_be_on() -> None:
 
 def test_the_listing_that_fits_what_you_told_us_is_followed() -> None:
     telus, att = chart("T.TO", "20.10", "19"), chart("T", "27", "28", "USD")
-    assert value(telus, att) == Update("T.TO", 19_000, NOW)
-    assert value(telus, att, cents=37_800) == Update("T", 42_000, NOW)
+    assert value(telus, att) == Update("T.TO", 19_000, NOW, -1_100)
+    assert value(telus, att, cents=37_800) == Update("T", 42_000, NOW, 4_200)
 
 
 def test_nothing_is_better_than_a_guess() -> None:

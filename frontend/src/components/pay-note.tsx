@@ -114,7 +114,7 @@ export function PayNote() {
       aria-labelledby="pay-found"
       className="mb-4 animate-rise rounded-md bg-tint p-5 sm:px-7 sm:py-6"
     >
-      <h2 id="pay-found" className="text-xl">
+      <h2 id="pay-found" className="card-title">
         {editing ? "Make it match your pay" : title(profile)}
       </h2>
       {editing ? (

@@ -84,7 +84,7 @@ export function CardPaymentsNote() {
         <Icon name="card" />
       </span>
       <div className="min-w-0 grow">
-        <h2 id={`${id}-title`} className="text-xl">
+        <h2 id={`${id}-title`} className="card-title">
           {one ? "Is this just you paying yourself?" : "Are these just you paying yourself?"}
         </h2>
         <p className="mt-1.5 max-w-prose">

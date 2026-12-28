@@ -192,7 +192,12 @@ export function HoldingsEditor({
       account_kind: chosen?.kind ?? kind,
       holdings,
     };
-    if (await run(() => api("/investments", "PUT", body))) {
+    const save = async () => {
+      await api("/investments", "PUT", body);
+      // Prices are looked up right away. When that fails, what was typed in still stands.
+      await api("/investments/prices", "POST").catch(() => undefined);
+    };
+    if (await run(save)) {
       onSaved(body.account_name, read.holdings.length);
     }
   }

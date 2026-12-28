@@ -144,7 +144,7 @@ export function RefundsPanel({ onBack }: { onBack: (text: string) => void }) {
       aria-labelledby="refunds-title"
       className="mb-6 scroll-mt-20 animate-rise rounded-md bg-surface px-5 pt-5 pb-1 sm:px-7"
     >
-      <h2 id="refunds-title" className="text-xl">
+      <h2 id="refunds-title" className="card-title">
         Refunds on the way <span className="figure">{money(data.total_cents)}</span>
       </h2>
       <ul className="mt-1 divide-y divide-line">

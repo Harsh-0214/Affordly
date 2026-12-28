@@ -7,10 +7,8 @@ test("the demo shows a useful insight straight away", async ({ page }) => {
     "Until payday on",
   );
   await expect(page.getByRole("region", { name: /^Where it went/ })).toContainText("Groceries");
-  await expect(page.getByRole("region", { name: "Bills in the next 30 days" })).toContainText(
-    "Netflix",
-  );
-  await expect(page.getByRole("region", { name: "What you kept lately" })).toContainText("kept");
+  await expect(page.getByRole("region", { name: "Coming bills" })).toContainText("Netflix");
+  await expect(page.getByRole("region", { name: "In and out" })).toContainText("Kept");
 });
 
 test("signed-out visitors are sent to log in", async ({ page }) => {
