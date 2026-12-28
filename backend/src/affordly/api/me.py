@@ -48,6 +48,8 @@ class Me(BaseModel):
     ai_enabled: bool
     overview_layout: list[OverviewPart] | None
     """None means the usual layout."""
+    app_colour: str | None
+    """None means the usual green."""
 
 
 class MeUpdate(BaseModel):
@@ -56,6 +58,8 @@ class MeUpdate(BaseModel):
     overview_layout: Annotated[list[OverviewPart], Field(max_length=len(OverviewPart))] | None = (
         None
     )
+    app_colour: Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")] | None = None
+    """Send null to go back to green."""
 
     @field_validator("overview_layout")
     @classmethod
@@ -86,6 +90,7 @@ async def read_me(user: CurrentUser, session: Session, assistant: MaybeAssistant
         overview_layout=None
         if user.overview_layout is None
         else [OverviewPart(part) for part in user.overview_layout if part in set(OverviewPart)],
+        app_colour=user.app_colour,
     )
 
 
@@ -99,6 +104,8 @@ async def update_me(
         user.ai_enabled = body.ai_enabled
     if body.overview_layout is not None:
         user.overview_layout = [part.value for part in body.overview_layout]
+    if "app_colour" in body.model_fields_set:
+        user.app_colour = body.app_colour
     session.add(user)
     await session.commit()
     return await read_me(user, session, assistant)

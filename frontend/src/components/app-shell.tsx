@@ -3,16 +3,17 @@
 import { Dialog } from "radix-ui";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, type Schemas } from "@/lib/api";
-import { useApi, useForget } from "@/lib/hooks";
+import { useApi, useForget, useRefresh } from "@/lib/hooks";
 import { forgetFiles } from "@/lib/guess-account";
 import { useKeepPeriod } from "@/lib/period";
-import { EntryDialog } from "./entry-form";
+import { clearColour, matchColour, takeOldColour } from "@/lib/theme";
 import { Logo } from "./logo";
+import { QuickAdd } from "./quick-add";
+import { Screens } from "./screens";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, buttonClass } from "./ui/button";
-import { Dialog as Sheet } from "./ui/dialog";
 import { LoadFailed, Loading } from "./ui/feedback";
 import { Icon, type IconName } from "./ui/icon";
 
@@ -36,6 +37,7 @@ const GROUPS: { title?: string; links: NavLink[] }[] = [
     links: [
       { href: "/budget", label: "Budget", icon: "budget" },
       { href: "/calendar", label: "Bill calendar", icon: "calendar" },
+      { href: "/subscriptions", label: "Subscriptions", icon: "repeat" },
       { href: "/goals", label: "Goals", icon: "goals" },
       { href: "/house", label: "House planner", icon: "house" },
     ],
@@ -86,10 +88,10 @@ function Tab({ icon, active, children }: { icon: IconName; active: boolean; chil
 }
 
 /** The two ways in: files, and typing. */
-function AddButtons({ onEntry, onLeave }: { onEntry: () => void; onLeave?: () => void }) {
+function AddButtons({ onEntry }: { onEntry: () => void }) {
   return (
     <div className="grid gap-2">
-      <Link href="/import" onClick={onLeave} className={buttonClass("primary")}>
+      <Link href="/import" className={buttonClass("primary")}>
         <Icon name="import" />
         Import files
       </Link>
@@ -108,16 +110,40 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [, first] = pathname.split("/");
   const section = { recap: "/months", week: "/overview" }[first ?? ""] ?? `/${first}`;
   const forget = useForget();
+  const refresh = useRefresh();
   const [menuOpen, setMenuOpen] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
   const keepPeriod = useKeepPeriod();
   const { data: me, error, mutate } = useApi<Schemas["Me"]>("/me");
   const signedOut = error?.status === 401;
 
   useEffect(() => {
-    if (signedOut) router.replace("/login");
+    if (!signedOut) return;
+    clearColour();
+    router.replace("/login");
   }, [signedOut, router]);
+
+  // Prices move while nobody is looking, so catch up once each time the app opens.
+  const caughtUp = useRef(false);
+  const isIn = Boolean(me);
+  useEffect(() => {
+    if (!isIn || caughtUp.current) return;
+    caughtUp.current = true;
+    api<Schemas["PricesRead"]>("/investments/prices", "POST")
+      .then(({ updated }) => (updated > 0 ? refresh() : undefined))
+      .catch(() => undefined); // The last known prices are still there.
+  }, [isIn, refresh]);
+
+  const colour = me?.app_colour;
+  useEffect(() => {
+    if (colour === undefined) return;
+    const old = takeOldColour();
+    if (old && !colour) {
+      void api("/me", "PATCH", { app_colour: old }).then(() => mutate());
+    } else {
+      matchColour(colour);
+    }
+  }, [colour, mutate]);
 
   async function logOut() {
     await api("/auth/logout", "POST").catch(() => undefined);
@@ -228,7 +254,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <main id="main" className="px-4 py-5 sm:px-8 lg:pl-4">
           {me ? (
-            <div key={pathname}>{children}</div>
+            <Screens key={pathname}>{children}</Screens>
           ) : error && !signedOut ? (
             <LoadFailed error={error} retry={() => mutate()} />
           ) : (
@@ -252,7 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ul className="grid grid-cols-5 text-xs">
             {TAB_LINKS.slice(0, 2).map(tabItem)}
             <li>
-              <button type="button" className={TAB} onClick={() => setAddOpen(true)}>
+              <button type="button" className={TAB} onClick={() => setAdding(true)}>
                 <span className="contents font-semibold text-white">
                   <span className="flex size-7 items-center justify-center rounded-full bg-marker text-on-slab">
                     <Icon name="plus" className="size-5" />
@@ -296,20 +322,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
         </div>
       </nav>
-      {addOpen && (
-        <Sheet title="Add to Affordly" close={() => setAddOpen(false)}>
-          <div className="grid gap-3">
-            <AddButtons
-              onEntry={() => {
-                setAddOpen(false);
-                setAdding(true);
-              }}
-              onLeave={() => setAddOpen(false)}
-            />
-          </div>
-        </Sheet>
-      )}
-      {adding && <EntryDialog close={() => setAdding(false)} />}
+      {adding && <QuickAdd close={() => setAdding(false)} />}
     </div>
   );
 }

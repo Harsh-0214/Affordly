@@ -2,8 +2,16 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date
+from enum import StrEnum
 
 from affordly.domain.categories import NOT_SPENDING
+
+
+class Rating(StrEnum):
+    """What a person thinks of one purchase, looking back."""
+
+    GOOD = "good"
+    BAD = "bad"
 
 
 @dataclass(frozen=True)
@@ -17,6 +25,7 @@ class Entry:
     category: str
     split_id: str | None = None
     """The same for every part of one purchase that was split. None for a purchase left whole."""
+    verdict: str | None = None
 
     @property
     def is_spending(self) -> bool:

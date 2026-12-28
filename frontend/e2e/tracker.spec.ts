@@ -72,6 +72,7 @@ test("type in entries, change one and delete one", async ({ page }) => {
   await page.goto("/spending");
   await page.getByRole("main").getByRole("button", { name: "Add" }).click();
   const dialog = page.getByRole("dialog", { name: "Add a transaction" });
+  await dialog.getByRole("button", { name: "Use the full form" }).click();
   await dialog.getByLabel("What was it?").fill("Metro");
   await dialog.getByLabel("Amount").fill("lots");
   await dialog.getByRole("button", { name: "Add and enter another" }).click();

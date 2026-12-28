@@ -1,7 +1,7 @@
 """Short tips from a person's own numbers. Each tip is a template with fact references."""
 
 from calendar import month_name
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -100,6 +100,8 @@ class TipInput:
     missing: tuple[str, Gap] | None = None
     """An account with a hole in it."""
     oldest_balance: tuple[str, date] | None = None
+    well_spent: Collection[str] = ()
+    """Categories the person said were mostly worth it. More of those is no reason to worry."""
 
 
 def find_tips(data: TipInput) -> list[Tip]:
@@ -336,6 +338,7 @@ def _biggest_rise(data: TipInput) -> CategoryChange | None:
     def is_noticeable(change: CategoryChange) -> bool:
         return (
             change.category != Category.UNCATEGORIZED
+            and change.category not in data.well_spent
             and change.change_cents >= NOTICEABLE_RISE_CENTS
             and change.change_cents * 4 >= change.previous_cents
         )
@@ -373,6 +376,7 @@ def _category_record(data: TipInput) -> Tip | None:
         usual = sum(others) // len(others)
         if (
             category != Category.UNCATEGORIZED
+            and category not in data.well_spent
             and not (rise and rise.category == category)
             and above > 0
             and cents[here] - usual >= NOTICEABLE_RISE_CENTS

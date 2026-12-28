@@ -1,6 +1,6 @@
 import secrets
 import uuid
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import delete, select
@@ -11,6 +11,7 @@ from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category
 from affordly.domain.demo import PAY_CENTS, build_demo
 from affordly.domain.house import Province
+from affordly.domain.ledger import Rating
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.domain.sorting import SORTER_VERSION
@@ -30,6 +31,7 @@ from affordly.models import (
 from affordly.services.accounts import AccountDetails, record_balance, save_account
 from affordly.services.investments import HoldingDetails, save_holdings
 from affordly.services.ledger import add_rows, find_or_create_account
+from affordly.services.refunds import expect_refund
 from affordly.services.splits import split
 
 TO_SAVINGS_CENTS = 18_000
@@ -71,6 +73,45 @@ async def share_a_meal(session: AsyncSession, user_id: uuid.UUID) -> None:
         await split(session, user_id, dinner.id, parts)
 
 
+GOOD_BUYS = ("KINTON RAMEN", "INDIGO", "CINEPLEX")
+REGRETS = ("UBER EATS", "AMAZON.CA", "WINNERS")
+MOST_REGRETS = 6
+
+
+async def rate_purchases(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """Some answers to begin with, so the good and the bad look different from the first page."""
+    bought = await session.scalars(
+        select(Transaction)
+        .where(Transaction.user_id == user_id, Transaction.amount_cents < 0)
+        .order_by(Transaction.posted_on.desc(), Transaction.id)
+    )
+    regrets = 0
+    for item in bought:
+        if item.description.startswith(GOOD_BUYS):
+            item.verdict = Rating.GOOD
+        elif item.description.startswith(REGRETS) and regrets < MOST_REGRETS:
+            item.verdict = Rating.BAD
+            regrets += 1
+
+
+async def return_something(session: AsyncSession, user_id: uuid.UUID, today: date) -> None:
+    """One thing went back to the shop a few days ago, and the money is still on its way."""
+    asked_on = today - timedelta(days=6)
+    bought = await session.scalar(
+        select(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.category == Category.SHOPPING,
+            Transaction.amount_cents < 0,
+            Transaction.posted_on <= asked_on,
+        )
+        .order_by(Transaction.posted_on.desc(), Transaction.id)
+        .limit(1)
+    )
+    if bought:
+        await expect_refund(session, user_id, bought.id, -bought.amount_cents, asked_on)
+
+
 async def create_demo_user(
     session: AsyncSession, manager: UserManager, *, time_zone: str, hours: int, now: datetime
 ) -> User:
@@ -98,6 +139,8 @@ async def create_demo_user(
         await record_balance(session, account, balance, today)
         await add_rows(session, user.id, account, rows)
     await share_a_meal(session, user.id)
+    await rate_purchases(session, user.id)
+    await return_something(session, user.id, today)
     session.add(
         Profile(
             user_id=user.id,

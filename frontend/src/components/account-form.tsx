@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
-import { ApiError, api, logIn, messageFrom } from "@/lib/api";
+import { ApiError, api, logIn, messageFrom, type Schemas } from "@/lib/api";
 import { useForget } from "@/lib/hooks";
+import { matchColour } from "@/lib/theme";
 import { Button } from "./ui/button";
 import { ErrorNote } from "./ui/feedback";
 import { TextField } from "./ui/field";
@@ -32,6 +33,7 @@ export function AccountForm({ mode }: { mode: "login" | "signup" }) {
         const time_zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
         await api("/me", "PATCH", { time_zone });
       }
+      if (!isSignup) matchColour((await api<Schemas["Me"]>("/me")).app_colour);
       router.push(isSignup ? "/import" : "/overview");
     } catch (caught) {
       setError(caught as Error);

@@ -32,7 +32,8 @@ export function HoldingList({ holdings }: { holdings: Holding[] }) {
             </p>
             {holding.quantity !== null && (
               <p className="figure text-sm text-ink-soft">
-                {shares.format(holding.quantity)} {holding.quantity === 1 ? "share" : "shares"}
+                {shares.format(holding.quantity)} {holding.quantity === 1 ? "share" : "shares"} at{" "}
+                {money(Math.round(holding.value_cents / holding.quantity))}
               </p>
             )}
           </div>

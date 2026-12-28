@@ -54,6 +54,23 @@ async def check_own_rows(
         raise not_found("transaction")
 
 
+async def picked_rows(
+    session: AsyncSession, user_id: uuid.UUID, picked: Sequence[uuid.UUID] | Everything
+) -> list[ColumnElement[bool]]:
+    """The conditions for what the person ticked, once we are sure it is what they saw."""
+    if not isinstance(picked, Everything):
+        await check_own_rows(session, user_id, picked)
+        return [Transaction.user_id == user_id, Transaction.id.in_(picked)]
+    conditions = matching(user_id, picked.wanted)
+    count = await session.scalar(select(func.count()).select_from(Transaction).where(*conditions))
+    if count != picked.expected:
+        raise AppError(409, "list_changed", "Your list just changed. Have another look.")
+    await check_own_rows(session, user_id, picked.except_ids)
+    if picked.except_ids:
+        conditions.append(Transaction.id.not_in(picked.except_ids))
+    return conditions
+
+
 async def assign(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -66,20 +83,7 @@ async def assign(
     await lock_sorting(session, user_id)
     await check_category(session, user_id, category)
     change_id = uuid.uuid4()
-    if isinstance(picked, Everything):
-        conditions = matching(user_id, picked.wanted)
-        count = await session.scalar(
-            select(func.count()).select_from(Transaction).where(*conditions)
-        )
-        if count != picked.expected:
-            raise AppError(409, "list_changed", "Your list just changed. Have another look.")
-        await check_own_rows(session, user_id, picked.except_ids)
-        if picked.except_ids:
-            conditions.append(Transaction.id.not_in(picked.except_ids))
-    else:
-        await check_own_rows(session, user_id, picked)
-        conditions = [Transaction.user_id == user_id, Transaction.id.in_(picked)]
-
+    conditions = await picked_rows(session, user_id, picked)
     still_split = await session.scalar(
         select(func.count()).select_from(Transaction).where(*conditions, is_split())
     )

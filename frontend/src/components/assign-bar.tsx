@@ -130,6 +130,7 @@ export function AssignBar({
   asRule = false,
   onAsRule,
   onAssign,
+  onRate,
   onClear,
 }: {
   count: number;
@@ -143,6 +144,8 @@ export function AssignBar({
   asRule?: boolean;
   onAsRule?: (asRule: boolean) => void;
   onAssign: (category: string, name: string) => unknown;
+  /** Say whether all of them were worth it. */
+  onRate?: (verdict: "good" | "bad") => unknown;
   onClear: () => void;
 }) {
   const { own, label } = useCategories();
@@ -154,7 +157,7 @@ export function AssignBar({
       className="animate-rise rounded-md border border-line-strong bg-surface px-4 py-3 shadow-lg sm:px-6"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex min-w-0 flex-1 basis-40 flex-wrap items-center gap-x-5">
+        <div className="flex min-w-0 flex-1 basis-full flex-wrap items-center gap-x-5 sm:basis-40">
           <p role="status" className="font-bold">
             {plural(count, what)} picked
           </p>
@@ -164,10 +167,30 @@ export function AssignBar({
             </Button>
           )}
         </div>
-        <Button look="quiet" className="px-2! sm:order-last" onClick={onClear}>
+        <Button
+          look="quiet"
+          className="order-1 ml-auto px-2! sm:order-last sm:ml-0"
+          onClick={onClear}
+        >
           Clear
         </Button>
-        <div className="flex w-full gap-3 sm:w-auto">
+        {onRate && (
+          <div role="group" aria-label="Was it worth it?" className="flex gap-2">
+            {(["good", "bad"] as const).map((verdict) => (
+              <Button
+                key={verdict}
+                look="secondary"
+                className="px-4!"
+                disabled={busy || count === 0}
+                onClick={() => onRate(verdict)}
+              >
+                <Icon name={verdict} className="size-4" />
+                {verdict === "good" ? "Worth it" : "Regret"}
+              </Button>
+            ))}
+          </div>
+        )}
+        <div className="order-2 flex w-full gap-3 sm:order-none sm:w-auto">
           <select
             aria-label="Category for everything you picked"
             value={category}

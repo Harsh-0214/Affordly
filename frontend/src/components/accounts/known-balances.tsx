@@ -12,7 +12,7 @@ export function KnownBalances({ account }: { account: Schemas["AccountDetailRead
   if (known.length < 2) return null;
   return (
     <details className="mt-6 border-t border-line pt-3">
-      <summary className="min-h-11 font-semibold">Balances you gave us</summary>
+      <summary className="min-h-11 font-semibold">The balances behind this</summary>
       <ul className="divide-y divide-line">
         {known.toReversed().map(({ day, cents }) => (
           <li key={day} className="py-2">

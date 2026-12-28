@@ -217,6 +217,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/accounts/net-worth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Net Worth
+         * @description What the person owns minus what they owe, over time.
+         */
+        get: operations["read_net_worth_api_accounts_net_worth_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/accounts/{account_id}": {
         parameters: {
             query?: never;
@@ -291,6 +311,26 @@ export interface paths {
         /** Write Holdings */
         put: operations["write_holdings_api_investments_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/investments/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Prices
+         * @description The app asks when it opens. The demo keeps its made-up prices.
+         */
+        post: operations["refresh_prices_api_investments_prices_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -589,6 +629,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/transactions/verdict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Verdict
+         * @description Say whether purchases were worth it, one or many at a time.
+         */
+        post: operations["set_verdict_api_transactions_verdict_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions/bulk/shops": {
         parameters: {
             query?: never;
@@ -620,6 +680,101 @@ export interface paths {
         put?: never;
         /** Undo Many */
         post: operations["undo_many_api_transactions_bulk__change_id__undo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/quick-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Quick Add */
+        get: operations["read_quick_add_api_quick_add_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Refunds
+         * @description Refunds that are still on their way.
+         */
+        get: operations["read_refunds_api_refunds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds/{transaction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Start Refund
+         * @description The person returned this purchase, or part of it.
+         */
+        put: operations["start_refund_api_refunds__transaction_id__put"];
+        post?: never;
+        /** Stop Refund */
+        delete: operations["stop_refund_api_refunds__transaction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/refunds/{transaction_id}/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refund Is Back */
+        post: operations["refund_is_back_api_refunds__transaction_id__back_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Subscriptions
+         * @description Everything that is paid again and again.
+         */
+        get: operations["read_subscriptions_api_subscriptions_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -879,6 +1034,26 @@ export interface paths {
         };
         /** Read Review */
         get: operations["read_review_api_worth_it_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/worth-it/picture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Picture
+         * @description Good buys and regrets: how much of each, where the regrets come from, what is not rated.
+         */
+        get: operations["read_picture_api_worth_it_picture_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1292,7 +1467,7 @@ export interface components {
          * ActionKind
          * @enum {string}
          */
-        ActionKind: "import" | "paid_back" | "sort" | "limit" | "trim" | "save" | "carry_on";
+        ActionKind: "import" | "paid_back" | "refund" | "sort" | "limit" | "trim" | "save" | "carry_on";
         AffordabilityResponse: components["schemas"]["NeedsPrice"] | components["schemas"]["NeedsDetails"] | components["schemas"]["AnswerRead"];
         /** AiExplanationRead */
         AiExplanationRead: {
@@ -1474,12 +1649,8 @@ export interface components {
         BudgetResponse: {
             budget: components["schemas"]["BudgetRead"] | null;
         };
-        /**
-         * BulkUpdate
-         * @description Either exact `ids`, or everything that fits a `filter` apart from `except_ids`.
-         */
+        /** BulkUpdate */
         BulkUpdate: {
-            category: components["schemas"]["AnyCategory"];
             /** Ids */
             ids?: string[] | null;
             filter?: components["schemas"]["PickFilter"] | null;
@@ -1490,6 +1661,7 @@ export interface components {
             except_ids: string[];
             /** Expected */
             expected?: number | null;
+            category: components["schemas"]["AnyCategory"];
             /**
              * Remember Shops
              * @default false
@@ -1551,6 +1723,18 @@ export interface components {
             others: number;
             /** Had Rule */
             had_rule: boolean;
+        };
+        /** CategorySidesRead */
+        CategorySidesRead: {
+            /** Need Cents */
+            need_cents: number;
+            /** Good Cents */
+            good_cents: number;
+            /** Bad Cents */
+            bad_cents: number;
+            /** Open Cents */
+            open_cents: number;
+            category: components["schemas"]["AnyCategory"];
         };
         /**
          * CategorySource
@@ -1947,6 +2131,10 @@ export interface components {
             value_cents: number;
             /** Cost Cents */
             cost_cents: number | null;
+            /** Priced On */
+            priced_on: string | null;
+            /** Listing */
+            listing: string | null;
             /** Gain Cents */
             gain_cents: number | null;
         };
@@ -1986,6 +2174,10 @@ export interface components {
             value_cents: number;
             /** Cost Cents */
             cost_cents: number | null;
+            /** Priced On */
+            priced_on: string | null;
+            /** Listing */
+            listing: string | null;
         };
         /**
          * HoldingsInput
@@ -2280,6 +2472,8 @@ export interface components {
             ai_enabled: boolean;
             /** Overview Layout */
             overview_layout: components["schemas"]["OverviewPart"][] | null;
+            /** App Colour */
+            app_colour: string | null;
         };
         /** MeUpdate */
         MeUpdate: {
@@ -2288,12 +2482,19 @@ export interface components {
             ai_enabled?: boolean | null;
             /** Overview Layout */
             overview_layout?: components["schemas"]["OverviewPart"][] | null;
+            /** App Colour */
+            app_colour?: string | null;
         };
         /**
          * Missing
          * @enum {string}
          */
         Missing: "spending" | "pay" | "payday" | "cash";
+        /** MoneyIsBack */
+        MoneyIsBack: {
+            /** Deposit Id */
+            deposit_id?: string | null;
+        };
         /** MonthFlowRead */
         MonthFlowRead: {
             month: components["schemas"]["MonthText"];
@@ -2315,6 +2516,21 @@ export interface components {
             in_cents: number[];
             /** Out Cents */
             out_cents: number[];
+        };
+        /** MonthSidesRead */
+        MonthSidesRead: {
+            /** Need Cents */
+            need_cents: number;
+            /** Good Cents */
+            good_cents: number;
+            /** Bad Cents */
+            bad_cents: number;
+            /** Open Cents */
+            open_cents: number;
+            /** Month */
+            month: string;
+            /** Categories */
+            categories: components["schemas"]["CategorySidesRead"][];
         };
         MonthText: string;
         /** MonthTotalsRead */
@@ -2379,6 +2595,21 @@ export interface components {
              * @enum {string}
              */
             status: "needs_price";
+        };
+        /** NetWorthRead */
+        NetWorthRead: {
+            /** Points */
+            points: components["schemas"]["WorthRead"][];
+            /** Assumed */
+            assumed: string[];
+            /** Change Cents */
+            change_cents: number;
+            /** Lately Cents */
+            lately_cents: number | null;
+        };
+        /** NetWorthResponse */
+        NetWorthResponse: {
+            net_worth: components["schemas"]["NetWorthRead"] | null;
         };
         /**
          * NoLine
@@ -2504,6 +2735,21 @@ export interface components {
         PasswordChange: {
             current_password: components["schemas"]["Password"];
             new_password: components["schemas"]["Password"];
+        };
+        /**
+         * PatternKind
+         * @enum {string}
+         */
+        PatternKind: "big_one" | "shop" | "category" | "after_pay" | "weekend" | "small" | "less" | "more";
+        /** PatternRead */
+        PatternRead: {
+            kind: components["schemas"]["PatternKind"];
+            explanation: components["schemas"]["ExplanationRead"];
+            /** How */
+            how: string;
+            /** Merchant */
+            merchant: string | null;
+            category: components["schemas"]["AnyCategory"] | null;
         };
         /** PayDecline */
         PayDecline: {
@@ -2644,6 +2890,25 @@ export interface components {
             /** Account Id */
             account_id?: string | null;
             search?: components["schemas"]["SearchText"] | null;
+            side?: components["schemas"]["Side"] | null;
+        };
+        /** PictureRead */
+        PictureRead: {
+            /** Months */
+            months: components["schemas"]["MonthSidesRead"][];
+            /** Patterns */
+            patterns: components["schemas"]["PatternRead"][];
+            /** Regrets */
+            regrets: components["schemas"]["RegretRead"][];
+            /** Monthly Bad Cents */
+            monthly_bad_cents: number;
+            /** Days Clear */
+            days_clear: number | null;
+            boost: components["schemas"]["BoostRead"] | null;
+            /** To Rate */
+            to_rate: components["schemas"]["ToRateRead"][];
+            /** To Rate Count */
+            to_rate_count: number;
         };
         /**
          * PointRead
@@ -2687,6 +2952,11 @@ export interface components {
         /** PreviewRequest */
         PreviewRequest: {
             content: components["schemas"]["StatementText"];
+        };
+        /** PricesRead */
+        PricesRead: {
+            /** Updated */
+            updated: number;
         };
         /** ProfileRead */
         ProfileRead: {
@@ -2736,6 +3006,21 @@ export interface components {
          * @enum {string}
          */
         Province: "AB" | "BC" | "MB" | "NB" | "NL" | "NS" | "NT" | "NU" | "ON" | "PE" | "QC" | "SK" | "YT";
+        /** PurchaseRead */
+        PurchaseRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Amount Cents */
+            amount_cents: number;
+        };
         /** Question */
         Question: {
             item: components["schemas"]["ShortName"];
@@ -2748,6 +3033,15 @@ export interface components {
             /** Answer */
             answer: string;
         };
+        /** QuickAddRead */
+        QuickAddRead: {
+            /** Usuals */
+            usuals: components["schemas"]["UsualRead"][];
+            /** Categories */
+            categories: components["schemas"]["AnyCategory"][];
+            /** Account Id */
+            account_id: string | null;
+        };
         /** QuickTipRead */
         QuickTipRead: {
             /** Text */
@@ -2755,6 +3049,12 @@ export interface components {
             /** Lesson */
             lesson: string;
         };
+        /**
+         * Rating
+         * @description What a person thinks of one purchase, looking back.
+         * @enum {string}
+         */
+        Rating: "good" | "bad";
         /**
          * Reason
          * @enum {string}
@@ -2820,6 +3120,69 @@ export interface components {
             is_active: boolean;
             /** Increase Cents */
             increase_cents: number;
+        };
+        /** RefundInput */
+        RefundInput: {
+            amount_cents: components["schemas"]["PositiveCents"];
+        };
+        /** RefundList */
+        RefundList: {
+            /** Items */
+            items: components["schemas"]["RefundRead"][];
+            /** Total Cents */
+            total_cents: number;
+        };
+        /**
+         * RefundOfRead
+         * @description The person returned it. Without a day it came back, the money is still on its way.
+         */
+        RefundOfRead: {
+            /** Amount Cents */
+            amount_cents: number;
+            /** Refunded On */
+            refunded_on: string | null;
+        };
+        /** RefundRead */
+        RefundRead: {
+            /**
+             * Transaction Id
+             * Format: uuid
+             */
+            transaction_id: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Description */
+            description: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /**
+             * Asked On
+             * Format: date
+             */
+            asked_on: string;
+            /** Days */
+            days: number;
+            /** Is Late */
+            is_late: boolean;
+            deposit: components["schemas"]["DepositRead"] | null;
+        };
+        /** RegretRead */
+        RegretRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /** Times */
+            times: number;
+            /** Cents */
+            cents: number;
+            /**
+             * Is Cutting
+             * @default false
+             */
+            is_cutting: boolean;
         };
         /**
          * ReplyStatus
@@ -3055,6 +3418,25 @@ export interface components {
             rhythm: components["schemas"]["Rhythm"] | null;
         };
         ShortName: string;
+        /**
+         * Side
+         * @enum {string}
+         */
+        Side: "need" | "good" | "bad" | "open";
+        /**
+         * SidesRead
+         * @description Spent on needs, on what was worth it, on regrets, and on what is not rated yet.
+         */
+        SidesRead: {
+            /** Need Cents */
+            need_cents: number;
+            /** Good Cents */
+            good_cents: number;
+            /** Bad Cents */
+            bad_cents: number;
+            /** Open Cents */
+            open_cents: number;
+        };
         /** SoonerRead */
         SoonerRead: {
             /** Months */
@@ -3119,6 +3501,58 @@ export interface components {
             /** Left Cents */
             left_cents: number;
         };
+        /** SubscriptionList */
+        SubscriptionList: {
+            /** Items */
+            items: components["schemas"]["SubscriptionRead"][];
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Yearly Cents */
+            yearly_cents: number;
+        };
+        /** SubscriptionRead */
+        SubscriptionRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            rhythm: components["schemas"]["Rhythm"];
+            /** Latest Cents */
+            latest_cents: number;
+            /** Monthly Cents */
+            monthly_cents: number;
+            /** Charge Count */
+            charge_count: number;
+            /**
+             * Last Charged
+             * Format: date
+             */
+            last_charged: string;
+            /**
+             * Next Expected
+             * Format: date
+             */
+            next_expected: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Increase Cents */
+            increase_cents: number;
+            /** Yearly Cents */
+            yearly_cents: number;
+            /**
+             * Since
+             * Format: date
+             */
+            since: string;
+            /** Paid Cents */
+            paid_cents: number;
+            /** Rose On */
+            rose_on: string | null;
+            /** Rise Yearly Cents */
+            rise_yearly_cents: number;
+            /** Is Need */
+            is_need: boolean;
+            opinion: components["schemas"]["Opinion"] | null;
+        };
         Symbol: string;
         /** TargetUpdate */
         TargetUpdate: {
@@ -3153,6 +3587,16 @@ export interface components {
             explanation: components["schemas"]["ExplanationRead"];
             /** Suggestion */
             suggestion: string;
+        };
+        /** ToRateRead */
+        ToRateRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /** Cents */
+            cents: number;
+            /** Purchases */
+            purchases: components["schemas"]["PurchaseRead"][];
         };
         /**
          * TransactionInput
@@ -3206,6 +3650,9 @@ export interface components {
             category_source: components["schemas"]["CategorySource"];
             /** Is Manual */
             is_manual: boolean;
+            verdict: components["schemas"]["Rating"] | null;
+            side?: components["schemas"]["Side"] | null;
+            refund?: components["schemas"]["RefundOfRead"] | null;
             /**
              * Parts
              * @default []
@@ -3340,6 +3787,14 @@ export interface components {
              */
             is_verified: boolean;
         };
+        /** UsualRead */
+        UsualRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /** Amount Cents */
+            amount_cents: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3358,6 +3813,29 @@ export interface components {
          * @enum {string}
          */
         Verdict: "yes" | "not_yet" | "no";
+        /** VerdictUpdate */
+        VerdictUpdate: {
+            /** Ids */
+            ids?: string[] | null;
+            filter?: components["schemas"]["PickFilter"] | null;
+            /**
+             * Except Ids
+             * @default []
+             */
+            except_ids: string[];
+            /** Expected */
+            expected?: number | null;
+            verdict: components["schemas"]["Rating"] | null;
+        };
+        /** VerdictUpdated */
+        VerdictUpdated: {
+            /** Updated */
+            updated: number;
+            /** Merchant */
+            merchant: string | null;
+            /** Others */
+            others: number;
+        };
         /** WeekActionRead */
         WeekActionRead: {
             kind: components["schemas"]["ActionKind"];
@@ -3389,6 +3867,7 @@ export interface components {
             /** Categories */
             categories: components["schemas"]["CategoryWeekRead"][];
             biggest: components["schemas"]["BiggestRead"] | null;
+            sides: components["schemas"]["SidesRead"];
             action: components["schemas"]["WeekActionRead"];
         };
         /** WeekResponse */
@@ -3447,6 +3926,20 @@ export interface components {
             goal_saving_cents: number;
             /** Monthly Free Cents */
             monthly_free_cents: number;
+        };
+        /** WorthRead */
+        WorthRead: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Cents */
+            cents: number;
+            /** Owned Cents */
+            owned_cents: number;
+            /** Owed Cents */
+            owed_cents: number;
         };
         /**
          * YearKind
@@ -3942,6 +4435,26 @@ export interface operations {
             };
         };
     };
+    read_net_worth_api_accounts_net_worth_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetWorthResponse"];
+                };
+            };
+        };
+    };
     read_account_api_accounts__account_id__get: {
         parameters: {
             query?: never;
@@ -4146,6 +4659,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_prices_api_investments_prices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PricesRead"];
                 };
             };
         };
@@ -4422,6 +4955,7 @@ export interface operations {
                 category?: components["schemas"]["AnyCategory"] | null;
                 account_id?: string | null;
                 search?: string | null;
+                side?: components["schemas"]["Side"] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -4775,6 +5309,39 @@ export interface operations {
             };
         };
     };
+    set_verdict_api_transactions_verdict_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictUpdated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     answer_shops_api_transactions_bulk_shops_post: {
         parameters: {
             query?: never;
@@ -4835,6 +5402,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_quick_add_api_quick_add_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickAddRead"];
+                };
+            };
+        };
+    };
+    read_refunds_api_refunds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundList"];
+                };
+            };
+        };
+    };
+    start_refund_api_refunds__transaction_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_refund_api_refunds__transaction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_is_back_api_refunds__transaction_id__back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoneyIsBack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_subscriptions_api_subscriptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionList"];
                 };
             };
         };
@@ -5359,6 +6081,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewResponse"];
+                };
+            };
+        };
+    };
+    read_picture_api_worth_it_picture_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PictureRead"];
                 };
             };
         };

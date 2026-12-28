@@ -12,8 +12,8 @@ const STEPS: Record<Schemas["TipKind"], { href: string; label: string }> = {
   overspending: { href: "/budget", label: "Open my budget" },
   waste: { href: "/worth-it", label: "See what to cut" },
   fees: { href: "/worth-it", label: "See the fees" },
-  subscriptions: { href: "/worth-it", label: "Check them one by one" },
-  price_rise: { href: "/worth-it", label: "See what to do" },
+  subscriptions: { href: "/subscriptions", label: "Check them one by one" },
+  price_rise: { href: "/subscriptions", label: "See what to do" },
   goal_behind: { href: "/goals", label: "Open my goals" },
   category_rise: { href: "/spending", label: "See the purchases" },
   category_record: { href: "/spending", label: "See the purchases" },
@@ -28,6 +28,7 @@ const STEPS: Record<Schemas["TipKind"], { href: string; label: string }> = {
 const ICONS: Record<string, IconName> = {
   "/budget": "budget",
   "/worth-it": "scale",
+  "/subscriptions": "repeat",
   "/goals": "goals",
   "/spending": "spending",
   "/import": "import",

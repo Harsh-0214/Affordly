@@ -56,6 +56,10 @@ def big_purchase(entries: Sequence[Entry], month: Month) -> Entry | None:
     found = [
         e
         for e in spending
-        if Month.of(e.posted_on) == month and e.spent_cents >= floor and e.merchant not in known
+        if Month.of(e.posted_on) == month
+        and e.spent_cents >= floor
+        and e.merchant not in known
+        # Someone who already rated it knows what it was.
+        and e.verdict is None
     ]
     return max(found, key=lambda e: e.spent_cents, default=None)

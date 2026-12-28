@@ -48,7 +48,7 @@ The person adds files under an account, so the kind of account settles what plus
 
 - **Balance over time.** `domain/balance_history.py` works back from the nearest known balance on or after a day, else rolls forward from the last one. It never crosses a gap in the statements, and flips signs for cards and loans. `services/account_detail.py` gathers the rest of an account's page.
 - **Pay.** `domain/pay.py` finds deposits that look like pay, and how often they come. `pay_offer` decides whether to offer them, and only a press saves them. Between jobs is saved as a pay of zero.
-- **Colour.** `lib/palette.ts` turns one picked colour into every shade the app needs, each with enough contrast. The colour is a cookie, so `app/layout.tsx` puts it in the first HTML and nothing flashes. Only `#rrggbb` is accepted.
+- **Colour.** `lib/palette.ts` turns one picked colour into every shade the app needs, each with enough contrast. The colour is kept with the account (`app_colour`). A cookie holds a copy for whoever is signed in, so `app/layout.tsx` puts it in the first HTML and nothing flashes. Logging out clears it. Only `#rrggbb` is accepted.
 
 ## How the AI is kept honest
 
@@ -71,6 +71,11 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 | Change what counts as a waste | `domain/worth.py`, and the advice in `components/worth-it.tsx` |
 | Add a tip | `domain/tips.py`, its words in `domain/tip_words.py` and `tests/unit/test_tips.py` |
 | Change a savings challenge | `domain/challenges.py`, and its words in `components/goals/challenges.tsx` |
+| Change what counts as good, bad or a need | `domain/sides.py`, and `components/sides.tsx` for how it looks |
+| Change how a refund is matched | `domain/refunds.py` |
+| Change which listing a holding follows | `domain/prices.py`. The source itself is in `quotes.py` |
+| Change adding with a few taps | `domain/quick_add.py` and `components/quick-add.tsx` |
+| Change how pages are cut into sections | `lib/screens.ts` and `components/screens.tsx` |
 | Change what can be split, or how a friend's payment is matched | `domain/splits.py` |
 | Change the one thing the weekly check-in suggests | `domain/week.py` |
 | Change the "What if?" sliders | `room_to_trim` in `domain/spending.py`, and `components/goals/what-if.tsx` |

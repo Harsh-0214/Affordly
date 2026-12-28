@@ -50,9 +50,11 @@ async def set_opinion(
     entries = await load_entries(session, user_id)
     newest = max((entry.posted_on for entry in entries), default=today)
     shop = shops(entries, find_recurring(entries, newest)).get(merchant)
-    if shop is None:
+    if shop is None and not any(e.merchant == merchant and e.is_spending for e in entries):
         raise not_found("shop")
-    values = {"opinion": opinion, "decided_on": today, "before_cents": shop.monthly_cents}
+    # A shop from long ago can still be judged. It just costs nothing a month any more.
+    before = shop.monthly_cents if shop else 0
+    values = {"opinion": opinion, "decided_on": today, "before_cents": before}
     await session.execute(
         insert(MerchantOpinion)
         .values(user_id=user_id, merchant_key=merchant, **values)

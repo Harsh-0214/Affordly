@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 from affordly.api.explanations import ExplanationRead, explanation_read
 from affordly.api.fields import AnyCategory, MonthText
+from affordly.api.worth import SidesRead
 from affordly.auth import CurrentUser, Session
 from affordly.domain.periods import Month
 from affordly.domain.recap import RecapKind, month_recap
@@ -65,6 +66,7 @@ class WeekRead(BaseModel):
     days: list[int]
     categories: list[CategoryWeekRead]
     biggest: BiggestRead | None
+    sides: SidesRead
     action: WeekActionRead
 
 
@@ -329,6 +331,7 @@ async def read_week(user: CurrentUser, session: Session) -> WeekResponse:
             days=week.days,
             categories=[CategoryWeekRead.model_validate(found) for found in week.categories],
             biggest=BiggestRead.model_validate(week.biggest) if week.biggest else None,
+            sides=SidesRead.model_validate(week.sides),
             action=WeekActionRead(
                 kind=action.kind,
                 explanation=explanation_read(action.segments, action.facts),

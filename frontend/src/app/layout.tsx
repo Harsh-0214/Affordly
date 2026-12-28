@@ -5,7 +5,13 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import type { CSSProperties, ReactNode } from "react";
 import { paletteFor } from "@/lib/palette";
-import { COLOUR_COOKIE, parseColour, parseTheme, THEME_COOKIE } from "@/lib/theme-cookie";
+import {
+  COLOUR_COOKIE,
+  parseColour,
+  parseTheme,
+  SESSION_COOKIES,
+  THEME_COOKIE,
+} from "@/lib/theme-cookie";
 
 export const metadata: Metadata = {
   title: { default: "Affordly: your money, month by month", template: "%s · Affordly" },
@@ -21,7 +27,10 @@ async function pickedTheme() {
 
 /** Sent with the page itself, so nothing is ever painted in the wrong colour first. */
 async function pickedColours(): Promise<CSSProperties | undefined> {
-  const picked = parseColour((await cookies()).get(COLOUR_COOKIE)?.value);
+  const jar = await cookies();
+  // The colour belongs to an account, so without one the app comes in its own green.
+  if (!SESSION_COOKIES.some((name) => jar.has(name))) return undefined;
+  const picked = parseColour(jar.get(COLOUR_COOKIE)?.value);
   return picked ? (paletteFor(picked) as CSSProperties) : undefined;
 }
 

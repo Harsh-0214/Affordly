@@ -10,6 +10,7 @@ os.environ.update(
     RATE_LIMITS_ENABLED="false",
     APP_ORIGIN="http://test",
     AI_MODE="anthropic",
+    PRICE_MODE="fake",
 )
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("ANTHROPIC_MODEL", None)

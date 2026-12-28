@@ -6,7 +6,7 @@ Affordly is a personal finance web app for everyday people in Canada. It turns b
 
 In scope: CSV and PDF import, built-in and own categories, spending worth cutting, coming bills, recurring charges, monthly comparison, budget, "Can I afford this?", savings goals, house planner, tips, optional AI wording, export, account deletion, and a no-signup demo.
 
-Out of scope: bank connections, live investment prices, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
+Out of scope: bank connections, tax advice, shared households, multiple currencies, native apps, email delivery (so no password reset yet), and deployment.
 
 ## Assumptions
 
@@ -66,7 +66,7 @@ No queue, cache server or extra service is needed.
 | `profile` | user_id, pay_cents, pay_frequency, next_pay_date, cash_cents, cash_updated_on, cushion_cents |
 | `account` | id, user_id, name, kind, balance_cents, balance_updated_on, is_spendable |
 | `transaction` | id, user_id, account_id, posted_on, description, merchant_key, amount_cents, category, category_source, fingerprint, is_manual |
-| `holding` | id, user_id, account_id, symbol, name, quantity, value_cents, cost_cents |
+| `holding` | id, user_id, account_id, symbol, name, quantity, value_cents, cost_cents, priced_on, listing, checked_at |
 | `merchant_rule` | user_id, merchant_key, category, source (user or ai) |
 | `custom_category` | key, user_id, name, is_need |
 | `merchant_opinion` | user_id, merchant_key, opinion (keep or cut), decided_on, before_cents |
@@ -89,12 +89,16 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Me | `GET/PATCH /me`, `POST /me/password`, `POST /me/delete`, `GET /me/export`, `GET /me/export/transactions` |
 | Profile | `GET/PATCH /profile` |
 | Import | `POST /imports/preview`, `POST /imports/check`, `POST /imports` |
-| Accounts | `GET/POST /accounts`, `PUT/DELETE /accounts/{id}` |
+| Accounts | `GET/POST /accounts`, `GET /accounts/net-worth`, `PUT/DELETE /accounts/{id}` |
 | Scheduled payments | `GET/POST /payments`, `PUT/DELETE /payments/{id}` |
 | Transactions | `GET /transactions`, `PATCH /transactions/{id}/category`, `POST /transactions/sort-with-ai` |
 | Categories | `GET/POST /categories`, `PUT/DELETE /categories/{key}` |
 | Insights | `GET /insights/overview`, `GET /upcoming` |
-| Worth it | `GET /worth-it`, `PUT /worth-it/opinions` |
+| Worth it | `GET /worth-it`, `GET /worth-it/picture`, `PUT /worth-it/opinions`, `POST /transactions/verdict` |
+| Refunds | `GET /refunds`, `PUT/DELETE /refunds/{id}`, `POST /refunds/{id}/back` |
+| Subscriptions | `GET /subscriptions` |
+| Quick add | `GET /quick-add` |
+| Investments | `GET/PUT /investments`, `POST /investments/prices` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
 | Affordability | `POST /affordability`, `POST /affordability/explain` |
 | Goals | `GET/POST /goals`, `PUT/DELETE /goals/{id}`, `POST /goals/{id}/deposits` |

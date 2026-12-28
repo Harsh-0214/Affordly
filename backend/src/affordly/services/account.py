@@ -12,6 +12,7 @@ from affordly.domain.export import plain_amount, safe_cell, to_csv
 from affordly.models import (
     AccessToken,
     Account,
+    AwaitedRefund,
     BalanceRecord,
     Base,
     BudgetTarget,
@@ -36,6 +37,7 @@ EXPORTED: dict[str, type[Base]] = {
     "accounts": Account,
     "transactions": Transaction,
     "split_purchases": TransactionPart,
+    "refunds": AwaitedRefund,
     "investments": Holding,
     "balance_history": BalanceRecord,
     "merchant_choices": MerchantRule,

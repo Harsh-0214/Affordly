@@ -18,6 +18,7 @@ import { AllCategories, GoalsPart, InvestmentsPart } from "./overview-parts";
 import { MonthStrip } from "./month-strip";
 import { PeriodBar } from "./period-bar";
 import { RecapLink } from "./recap";
+import { type Sides, SidesBar, SidesLegend, usePicture } from "./sides";
 import { SpendingChart } from "./spending-chart";
 import { Tips } from "./tips";
 import { Button, buttonClass } from "./ui/button";
@@ -27,6 +28,7 @@ import { Disclaimer, PageHeader, Panel } from "./ui/page";
 import { Rolling } from "./ui/rolling";
 import { WeekLink, useWeek } from "./week";
 import { WhereItWent } from "./where-it-went";
+import { RateLink } from "./rate-shops";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
@@ -51,25 +53,36 @@ function Title({ cents, when, children }: { cents: number; when: string; childre
 }
 
 /** What came in against what went out, and what was left. */
-function Totals({ came, went }: { came: number; went: number }) {
+function Totals({ came, went, sides }: { came: number; went: number; sides?: Sides }) {
   const kept = came - went;
   const top = Math.max(came, went, 1);
+  // Without a single answer there is nothing to tell apart yet.
+  const felt = sides && (sides.good_cents > 0 || sides.bad_cents > 0) ? sides : undefined;
   return (
     <dl className="flex animate-rise flex-col gap-8 rounded-md bg-surface p-5 [animation-delay:60ms] sm:p-7">
       {[
         { label: "Money in", cents: came, tone: "bg-in" },
-        { label: "Money out", cents: went, tone: "bg-out" },
-      ].map(({ label, cents, tone }) => (
+        { label: "Money out", cents: went, tone: "bg-out", sides: felt },
+      ].map(({ label, cents, tone, sides: split }) => (
         <div key={label}>
           <dt className="font-semibold">{label}</dt>
           <dd className="figure mt-1 mb-4 text-4xl lg:text-5xl font-bold tracking-tight">
             {money(cents, { round: true })}
           </dd>
-          <dd aria-hidden className="h-4 overflow-hidden lg:h-7 rounded-full bg-well">
-            <span
-              className={`block h-full animate-grow rounded-full ${tone}`}
-              style={{ width: `${(Math.max(cents, 0) / top) * 100}%` }}
-            />
+          <dd>
+            {split ? (
+              <Link href="/worth-it" className="block rounded-sm hover:opacity-85">
+                <SidesBar sides={split} top={top} className="h-4 lg:h-7" />
+                <SidesLegend sides={split} className="mt-3" />
+              </Link>
+            ) : (
+              <span aria-hidden className="block h-4 overflow-hidden lg:h-7 rounded-full bg-well">
+                <span
+                  className={`block h-full animate-grow rounded-full ${tone}`}
+                  style={{ width: `${(Math.max(cents, 0) / top) * 100}%` }}
+                />
+              </span>
+            )}
           </dd>
         </div>
       ))}
@@ -140,7 +153,8 @@ export function Overview() {
   const months = useMonths();
   const me = useApi<Schemas["Me"]>("/me").data;
   const week = useWeek();
-  const extras = [useUpcoming(), useAccounts(), usePay(), useApi("/profile"), week];
+  const picture = usePicture();
+  const extras = [useUpcoming(), useAccounts(), usePay(), useApi("/profile"), week, picture];
   const failed = error ?? months.error;
   if (failed) return <LoadFailed error={failed} retry={() => (mutate(), months.mutate())} />;
   // Shown all at once, so nothing jumps down the page while someone is reading.
@@ -173,6 +187,8 @@ export function Overview() {
   const grid = months.data;
   const before = monthName(previousMonth(comparison.month));
   const place = grid.months.indexOf(comparison.month);
+  const felt = picture.data?.months.find(({ month }) => month === comparison.month);
+  const isLatest = place === grid.months.length - 1;
   const layout = me.overview_layout ?? USUAL_LAYOUT;
 
   const parts: Record<Part, () => ReactNode> = {
@@ -197,6 +213,7 @@ export function Overview() {
           <WhereItWent
             key={comparison.month}
             comparison={comparison}
+            sides={Object.fromEntries((felt?.categories ?? []).map((row) => [row.category, row]))}
             before={
               comparison.is_partial
                 ? `the first ${plural(comparison.through_day, "day")} of ${before}`
@@ -239,13 +256,14 @@ export function Overview() {
       <PayNote />
       {!everything && (
         <div className="mb-4 grid gap-4 empty:hidden xl:grid-flow-col xl:auto-cols-fr">
-          {week.data?.week && place === grid.months.length - 1 && (
-            <WeekLink week={week.data.week} />
+          {isLatest && Boolean(picture.data?.to_rate_count) && (
+            <RateLink count={picture.data!.to_rate_count} />
           )}
+          {week.data?.week && isLatest && <WeekLink week={week.data.week} />}
           <RecapLink insights={insights} />
         </div>
       )}
-      <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div data-block="The month" className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
           <MonthStrip grid={grid} value={everything ? ALL : comparison.month} onPick={pick} />
@@ -253,6 +271,7 @@ export function Overview() {
         <Totals
           came={everything ? sum(grid.in_cents) : (grid.in_cents[place] ?? 0)}
           went={everything ? sum(grid.out_cents) : comparison.current_cents}
+          sides={everything ? undefined : felt}
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

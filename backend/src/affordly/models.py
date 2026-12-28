@@ -24,6 +24,7 @@ from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import CategorySource
 from affordly.domain.challenges import ChallengeKind
 from affordly.domain.house import Province
+from affordly.domain.ledger import Rating
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency
 from affordly.domain.worth import Opinion
@@ -59,6 +60,8 @@ class User(SQLAlchemyBaseUserTableUUID, Base):
     ai_enabled: Mapped[bool] = mapped_column(default=False)
     overview_layout: Mapped[list[str] | None] = mapped_column(JSON)
     """The parts of the overview this person wants, in order. None means the usual ones."""
+    app_colour: Mapped[str | None] = mapped_column(String(7))
+    """A hex colour such as #0066ff. None means the usual green."""
     sorted_version: Mapped[int] = mapped_column(default=0, server_default="0")
     """The version of the sorter that last went over this person's transactions."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -134,6 +137,23 @@ class Transaction(Base):
     """The last change to many rows at once that this row was part of, so it can be undone."""
     before_category: Mapped[str | None] = mapped_column(String(24))
     before_source: Mapped[CategorySource | None] = mapped_column(String(8))
+    verdict: Mapped[Rating | None] = mapped_column(String(8))
+    """What the person said about this very purchase. None follows what they think of the shop."""
+
+
+class AwaitedRefund(Base):
+    """Something the person returned. The money is on its way until there is a day it came back."""
+
+    __tablename__ = "awaited_refund"
+    __table_args__ = (Index(None, "user_id"),)
+
+    transaction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("transaction.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = owner()
+    amount_cents: Mapped[int] = cents()
+    asked_on: Mapped[date]
+    refunded_on: Mapped[date | None]
 
 
 class TransactionPart(Base):
@@ -171,7 +191,7 @@ class BalanceRecord(Base):
 
 
 class Holding(Base):
-    """A stock, fund or cash inside an investment account, worth what the person last told us."""
+    """A stock, fund or cash inside an investment account."""
 
     __tablename__ = "holding"
     __table_args__ = (UniqueConstraint("account_id", "symbol"), Index(None, "user_id"))
@@ -184,6 +204,11 @@ class Holding(Base):
     quantity: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
     value_cents: Mapped[int] = cents()
     cost_cents: Mapped[int | None] = mapped_column(BigInteger)
+    priced_on: Mapped[date | None]
+    """The day it was worth that much."""
+    listing: Mapped[str | None] = mapped_column(String(24))
+    """Whose price it follows, such as XEQT.TO. Empty when we looked and nothing fits."""
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class MerchantRule(Base):

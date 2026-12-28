@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     """How many proxies in front of the website add to X-Forwarded-For. With 0 the header is
     ignored, because anyone can send a made-up one."""
 
+    price_mode: Literal["live", "fake", "off"] = "live"
+
     ai_mode: Literal["anthropic", "fake"] = "anthropic"
     anthropic_api_key: SecretStr | None = None
     anthropic_model: str | None = None
@@ -33,6 +35,8 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE must be true in production")
             if self.ai_mode == "fake":
                 raise ValueError("AI_MODE=fake is only for development and tests")
+            if self.price_mode == "fake":
+                raise ValueError("PRICE_MODE=fake is only for development and tests")
             if not self.rate_limits_enabled:
                 raise ValueError("RATE_LIMITS_ENABLED must be true in production")
         return self

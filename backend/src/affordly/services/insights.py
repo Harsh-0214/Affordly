@@ -11,6 +11,7 @@ from affordly.domain.gaps import Gap, find_gaps
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
 from affordly.domain.recurring import RecurringCharge
+from affordly.domain.sides import well_spent
 from affordly.domain.spending import (
     MonthComparison,
     MonthTotals,
@@ -25,6 +26,7 @@ from affordly.domain.watch import big_purchase, double_charge
 from affordly.models import Account
 from affordly.services.budget import chosen_limits
 from affordly.services.ledger import list_accounts
+from affordly.services.sides import load_judge
 from affordly.services.snapshot import load_snapshot
 from affordly.services.worth import load_review
 
@@ -104,6 +106,10 @@ async def build_overview(
                 big_purchase=big_purchase(money.entries, chosen),
                 missing=_newest_gap(accounts, money.entries),
                 oldest_balance=_oldest_balance(accounts),
+                well_spent=well_spent(
+                    [e for e in money.entries if Month.of(e.posted_on) == chosen],
+                    await load_judge(session, user_id),
+                ),
             )
         ),
         history=monthly_totals(money.entries),

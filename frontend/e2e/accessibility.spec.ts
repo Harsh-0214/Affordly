@@ -14,6 +14,7 @@ const PRIVATE_PAGES = [
   "/investments",
   "/spending",
   "/worth-it",
+  "/subscriptions",
   "/ask",
   "/learn",
   "/learn/fhsa",
@@ -63,6 +64,7 @@ test("pages use the whole width of a very wide window", async ({ page, isMobile 
   await startDemo(page);
   for (const path of [
     "/overview",
+    "/subscriptions",
     "/months",
     "/week",
     "/recap",

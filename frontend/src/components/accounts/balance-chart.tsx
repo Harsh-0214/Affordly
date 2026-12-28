@@ -14,10 +14,13 @@ type Point = Schemas["PointRead"];
  */
 export function BalanceChart({
   history,
-  owed,
+  owed = false,
+  what = owed ? "What you owed, day by day" : "Balance, day by day",
 }: {
-  history: Schemas["HistoryRead"];
-  owed: boolean;
+  history: Pick<Schemas["HistoryRead"], "known" | "lines">;
+  owed?: boolean;
+  /** Said to anyone who moves along the line without seeing it. */
+  what?: string;
 }) {
   const [picked, setPicked] = useState<number>();
   const fill = useId();
@@ -45,7 +48,11 @@ export function BalanceChart({
   const index = Math.min(picked ?? stops.length - 1, stops.length - 1);
   const stop = stops[index]!;
   const says = balanceWords(stop.cents, owed);
-  const origin = given.has(stop.day) ? "a balance you gave us" : "worked out from your statements";
+  const origin = given.has(stop.day)
+    ? ", a balance you gave us"
+    : known.length > 0
+      ? ", worked out from your statements"
+      : "";
 
   function follow(event: PointerEvent<HTMLDivElement>) {
     const box = event.currentTarget.getBoundingClientRect();
@@ -64,17 +71,19 @@ export function BalanceChart({
           <strong className="figure text-2xl">{says}</strong>{" "}
           <span className="text-ink-soft">on {nearDate(stop.day)}</span>
         </p>
-        <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-soft">
-          {lines.length > 0 && (
+        <ul className="mt-1 flex flex-wrap gap-x-6 gap-y-1 text-sm text-ink-soft empty:hidden">
+          {known.length > 0 && lines.length > 0 && (
             <li className="flex items-center gap-2">
               <span aria-hidden className="h-1 w-4 rounded-full bg-chart" />
               Worked out from your statements
             </li>
           )}
-          <li className="flex items-center gap-2">
-            <span aria-hidden className="size-3 rounded-full border-3 border-chart bg-surface" />
-            {known.length === 1 ? "The balance you gave us" : "Balances you gave us"}
-          </li>
+          {known.length > 0 && (
+            <li className="flex items-center gap-2">
+              <span aria-hidden className="size-3 rounded-full border-3 border-chart bg-surface" />
+              {known.length === 1 ? "The balance you gave us" : "Balances you gave us"}
+            </li>
+          )}
         </ul>
       </figcaption>
       <div className="flex gap-3">
@@ -158,8 +167,8 @@ export function BalanceChart({
           )}
           <input
             type="range"
-            aria-label={owed ? "What you owed, day by day" : "Balance, day by day"}
-            aria-valuetext={`${nearDate(stop.day)}: ${says}, ${origin}`}
+            aria-label={what}
+            aria-valuetext={`${nearDate(stop.day)}: ${says}${origin}`}
             min={0}
             max={stops.length - 1}
             value={index}

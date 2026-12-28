@@ -257,7 +257,7 @@ export function Settings() {
         <p>{me.email ? `Signed in as ${me.email}` : "You are looking around in the demo."}</p>
       </PageHeader>
       <div className="gap-6 *:mb-6 *:break-inside-avoid xl:columns-2 min-[120rem]:columns-3">
-        <AppColour />
+        <AppColour saved={me.app_colour} />
         <WorkAndPay />
         <OwnCategories />
         <TextRules />

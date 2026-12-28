@@ -14,7 +14,7 @@ from enum import StrEnum
 
 from affordly.domain.categories import Category
 from affordly.domain.goals import Goal, months_to_cover
-from affordly.domain.ledger import Entry, rejoin
+from affordly.domain.ledger import Entry, Rating, rejoin
 from affordly.domain.money import round_cents
 from affordly.domain.periods import DAYS_PER_MONTH
 from affordly.domain.recurring import RecurringCharge, Rhythm, charges_a_month
@@ -250,7 +250,7 @@ def _progress(decision: Decision, entries: Sequence[Entry]) -> Progress:
     return Progress(decision, max((through - decision.decided_on).days, 0), sum(since))
 
 
-def _boost(goals: Iterable[Goal], extra_cents: int) -> GoalBoost | None:
+def goal_boost(goals: Iterable[Goal], extra_cents: int) -> GoalBoost | None:
     """The goal that would gain the most time from the extra money."""
     boosts = []
     for goal in goals:
@@ -273,8 +273,12 @@ def review_spending(
     recurring = list(recurring)
     by_shop = shops(entries, recurring)
     decided = {decision.merchant: decision for decision in decisions}
+    # What they said was worth it is not a leak, even one purchase at a time.
+    not_praised = shops([e for e in entries if e.verdict != Rating.GOOD], recurring)
     leaks = [
-        leak for leak in find_leaks(by_shop, recurring, needs) if leak.shop.merchant not in decided
+        leak
+        for leak in find_leaks(not_praised, recurring, needs)
+        if leak.shop.merchant not in decided
     ]
     waste = [leak for leak in leaks if leak.is_waste]
     need_totals = {
@@ -295,5 +299,5 @@ def review_spending(
         needs=dict(sorted(need_totals.items(), key=lambda item: (-item[1], item[0]))),
         needs_cents=needs_cents,
         wants_cents=sum(typical.values()) - needs_cents,
-        boost=_boost(goals, sum(leak.shop.monthly_cents for leak in waste)),
+        boost=goal_boost(goals, sum(leak.shop.monthly_cents for leak in waste)),
     )

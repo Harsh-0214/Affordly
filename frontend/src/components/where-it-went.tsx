@@ -3,8 +3,9 @@ import { useState } from "react";
 import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
 import { money } from "@/lib/format";
+import { centsOn, type Sides } from "./sides";
 import { Button } from "./ui/button";
-import { CategoryIcon } from "./ui/icon";
+import { CategoryIcon, Icon } from "./ui/icon";
 import { shade, ShareBar } from "./ui/shares";
 
 type Row = Schemas["CategoryChangeRead"];
@@ -20,13 +21,38 @@ function change(row: Row, before: string): string | undefined {
   return `${money(size, { round: true })} ${row.change_cents > 0 ? "more" : "less"} than ${before}`;
 }
 
+/** Good spending is not a problem, so it says so. A regret stands out. */
+function Felt({ sides }: { sides?: Sides }) {
+  if (!sides) return null;
+  const bad = centsOn(sides, "bad");
+  const good = centsOn(sides, "good");
+  if (bad > 0) {
+    return (
+      <span className="mr-3 inline-flex items-center gap-1.5 font-semibold text-stop">
+        <Icon name="bad" className="size-4" />
+        {money(bad, { round: true })} you regret
+      </span>
+    );
+  }
+  if (good * 2 < centsOn(sides, "open") + good || good === 0) return null;
+  return (
+    <span className="mr-3 inline-flex items-center gap-1.5 font-semibold text-go">
+      <Icon name="good" className="size-4" />
+      Worth it
+    </span>
+  );
+}
+
 /** Biggest first. The bar is the whole month, cut into the categories listed under it. */
 export function WhereItWent({
   comparison,
   before,
+  sides = {},
 }: {
   comparison: Schemas["ComparisonRead"];
   before: string;
+  /** What the person thinks of each category, where they said. */
+  sides?: Partial<Record<string, Sides>>;
 }) {
   const { label } = useCategories();
   const [showAll, setShowAll] = useState(false);
@@ -54,7 +80,10 @@ export function WhereItWent({
                     {label(row.category)}
                   </Link>
                 </h3>
-                {note && <p className="text-sm text-ink-soft">{note}</p>}
+                <p className="text-sm text-ink-soft empty:hidden">
+                  <Felt sides={sides[row.category]} />
+                  {note}
+                </p>
               </div>
               <p className="shrink-0 text-right">
                 <span className="figure text-lg font-bold">

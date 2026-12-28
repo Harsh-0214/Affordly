@@ -1,6 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { paletteFor, TODAY } from "./palette";
-import { COLOUR_COOKIE, parseColour, parseTheme, type Theme, THEME_COOKIE } from "./theme-cookie";
+import {
+  COLOUR_COOKIE,
+  OLD_COLOUR_COOKIE,
+  parseColour,
+  parseTheme,
+  type Theme,
+  THEME_COOKIE,
+} from "./theme-cookie";
 
 export type ThemeChoice = Theme | "system";
 
@@ -83,10 +90,22 @@ export function setTheme(choice: ThemeChoice, from?: { x: number; y: number }) {
     .catch(() => undefined);
 }
 
-/** The app colour kept on this device, if one was picked. */
-export function savedColour(): string | undefined {
-  const pair = document.cookie.split("; ").find((part) => part.startsWith(`${COLOUR_COOKIE}=`));
-  return parseColour(pair?.slice(COLOUR_COOKIE.length + 1));
+function colourIn(cookie: string): string | undefined {
+  const pair = document.cookie.split("; ").find((part) => part.startsWith(`${cookie}=`));
+  return parseColour(pair?.slice(cookie.length + 1));
+}
+
+/** The colour this device had before colours belonged to accounts. It can be taken only once. */
+export function takeOldColour(): string | undefined {
+  const old = colourIn(OLD_COLOUR_COOKIE);
+  forget(OLD_COLOUR_COOKIE);
+  return old;
+}
+
+/** Puts the app in the colour of the account that is signed in. */
+export function matchColour(hex: string | null) {
+  if (hex) saveColour(hex);
+  else clearColour();
 }
 
 /** Puts the whole app in this colour, without keeping it yet. */

@@ -11,6 +11,7 @@ from affordly.domain.categories import Category
 from affordly.domain.facts import Fact, FactKind, Segment, to_segments
 from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.periods import Month
+from affordly.domain.sides import Judge, Sides, well_spent
 from affordly.domain.spending import STALE_ACCOUNT_DAYS, spent_by_category
 from affordly.domain.tip_words import suggestion
 
@@ -30,6 +31,7 @@ BILLS = frozenset({Category.HOUSING, Category.UTILITIES, Category.INSURANCE})
 class ActionKind(StrEnum):
     IMPORT = "import"
     PAID_BACK = "paid_back"
+    REFUND = "refund"
     SORT = "sort"
     LIMIT = "limit"
     TRIM = "trim"
@@ -66,6 +68,12 @@ class WeekInput:
     goal: str | None
     as_of: date
     """The current day where the person is."""
+    judge: Judge | None = None
+    """What they said was worth it. Without it, nothing has a side."""
+    refund_back: str | None = None
+    """A shop whose refund looks like it has landed."""
+    refund_late: str | None = None
+    """A shop that is taking its time."""
 
 
 @dataclass(frozen=True)
@@ -81,6 +89,8 @@ class Week:
     """Spent on each day, from the start to the end."""
     categories: list[CategoryWeek]
     biggest: Entry | None
+    sides: Sides
+    """The everyday spending by what the person thinks of it."""
     action: Action
 
 
@@ -119,8 +129,17 @@ def weekly_check(data: WeekInput) -> Week | None:
             key=lambda entry: (entry.spent_cents, entry.posted_on),
             default=None,
         ),
+        sides=_sides(here, data.judge),
         action=_action(data, entries, here, categories, spent, usual, end),
     )
+
+
+def _sides(here: Iterable[Entry], judge: Judge | None) -> Sides:
+    sides = Sides()
+    for entry in here:
+        if judge and (side := judge.of(entry)):
+            sides.add(side, entry.spent_cents)
+    return sides
 
 
 def _is_everyday(entry: Entry, bill_merchants: Collection[str]) -> bool:
@@ -200,6 +219,8 @@ def _action(
             "It looks like a friend paid you back.",
             "Check it off, so your own money does not count as a raise.",
         )
+    if refund := _refund(data):
+        return refund
     unsorted = {entry.merchant for entry in here if entry.category == Category.UNCATEGORIZED}
     if unsorted:
         return _act(
@@ -208,7 +229,27 @@ def _action(
             "Tell us what you bought there, and we will remember it for next time.",
             Fact("shops", FactKind.SHOPS, len(unsorted), "shops without a category this week"),
         )
-    return _over_limit(data, entries, end) or _about_spending(data, categories, spent, usual, end)
+    return _over_limit(data, entries, end) or _about_spending(
+        data, here, categories, spent, usual, end
+    )
+
+
+def _refund(data: WeekInput) -> Action | None:
+    if data.refund_back:
+        return _act(
+            ActionKind.REFUND,
+            "Money is back! It looks like the refund from {merchant} landed.",
+            "Check it off, so it comes off what you spent.",
+            Fact("merchant", FactKind.MERCHANT, data.refund_back, "shop that paid back"),
+        )
+    if data.refund_late:
+        return _act(
+            ActionKind.REFUND,
+            "{merchant} still has your money.",
+            "Two weeks is plenty. Give them a nudge, and have your receipt ready.",
+            Fact("merchant", FactKind.MERCHANT, data.refund_late, "shop that owes a refund"),
+        )
+    return None
 
 
 def _over_limit(data: WeekInput, entries: Sequence[Entry], end: date) -> Action | None:
@@ -234,6 +275,7 @@ def _over_limit(data: WeekInput, entries: Sequence[Entry], end: date) -> Action 
 
 def _about_spending(
     data: WeekInput,
+    here: Sequence[Entry],
     categories: Sequence[CategoryWeek],
     spent: int,
     usual: int | None,
@@ -246,7 +288,10 @@ def _about_spending(
             "Keep the statements coming. A few more weeks, and we can tell you what is usual"
             " for you.",
         )
-    jumped = max(categories, key=lambda c: c.cents - c.usual_cents, default=None)
+    # More of what they love is not a problem to fix.
+    praised = well_spent(here, data.judge) if data.judge else frozenset()
+    not_praised = [found for found in categories if found.category not in praised]
+    jumped = max(not_praised, key=lambda c: c.cents - c.usual_cents, default=None)
     if spent - usual >= NOTICEABLE_CENTS and jumped:
         more = jumped.cents - jumped.usual_cents
         if more >= NOTICEABLE_CENTS:

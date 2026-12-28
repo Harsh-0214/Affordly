@@ -15,7 +15,7 @@ import { MoneyField, SelectField, TextField } from "./ui/field";
 
 type Entry = Schemas["TransactionRead"];
 
-function Direction({ out, onChange }: { out: boolean; onChange: (out: boolean) => void }) {
+export function Direction({ out, onChange }: { out: boolean; onChange: (out: boolean) => void }) {
   return (
     <div role="group" aria-label="Direction" className="grid grid-cols-2 rounded-sm bg-canvas p-1">
       {[true, false].map((isOut) => (
@@ -32,6 +32,22 @@ function Direction({ out, onChange }: { out: boolean; onChange: (out: boolean) =
         </button>
       ))}
     </div>
+  );
+}
+
+/** Money has to come out of somewhere. */
+export function NoAccounts({ close }: { close: () => void }) {
+  return (
+    <Dialog title="Add an account first" about="Every entry belongs to an account." close={close}>
+      <div className="flex flex-wrap gap-3">
+        <Link href="/accounts" onClick={close} className={buttonClass()}>
+          Go to Accounts
+        </Link>
+        <Link href="/import" onClick={close} className={buttonClass("secondary")}>
+          Import files
+        </Link>
+      </div>
+    </Dialog>
   );
 }
 
@@ -79,15 +95,7 @@ export function EntryDialog({ entry, close }: { entry?: Entry; close: () => void
     what!.focus();
   }
 
-  if (accounts?.length === 0) {
-    return (
-      <Dialog title="Add an account first" about="Every entry belongs to an account." close={close}>
-        <Link href="/accounts" onClick={close} className={buttonClass()}>
-          Go to Accounts
-        </Link>
-      </Dialog>
-    );
-  }
+  if (accounts?.length === 0) return <NoAccounts close={close} />;
   return (
     <Dialog title={entry ? "Edit entry" : "Add a transaction"} close={close}>
       {accounts && (

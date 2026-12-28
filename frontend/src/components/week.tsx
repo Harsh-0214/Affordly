@@ -66,6 +66,8 @@ function doing(week: WeekRead): { href: string; label: string } | undefined {
       return { href: "/import", label: "Import files" };
     case "paid_back":
       return { href: "/spending#owed", label: "Check it off" };
+    case "refund":
+      return { href: "/spending#refunds", label: "See the refund" };
     case "sort":
       return { href: "/sort", label: "Sort them now" };
     case "limit":
@@ -151,10 +153,12 @@ function WhereTo({ week }: { week: WeekRead }) {
   );
 }
 
+type Fact = { title: string; value: string; about: string };
+
 function AlsoThisWeek({ week }: { week: WeekRead }) {
   const { label } = useCategories();
   const quiet = week.days.filter((cents) => cents <= 0).length;
-  const { biggest } = week;
+  const { biggest, sides } = week;
   const facts = [
     biggest && {
       title: "Biggest purchase",
@@ -166,12 +170,20 @@ function AlsoThisWeek({ week }: { week: WeekRead }) {
       value: String(quiet),
       about: quiet > 0 ? "The best things in life, and so on." : "Busy week! There is always next.",
     },
+    (sides.bad_cents > 0 || sides.good_cents > 0) && {
+      title: "Regrets",
+      value: money(Math.max(sides.bad_cents, 0), { round: true }),
+      about:
+        sides.bad_cents > 0
+          ? "You called it. Knowing is most of the work."
+          : `None! And ${money(sides.good_cents, { round: true })} that was worth it.`,
+    },
     {
       title: "Bills on top",
       value: money(week.bills_cents, { round: true }),
       about: "Rent, phone and the like. They come when they come, so we keep them apart.",
     },
-  ].filter((fact) => fact !== null);
+  ].filter((fact): fact is Fact => Boolean(fact));
   return (
     <Panel title="Also this week">
       <dl className="divide-y divide-line">

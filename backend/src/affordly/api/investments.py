@@ -1,16 +1,27 @@
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from affordly.api.fields import Cents, ShortName
 from affordly.auth import CurrentUser, Session
+from affordly.config import get_settings
 from affordly.domain.accounts import INVESTABLE, AccountKind
+from affordly.quotes import FakeQuotes, Quotes, YahooQuotes
 from affordly.services.investments import HoldingDetails, list_holdings, save_holdings
+from affordly.services.prices import update_prices
 from affordly.services.snapshot import today_for
+
+
+def get_quotes() -> Quotes | None:
+    mode = get_settings().price_mode
+    if mode == "off":
+        return None
+    return FakeQuotes() if mode == "fake" else YahooQuotes()
+
 
 router = APIRouter(prefix="/investments", tags=["investments"])
 
@@ -46,6 +57,13 @@ class HoldingRead(BaseModel):
     quantity: float | None
     value_cents: int
     cost_cents: int | None
+    priced_on: date | None
+    listing: str | None
+    """Whose price it follows, such as XEQT.TO. Empty when we looked and nothing fits."""
+
+
+class PricesRead(BaseModel):
+    updated: int
 
 
 class InvestmentAccount(BaseModel):
@@ -113,3 +131,15 @@ async def write_holdings(body: HoldingsInput, user: CurrentUser, session: Sessio
         today_for(user),
     )
     await session.commit()
+
+
+@router.post("/prices")
+async def refresh_prices(
+    user: CurrentUser, session: Session, quotes: Annotated[Quotes | None, Depends(get_quotes)]
+) -> PricesRead:
+    """The app asks when it opens. The demo keeps its made-up prices."""
+    if quotes is None or user.is_demo:
+        return PricesRead(updated=0)
+    today = today_for(user)
+    updated = await update_prices(session, user.id, quotes, today=today, at=datetime.now(UTC))
+    return PricesRead(updated=updated)

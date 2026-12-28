@@ -2,9 +2,9 @@
 
 import uuid
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,6 +42,31 @@ async def list_holdings(
     ]
 
 
+def _is_same_price(item: HoldingDetails, before: Holding) -> bool:
+    if not (before.listing and before.quantity and item.quantity):
+        return False
+    return abs(
+        Decimal(before.value_cents) / before.quantity - Decimal(item.value_cents) / item.quantity
+    ) < Decimal(1)
+
+
+def _at_known_price(item: HoldingDetails, before: Holding | None) -> HoldingDetails:
+    """Someone who bought more only has to change the number of shares, once we know the price."""
+    if before is None or not (before.listing and before.quantity and item.quantity):
+        return item
+    if item.quantity == before.quantity or item.value_cents != before.value_cents:
+        return item
+    worth = Decimal(before.value_cents) / before.quantity * item.quantity
+    return replace(item, value_cents=int(worth.quantize(Decimal(1), ROUND_HALF_UP)))
+
+
+def _priced_on(item: HoldingDetails, before: Holding | None, today: date) -> date:
+    """Someone who only fixed a name did not tell us what it is worth today."""
+    if before and before.priced_on and _is_same_price(item, before):
+        return before.priced_on
+    return today
+
+
 async def save_holdings(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -56,6 +81,13 @@ async def save_holdings(
         raise AppError(
             422, "not_investments", "That account cannot hold investments. Pick another name."
         )
+    before = {
+        holding.symbol: holding
+        for holding in await session.scalars(
+            select(Holding).where(Holding.account_id == account.id, Holding.user_id == user_id)
+        )
+    }
+    details = [_at_known_price(item, before.get(item.symbol)) for item in details]
     await session.execute(
         delete(Holding).where(Holding.account_id == account.id, Holding.user_id == user_id)
     )
@@ -68,6 +100,7 @@ async def save_holdings(
             quantity=item.quantity,
             value_cents=item.value_cents,
             cost_cents=item.cost_cents,
+            priced_on=_priced_on(item, before.get(item.symbol), today),
         )
         for item in details
     )

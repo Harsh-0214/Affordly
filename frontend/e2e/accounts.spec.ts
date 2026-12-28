@@ -12,6 +12,8 @@ test("keep track of a TFSA, a card and a yearly bill", async ({ page }) => {
   await page.getByLabel("How much is in it?").fill("2,000");
   await page.getByRole("button", { name: "Add account" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("You have $2,000");
+  // The first form is on its way out, and the next one looks the same.
+  await expect(page.getByRole("button", { name: "Add account" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Add a savings account" }).click();
   await page.getByLabel("Type of account").selectOption("TFSA");
@@ -21,6 +23,7 @@ test("keep track of a TFSA, a card and a yearly bill", async ({ page }) => {
   await page.getByRole("button", { name: "Add account" }).click();
 
   await expect(page.getByRole("heading", { name: "My TFSA" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add account" })).toHaveCount(0);
   await page.getByRole("button", { name: "Add a card or loan" }).click();
   await page.getByLabel("Type of account").selectOption("Credit card");
   await page.getByLabel("Name").fill("Visa");

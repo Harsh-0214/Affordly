@@ -17,6 +17,7 @@ import {
   Clapperboard,
   Clock,
   CreditCard,
+  Delete,
   Ellipsis,
   FileText,
   Flag,
@@ -39,6 +40,7 @@ import {
   Plus,
   ReceiptText,
   Repeat,
+  RotateCcw,
   Scale,
   Scissors,
   Settings,
@@ -50,6 +52,8 @@ import {
   Store,
   Sun,
   Tag,
+  ThumbsDown,
+  ThumbsUp,
   TriangleAlert,
   TrendingUp,
   Trophy,
@@ -96,6 +100,11 @@ const ICONS = {
   check: Check,
   clock: Clock,
   cross: X,
+  good: ThumbsUp,
+  bad: ThumbsDown,
+  repeat: Repeat,
+  back: RotateCcw,
+  erase: Delete,
 } satisfies Record<string, LucideIcon>;
 
 /** One for each built-in category. A person's own categories share a tag. */

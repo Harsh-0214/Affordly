@@ -17,9 +17,18 @@ from affordly.domain.categorize import merchant_key
 from affordly.domain.hints import Bought, SharedWord, shared_words, suggest_category
 from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
+from affordly.domain.sides import Side
 from affordly.domain.statements import StatementRow, fingerprints
 from affordly.errors import AppError, not_found
-from affordly.models import Account, MerchantRule, TextRuleRow, Transaction, TransactionPart
+from affordly.models import (
+    Account,
+    AwaitedRefund,
+    MerchantRule,
+    TextRuleRow,
+    Transaction,
+    TransactionPart,
+)
+from affordly.services.sides import on_side
 from affordly.services.sorting import lock_sorting, resort
 from affordly.services.splits import is_split
 
@@ -62,13 +71,14 @@ async def load_entries(
             func.coalesce(TransactionPart.amount_cents, Transaction.amount_cents),
             func.coalesce(TransactionPart.category, Transaction.category),
             TransactionPart.transaction_id,
+            Transaction.verdict,
         )
         .outerjoin(TransactionPart, TransactionPart.transaction_id == Transaction.id)
         .where(*wanted)
     )
     return [
-        Entry(str(account), day, merchant, amount, category, str(split) if split else None)
-        for account, day, merchant, amount, category, split in rows
+        Entry(str(account), day, merchant, amount, category, str(split) if split else None, verdict)
+        for account, day, merchant, amount, category, split, verdict in rows
     ]
 
 
@@ -211,11 +221,11 @@ async def _replace_manual(
         taken.add(row.id)
         if entry.category_source in (CategorySource.USER, CategorySource.HAND):
             row.category, row.category_source = entry.category, CategorySource.HAND
-        await session.execute(
-            update(TransactionPart)
-            .where(TransactionPart.transaction_id == entry.id)
-            .values(transaction_id=row.id)
-        )
+        row.verdict = entry.verdict
+        for kept in (TransactionPart, AwaitedRefund):
+            await session.execute(
+                update(kept).where(kept.transaction_id == entry.id).values(transaction_id=row.id)
+            )
         await session.delete(entry)
         replaced += 1
     await session.flush()
@@ -357,6 +367,7 @@ class TransactionFilter:
     category: str | None = None
     account_id: uuid.UUID | None = None
     search: str | None = None
+    side: Side | None = None
 
 
 def matching(user_id: uuid.UUID, wanted: TransactionFilter) -> list[ColumnElement[bool]]:
@@ -376,6 +387,8 @@ def matching(user_id: uuid.UUID, wanted: TransactionFilter) -> list[ColumnElemen
         conditions.append(Transaction.account_id == wanted.account_id)
     if wanted.search:
         conditions.append(Transaction.description.icontains(wanted.search, autoescape=True))
+    if wanted.side:
+        conditions.append(on_side(wanted.side))
     return conditions
 
 

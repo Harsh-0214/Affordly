@@ -22,7 +22,9 @@ from affordly.api.fields import (
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import AccountKind
 from affordly.domain.categories import Category, CategorySource
+from affordly.domain.ledger import Rating
 from affordly.domain.periods import Month
+from affordly.domain.sides import Side
 from affordly.domain.splits import MAX_PARTS, owed_part, own_part
 from affordly.domain.statements import (
     DATE_FORMATS,
@@ -38,11 +40,13 @@ from affordly.domain.statements import (
 from affordly.errors import AppError
 from affordly.models import Transaction, User
 from affordly.rate_limit import limit_by_person
-from affordly.services import bulk, ledger, splits
+from affordly.services import bulk, ledger, sides, splits
 from affordly.services.accounts import use_statement_balance
 from affordly.services.assistant import sort_merchants, unsorted_merchants
 from affordly.services.bulk import MAX_IDS
 from affordly.services.categories import check_category
+from affordly.services.refunds import refunds_of
+from affordly.services.sides import load_judge
 from affordly.services.snapshot import today_for
 
 router = APIRouter()
@@ -150,6 +154,15 @@ class PartRead(BaseModel):
     paid_back_on: date | None
 
 
+class RefundOfRead(BaseModel):
+    """The person returned it. Without a day it came back, the money is still on its way."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    amount_cents: int
+    refunded_on: date | None
+
+
 class TransactionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -161,6 +174,11 @@ class TransactionRead(BaseModel):
     category: AnyCategory
     category_source: CategorySource
     is_manual: bool
+    verdict: Rating | None
+    """What the person said about this very purchase."""
+    side: Side | None = None
+    """What it counts as. None for money that came in or only moved."""
+    refund: RefundOfRead | None = None
     parts: list[PartRead] = []
     """Empty unless the purchase was split. The parts then say what it was for."""
 
@@ -246,19 +264,17 @@ class PickFilter(BaseModel):
     category: AnyCategory | None = None
     account_id: uuid.UUID | None = None
     search: SearchText | None = None
+    side: Side | None = None
 
 
-class BulkUpdate(BaseModel):
+class Picked(BaseModel):
     """Either exact `ids`, or everything that fits a `filter` apart from `except_ids`."""
 
-    category: AnyCategory
     ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=MAX_IDS)] | None = None
     filter: PickFilter | None = None
     except_ids: Annotated[list[uuid.UUID], Field(max_length=MAX_IDS)] = []
     expected: Annotated[int, Field(ge=0)] | None = None
     """How many fit the filter on the person's screen, before taking out `except_ids`."""
-    remember_shops: bool = False
-    """Also answer for the rest of each shop, now and later."""
 
     @model_validator(mode="after")
     def one_way_to_pick(self) -> Self:
@@ -267,6 +283,42 @@ class BulkUpdate(BaseModel):
         if self.filter is not None and self.expected is None:
             raise ValueError("Send how many you expect with a filter.")
         return self
+
+    def rows(self) -> list[uuid.UUID] | bulk.Everything:
+        if self.filter is None:
+            return self.ids or []
+        month = self.filter.month
+        return bulk.Everything(
+            ledger.TransactionFilter(
+                Month.parse(month) if month else None,
+                self.filter.category,
+                self.filter.account_id,
+                self.filter.search,
+                self.filter.side,
+            ),
+            expected=self.expected or 0,
+            except_ids=self.except_ids,
+        )
+
+
+class BulkUpdate(Picked):
+    category: AnyCategory
+    remember_shops: bool = False
+    """Also answer for the rest of each shop, now and later."""
+
+
+class VerdictUpdate(Picked):
+    verdict: Rating | None
+    """None takes it back."""
+
+
+class VerdictUpdated(CategoryUpdated):
+    model_config = ConfigDict(from_attributes=True)
+
+    merchant: str | None
+    """Set when all of them are from one shop."""
+    others: int
+    """How many more purchases there would follow an answer for the whole shop."""
 
 
 class BulkUpdated(CategoryUpdated):
@@ -432,11 +484,18 @@ async def import_statement(
 
 
 async def _read_items(session: Session, items: Sequence[Transaction]) -> list[TransactionRead]:
-    parts = await splits.parts_of(session, [item.id for item in items])
+    ids = [item.id for item in items]
+    parts = await splits.parts_of(session, ids)
+    refunds = await refunds_of(session, ids)
+    judge = await load_judge(session, items[0].user_id) if items else None
     read = []
     for item in items:
         row = TransactionRead.model_validate(item)
         row.parts = [PartRead.model_validate(part) for part in parts[item.id]]
+        if judge and item.amount_cents < 0:
+            row.side = judge.side(item.merchant_key, item.category, item.verdict)
+        if refund := refunds.get(item.id):
+            row.refund = RefundOfRead.model_validate(refund)
         read.append(row)
     return read
 
@@ -449,6 +508,7 @@ async def list_transactions(
     category: AnyCategory | None = None,
     account_id: uuid.UUID | None = None,
     search: Annotated[str | None, Query(max_length=80, pattern=r"^[^\x00]*$")] = None,
+    side: Side | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> TransactionList:
@@ -456,7 +516,7 @@ async def list_transactions(
         session,
         user.id,
         ledger.TransactionFilter(
-            Month.parse(month) if month else None, category, account_id, search
+            Month.parse(month) if month else None, category, account_id, search, side
         ),
         limit=limit,
         offset=offset,
@@ -614,24 +674,20 @@ async def update_owed(
 
 @router.post("/transactions/bulk", tags=["transactions"])
 async def set_many(body: BulkUpdate, user: CurrentUser, session: Session) -> BulkUpdated:
-    picked: list[uuid.UUID] | bulk.Everything = body.ids or []
-    if body.filter is not None:
-        month = body.filter.month
-        picked = bulk.Everything(
-            ledger.TransactionFilter(
-                Month.parse(month) if month else None,
-                body.filter.category,
-                body.filter.account_id,
-                body.filter.search,
-            ),
-            expected=body.expected or 0,
-            except_ids=body.except_ids,
-        )
     changed = await bulk.assign(
-        session, user.id, body.category, picked, remember_shops=body.remember_shops
+        session, user.id, body.category, body.rows(), remember_shops=body.remember_shops
     )
     await session.commit()
     return BulkUpdated.model_validate(changed)
+
+
+@router.post("/transactions/verdict", tags=["transactions"])
+async def set_verdict(body: VerdictUpdate, user: CurrentUser, session: Session) -> VerdictUpdated:
+    """Say whether purchases were worth it, one or many at a time."""
+    conditions = await bulk.picked_rows(session, user.id, body.rows())
+    changed = await sides.set_verdict(session, user.id, conditions, body.verdict)
+    await session.commit()
+    return VerdictUpdated.model_validate(changed)
 
 
 @router.post("/transactions/bulk/shops", tags=["transactions"])

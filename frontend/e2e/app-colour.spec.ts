@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, expectNoSidewaysScroll, startDemo } from "./helpers";
+import { expectAccessible, expectNoSidewaysScroll, PASSWORD, signUp, startDemo } from "./helpers";
 
 const PICKS = {
   yellow: "#ffe600",
@@ -23,8 +23,15 @@ const onScreen = (page: Page) =>
     return Object.fromEntries(read);
   });
 
-async function pick(page: Page, value: string) {
-  await page.context().addCookies([{ name: "accent", value, url: new URL(page.url()).origin }]);
+/** What this device remembers. It only counts while someone is signed in. */
+async function plant(page: Page, value: string, name = "app-colour") {
+  await page.context().addCookies([{ name, value, url: new URL(page.url()).origin }]);
+}
+
+async function logOut(page: Page, isMobile: boolean) {
+  if (isMobile) await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: /^(Log out|Leave the demo)$/ }).click();
+  await expect(page).toHaveURL("/");
 }
 
 async function openSettings(page: Page) {
@@ -55,7 +62,7 @@ test("the app changes colour mid-drag, keeps it, and goes back to exactly today'
   await expect.poll(async () => (await onScreen(page)).slab).not.toBe(green.slab);
   const first = await onScreen(page);
   expect(await page.context().cookies()).not.toContainEqual(
-    expect.objectContaining({ name: "accent" }),
+    expect.objectContaining({ name: "app-colour" }),
   );
 
   // Letting go outside the wheel still counts, at full strength.
@@ -68,9 +75,9 @@ test("the app changes colour mid-drag, keeps it, and goes back to exactly today'
     expect(picked[name], name).toBe(green[name]);
   }
 
-  const cookie = (await page.context().cookies()).find(({ name }) => name === "accent")!;
+  const cookie = (await page.context().cookies()).find(({ name }) => name === "app-colour")!;
   expect(cookie.value).toMatch(/^#[0-9a-f]{6}$/);
-  const source = await (await page.request.get("/login")).text();
+  const source = await (await page.request.get("/overview")).text();
   expect(source).toMatch(/<html[^>]* style="[^"]*--color-slab:#[0-9a-f]{6}/);
 
   await page.reload();
@@ -109,11 +116,55 @@ test("the keyboard does all the wheel does", async ({ page }) => {
   expect(await onScreen(page)).toEqual(before);
 });
 
-test("a cookie that is not a plain colour is ignored", async ({ page }) => {
+test("the colour belongs to the account, not to the device", async ({ page, isMobile }) => {
+  const html = page.locator("html");
+  await signUp(page);
+  const { email } = await (await page.request.get("/api/me")).json();
+  await openSettings(page);
+  const saved = page.waitForResponse(
+    (r) => r.url().endsWith("/api/me") && r.request().method() === "PATCH",
+  );
+  await page.getByLabel("Colour", { exact: true }).focus();
+  await page.keyboard.press("End");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("End");
+  await saved;
+  await page.waitForLoadState("networkidle");
+  await expect(html).toHaveAttribute("style");
+  const mine = await html.getAttribute("style");
+
+  await logOut(page, Boolean(isMobile));
+  await expect(html).not.toHaveAttribute("style");
+  await page.reload();
+  await expect(html).not.toHaveAttribute("style");
+
+  // Someone else on the same device gets the usual green.
+  await startDemo(page);
+  await expect(html).not.toHaveAttribute("style");
+  await logOut(page, Boolean(isMobile));
+
   await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(html).toHaveAttribute("style", mine!);
+});
+
+test("a colour picked before accounts had one moves to the account", async ({ page }) => {
+  await signUp(page);
+  await plant(page, "#0066ff", "accent");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("style");
+  await expect
+    .poll(async () => (await (await page.request.get("/api/me")).json()).app_colour)
+    .toBe("#0066ff");
+});
+
+test("a cookie that is not a plain colour is ignored", async ({ page }) => {
+  await startDemo(page);
   for (const value of ["red", "#ABCDEF", "#ff0000}body{display:none", "url(//evil.example)"]) {
-    await pick(page, value);
-    await page.goto("/login");
+    await plant(page, value);
+    await page.goto("/learn");
     await expect(page.locator("html")).not.toHaveAttribute("style");
   }
 });
@@ -123,11 +174,11 @@ for (const [name, value] of Object.entries(PICKS)) {
     test(`${name} is readable in ${colorScheme} mode`, async ({ page }) => {
       test.slow(); // It checks many pages, one after another.
       await page.emulateMedia({ colorScheme });
-      await page.goto("/login");
-      await pick(page, value);
-      await page.goto("/");
-      await expectAccessible(page);
       await startDemo(page);
+      await page.request.patch("/api/me", {
+        data: { app_colour: value },
+        headers: { origin: new URL(page.url()).origin },
+      });
       for (const path of ["overview", "months", "spending", "accounts", "learn", "settings"]) {
         await page.goto(`/${path}`);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

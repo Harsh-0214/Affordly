@@ -13,7 +13,12 @@ from affordly.domain.balance_history import NoLine
 from affordly.domain.payoff import USUAL_CARD_RATE_BPS, first_interest, pay_off, usual_payment
 from affordly.errors import AppError
 from affordly.services import ledger
-from affordly.services.account_detail import AccountSummary, account_detail, summaries
+from affordly.services.account_detail import (
+    AccountSummary,
+    account_detail,
+    load_net_worth,
+    summaries,
+)
 from affordly.services.accounts import AccountDetails, balances, forget_balance, save_account
 from affordly.services.snapshot import today_for
 
@@ -48,6 +53,30 @@ class PointRead(BaseModel):
 
     day: date
     cents: int
+
+
+class WorthRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    day: date
+    cents: int
+    owned_cents: int
+    owed_cents: int
+
+
+class NetWorthRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    points: list[WorthRead]
+    """About one a week, oldest first."""
+    assumed: list[str]
+    """Accounts we know nothing about at the start. They are taken to have held steady."""
+    change_cents: int
+    lately_cents: int | None
+
+
+class NetWorthResponse(BaseModel):
+    net_worth: NetWorthRead | None
 
 
 class ProgressRead(BaseModel):
@@ -163,6 +192,13 @@ async def read_accounts(user: CurrentUser, session: Session) -> AccountList:
         owed_cents=owed,
         net_cents=owned - owed,
     )
+
+
+@router.get("/net-worth")
+async def read_net_worth(user: CurrentUser, session: Session) -> NetWorthResponse:
+    """What the person owns minus what they owe, over time."""
+    found = await load_net_worth(session, user.id, today_for(user))
+    return NetWorthResponse(net_worth=NetWorthRead.model_validate(found) if found else None)
 
 
 @router.get("/{account_id}")

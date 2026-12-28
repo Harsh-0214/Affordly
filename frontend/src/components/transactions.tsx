@@ -15,7 +15,10 @@ import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select
 import { EntryDialog } from "./entry-form";
 import { OwedPanel } from "./owed";
 import { PeriodBar } from "./period-bar";
+import { QuickAdd } from "./quick-add";
+import { RefundDialog, RefundsPanel } from "./refunds";
 import { type Rule, RuleDialog, type RuleDraft } from "./rule-dialog";
+import { rate, type Side, SIDES, Thumbs, type Verdict } from "./sides";
 import { SortWithAi } from "./sort-with-ai";
 import { PartsLine, SplitDialog } from "./split-dialog";
 import { Button, buttonClass } from "./ui/button";
@@ -41,6 +44,8 @@ function TransactionRow({
   onEdit,
   onRemove,
   onSplit,
+  onRate,
+  onReturn,
 }: {
   item: Schemas["TransactionRead"];
   /** Named only when there is more than one account to tell apart. */
@@ -53,12 +58,16 @@ function TransactionRow({
   onEdit: () => void;
   onRemove: () => void;
   onSplit: () => void;
+  onRate: (verdict: Verdict | null) => void;
+  onReturn: () => void;
 }) {
   const name = readable(item.description);
+  const about = `${name}, ${shortDate(item.posted_on)}`;
+  const { refund, side } = item;
   const isSplit = item.parts.length > 0;
   return (
     <li
-      className={`-mx-4 flex items-start gap-2 px-4 py-3 transition-colors sm:-mx-7 sm:items-center sm:gap-4 sm:px-7 ${picked ? "bg-tint" : ""}`}
+      className={`-mx-4 flex items-start gap-2 px-4 py-3 transition-colors sm:-mx-7 sm:items-center sm:gap-4 sm:px-7 ${picked ? "bg-tint" : side === "bad" ? "bg-stop-pale/45" : ""}`}
     >
       <PickBox
         label={`Pick ${name}, ${shortDate(item.posted_on)}`}
@@ -66,36 +75,58 @@ function TransactionRow({
         onChange={onPick}
       />
       <span className="hidden sm:block">
-        <CategoryIcon category={item.category} />
+        <CategoryIcon
+          category={item.category}
+          className={
+            side === "bad"
+              ? "bg-stop-pale text-stop"
+              : side === "good"
+                ? "bg-go text-surface"
+                : undefined
+          }
+        />
       </span>
-      <div className="min-w-0 grow sm:grid sm:grid-cols-[1fr_4rem_14rem_7.5rem_2.75rem] sm:items-center sm:gap-x-4">
-        <div className="flex justify-between gap-4 sm:contents">
-          <span className="min-w-0 font-semibold break-words sm:order-1">
+      <div className="min-w-0 grow md:grid md:grid-cols-[1fr_5.5rem_10rem_7rem_2.75rem] md:items-center md:gap-x-3 xl:grid-cols-[1fr_5.5rem_14rem_7.5rem_2.75rem]">
+        <div className="flex justify-between gap-4 md:contents">
+          <span className="min-w-0 font-semibold break-words md:order-1">
             {name}
-            {(account ?? item.is_manual) && (
-              <span className="block text-sm font-normal text-ink-soft">
-                {[account, item.is_manual && "typed by you"].filter(Boolean).join(", ")}
+            <span className="block text-sm font-normal text-ink-soft">
+              {[shortDate(item.posted_on), account, item.is_manual && "typed by you"]
+                .filter(Boolean)
+                .join(", ")}
+            </span>
+            {isSplit && <PartsLine parts={item.parts} />}
+            {refund && (
+              <span
+                className={`mt-1 inline-block rounded-sm px-2.5 py-0.5 text-sm ${
+                  refund.refunded_on ? "bg-go-pale text-go" : "bg-wait-pale text-wait"
+                }`}
+              >
+                {refund.refunded_on
+                  ? `Refunded ${shortDate(refund.refunded_on)}`
+                  : `${money(refund.amount_cents)} refund on the way`}
               </span>
             )}
-            {isSplit && <PartsLine parts={item.parts} />}
           </span>
           <span
-            className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
+            className={`figure shrink-0 text-right font-bold md:order-4 ${
+              item.amount_cents > 0 ? "text-go" : side === "bad" ? "text-stop" : ""
+            }`}
           >
             {item.amount_cents > 0 && "+"}
             {money(item.amount_cents)}
           </span>
         </div>
-        <div className="mt-2 flex items-center justify-between gap-4 sm:contents">
-          <span className="shrink-0 text-sm text-ink-soft sm:order-2">
-            {shortDate(item.posted_on)}
+        <div className="mt-1.5 flex items-center justify-between gap-2 md:contents">
+          <span className="-ml-3 flex w-22 shrink-0 md:order-2 md:ml-0">
+            {side && <Thumbs side={side} about={about} onRate={onRate} />}
           </span>
           {isSplit ? (
             <button
               type="button"
               aria-label={`${item.parts.length === 1 ? "Owed to you" : `Split in ${item.parts.length}`}: change ${name}, ${shortDate(item.posted_on)}`}
               onClick={onSplit}
-              className="min-h-11 w-full max-w-60 rounded-sm bg-tint px-4 text-left text-sm font-semibold hover:bg-tint-deep sm:order-3 sm:max-w-none"
+              className="min-h-11 w-full max-w-60 rounded-sm bg-tint px-4 text-left text-sm font-semibold hover:bg-tint-deep md:order-3 md:max-w-none"
             >
               {item.parts.length === 1 ? "Owed to you" : `Split in ${item.parts.length}`}
             </button>
@@ -106,7 +137,7 @@ function TransactionRow({
               onChange={({ target }) =>
                 target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
               }
-              className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
+              className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm md:order-3 md:max-w-none ${
                 item.category === "uncategorized"
                   ? "border-accent bg-tint font-semibold"
                   : "border-transparent bg-canvas hover:border-line-strong"
@@ -119,7 +150,7 @@ function TransactionRow({
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
               aria-label={`More for ${name}, ${shortDate(item.posted_on)}`}
-              className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink sm:order-5 sm:mr-0"
+              className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-soft hover:bg-canvas hover:text-ink md:order-5 md:mr-0"
             >
               <Icon name="more" />
             </DropdownMenu.Trigger>
@@ -131,6 +162,11 @@ function TransactionRow({
                 {item.amount_cents < 0 && (
                   <DropdownMenu.Item onSelect={onSplit} className={MENU_ITEM}>
                     {isSplit ? "Change the split" : "Split it"}
+                  </DropdownMenu.Item>
+                )}
+                {side && !refund?.refunded_on && (
+                  <DropdownMenu.Item onSelect={onReturn} className={MENU_ITEM}>
+                    {refund ? "Change the refund" : "I returned it"}
                   </DropdownMenu.Item>
                 )}
                 {item.is_manual && (
@@ -164,6 +200,7 @@ export function Transactions() {
   const [adding, setAdding] = useState<Schemas["TransactionRead"]>();
   const [entry, setEntry] = useState<Schemas["TransactionRead"] | "new">();
   const [splitting, setSplitting] = useState<Schemas["TransactionRead"]>();
+  const [returning, setReturning] = useState<Schemas["TransactionRead"]>();
   const [removing, setRemoving] = useState<Schemas["TransactionRead"]>();
   const months = useMonths().data?.months ?? [];
   const category = params.get("category") ?? "";
@@ -171,6 +208,7 @@ export function Transactions() {
   const chosenMonth = params.get("month") ?? "";
   const month = chosenMonth === ALL ? "" : chosenMonth;
   const accountId = params.get("account") ?? "";
+  const side = params.get("side") ?? "";
   const accounts = useApi<Schemas["AccountList"]>("/accounts").data?.accounts ?? [];
   const page = Math.max(0, Number(params.get("page")) || 0);
   const [draft, setDraft] = useState(search);
@@ -185,14 +223,16 @@ export function Transactions() {
     category?: string;
     month?: string;
     account?: string;
+    side?: string;
     search?: string;
     page?: number;
   }) {
     const query = new URLSearchParams();
-    const wanted = { category, month, account: accountId, search, page: 0, ...next };
+    const wanted = { category, month, account: accountId, side, search, page: 0, ...next };
     if (wanted.category) query.set("category", wanted.category);
     if (wanted.month) query.set("month", wanted.month);
     if (wanted.account) query.set("account", wanted.account);
+    if (wanted.side) query.set("side", wanted.side);
     if (wanted.search) query.set("search", wanted.search);
     if (wanted.page) query.set("page", String(wanted.page));
     router.replace(`/spending${query.size ? `?${query}` : ""}`, { scroll: Boolean(next.page) });
@@ -211,11 +251,12 @@ export function Transactions() {
   if (category) query.set("category", category);
   if (month) query.set("month", month);
   if (accountId) query.set("account_id", accountId);
+  if (side) query.set("side", side);
   if (search) query.set("search", search);
   const { data, error, mutate } = useApi<Schemas["TransactionList"]>(`/transactions?${query}`);
 
   // Another filter is another list, so whatever was chosen in the last one no longer counts.
-  const list = [category, month, accountId, search].join("|");
+  const list = [category, month, accountId, side, search].join("|");
   const [lastPick, setPick] = useState<Pick>();
   const pick =
     lastPick?.list === list
@@ -246,6 +287,38 @@ export function Transactions() {
     setPick({ list, all: true, on: new Set(), off });
   }
 
+  const pickedRows = () =>
+    pick.all
+      ? {
+          filter: {
+            category: category || null,
+            month: month || null,
+            account_id: accountId || null,
+            side: (side || null) as Side | null,
+            search: search || null,
+          },
+          except_ids: [...pick.off],
+          expected: data?.total,
+        }
+      : { ids: [...pick.on] };
+
+  async function rateRows(
+    rows: Parameters<typeof rate>[0],
+    verdict: Verdict | null,
+    name?: string,
+  ) {
+    setProblem(undefined);
+    await bulk.run(async () => {
+      const said = await rate(rows, verdict, name).catch(async (caught) => {
+        setNotice(undefined);
+        await refresh();
+        throw caught;
+      });
+      if (!name) clearPick();
+      setNotice(said);
+    });
+  }
+
   async function assign(chosen: string, name: string) {
     if (asRule && ruleFor) {
       const same = rules.find(({ text }) => samePhrase(text, ruleFor));
@@ -262,18 +335,7 @@ export function Transactions() {
         "POST",
         {
           category: chosen,
-          ...(pick.all
-            ? {
-                filter: {
-                  category: category || null,
-                  month: month || null,
-                  account_id: accountId || null,
-                  search: search || null,
-                },
-                except_ids: [...pick.off],
-                expected: data?.total,
-              }
-            : { ids: [...pick.on] }),
+          ...pickedRows(),
         } satisfies Partial<Schemas["BulkUpdate"]>,
       ).catch(async (caught) => {
         await refresh();
@@ -342,7 +404,7 @@ export function Transactions() {
     }
   }
 
-  const filtered = Boolean(category || search || accountId || month);
+  const filtered = Boolean(category || search || accountId || month || side);
   const pages = data ? Math.ceil(data.total / PAGE_SIZE) : 0;
 
   const pageIds = data?.items.map(({ id }) => id) ?? [];
@@ -359,13 +421,18 @@ export function Transactions() {
           Add
         </Button>
       </div>
-      {!category && !search && <OwedPanel onPaid={(text) => setNotice({ text })} />}
+      {!category && !search && !side && (
+        <>
+          <RefundsPanel onBack={(text) => setNotice({ text })} />
+          <OwedPanel onPaid={(text) => setNotice({ text })} />
+        </>
+      )}
       <PeriodBar
         months={months}
         value={month || ALL}
         onPick={(period) => show({ month: period === ALL ? "" : period })}
       />
-      <div className="mt-4 mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mt-4 mb-6 grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4 xl:grid-cols-4">
         <TextField
           label="Search"
           type="search"
@@ -402,6 +469,18 @@ export function Transactions() {
           <option value="">All categories</option>
           <CategoryOptions own={own} />
         </SelectField>
+        <SelectField
+          label="How it felt"
+          value={side}
+          onChange={(event) => show({ side: event.target.value })}
+        >
+          <option value="">Good, bad and the rest</option>
+          {SIDES.map(({ side: key, label: name }) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
       </div>
       {adding && (
         <CategoryDialog
@@ -413,10 +492,13 @@ export function Transactions() {
           }}
         />
       )}
-      {entry && (
-        <EntryDialog
-          entry={entry === "new" ? undefined : entry}
-          close={() => setEntry(undefined)}
+      {entry === "new" && <QuickAdd close={() => setEntry(undefined)} />}
+      {entry && entry !== "new" && <EntryDialog entry={entry} close={() => setEntry(undefined)} />}
+      {returning && (
+        <RefundDialog
+          item={returning}
+          onSaved={(text) => setNotice({ text })}
+          close={() => setReturning(undefined)}
         />
       )}
       {splitting && (
@@ -460,14 +542,14 @@ export function Transactions() {
         <Loading what="your transactions" />
       ) : data.total === 0 && filtered ? (
         <p className="rounded-md bg-surface p-6">
-          {category === "uncategorized" && !search && !accountId && !month
+          {category === "uncategorized" && !search && !accountId && !month && !side
             ? "All sorted. Every purchase has a category."
             : "Nothing matches those filters."}{" "}
           <Button
             look="quiet"
             onClick={() => {
               setDraft("");
-              show({ category: "", month: "", account: "", search: "" });
+              show({ category: "", month: "", account: "", side: "", search: "" });
             }}
           >
             Show everything
@@ -496,7 +578,7 @@ export function Transactions() {
                 {data.in_cents > 0 && ` and ${money(data.in_cents)} in`}
               </>
             )}
-            . Change one and we remember it for that shop, or tick a bunch and sort them in one go.
+            . Give a purchase a thumb up or down, and we show you where it goes wrong.
           </p>
           <div className="overflow-hidden rounded-md bg-surface px-4 sm:px-7">
             <div className="flex flex-wrap items-center gap-x-6 border-b border-line py-3">
@@ -531,6 +613,10 @@ export function Transactions() {
                   onEdit={() => setEntry(item)}
                   onRemove={() => setRemoving(item)}
                   onSplit={() => setSplitting(item)}
+                  onRate={(verdict) =>
+                    rateRows({ ids: [item.id] }, verdict, readable(item.description))
+                  }
+                  onReturn={() => setReturning(item)}
                 />
               ))}
             </ul>
@@ -574,6 +660,7 @@ export function Transactions() {
               if (on) pickAll(pick.off);
             }}
             onAssign={assign}
+            onRate={(verdict) => rateRows(pickedRows(), verdict)}
             onClear={clearPick}
           />
         )}

@@ -11,6 +11,7 @@ import { Disclaimer, PageHeader, Panel } from "../ui/page";
 import { Rolling } from "../ui/rolling";
 import { AccountForm } from "./account-form";
 import { QuickBalances } from "./quick-balances";
+import { NetWorth } from "./net-worth";
 import { Payments } from "./payments";
 import { RemoveAccount } from "./remove-account";
 import { Row } from "./row";
@@ -158,6 +159,7 @@ export function Accounts() {
       <div className="mb-6 empty:hidden">
         <QuickBalances accounts={data.accounts} />
       </div>
+      <NetWorth />
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <div className="space-y-6">
           {MONEY_GROUPS.map((group) => (

@@ -118,6 +118,10 @@ def charges_a_month(rhythm: Rhythm) -> int:
     return max(round(_WINDOWS[rhythm].per_year / 12), 1)
 
 
+def charges_a_year(rhythm: Rhythm) -> int:
+    return _WINDOWS[rhythm].per_year
+
+
 def _per_month(cents: int, per_year: int) -> int:
     return round_cents(Decimal(cents) * per_year / 12)
 

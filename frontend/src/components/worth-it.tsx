@@ -2,19 +2,23 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { api, type Schemas } from "@/lib/api";
+import type { Schemas } from "@/lib/api";
 import { useCategories } from "@/lib/categories";
-import { money, plural, readable, shortDate } from "@/lib/format";
-import { useAction, useApi } from "@/lib/hooks";
-import { RecurringList, RHYTHMS } from "./recurring-list";
+import { money, monthName, plural, readable, shortDate } from "@/lib/format";
+import { useApi } from "@/lib/hooks";
+import { RHYTHMS } from "@/lib/rhythms";
+import { Explanation } from "./explanation";
+import { RateShops } from "./rate-shops";
+import { centsOn, SidesBar, SidesLegend, useOpinion, usePicture } from "./sides";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, ErrorNote, LoadFailed, Loading } from "./ui/feedback";
+import { Icon } from "./ui/icon";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
 import { ProgressBar } from "./ui/progress";
 
 type Review = Schemas["ReviewRead"];
 type Leak = Schemas["LeakRead"];
-type Opinion = Schemas["Opinion"];
+type Picture = Schemas["PictureRead"];
 
 const ADVICE: Record<Schemas["LeakKind"], { why: string; tip: string }> = {
   fees: {
@@ -54,13 +58,6 @@ const ADVICE: Record<Schemas["LeakKind"], { why: string; tip: string }> = {
     tip: "Leave things in the cart for a day. If you forget about them, you did not need them.",
   },
 };
-
-function useOpinion(merchant: string) {
-  const action = useAction();
-  const save = (opinion: Opinion | null) =>
-    action.run(() => api("/worth-it/opinions", "PUT", { merchant, opinion }));
-  return { ...action, save };
-}
 
 function LeakRow({ leak }: { leak: Leak }) {
   const { save, busy, error } = useOpinion(leak.merchant);
@@ -272,28 +269,164 @@ function Split({ review }: { review: Review }) {
   );
 }
 
-function Repeating() {
-  const { data } = useApi<Schemas["OverviewResponse"]>("/insights/overview");
-  if (!data?.insights) return null;
+const MONTHS_SHOWN = 6;
+
+/** Every month as one bar, so it shows whether the red part is shrinking. */
+function GoodAndBad({ picture }: { picture: Picture }) {
+  const months = picture.months.slice(-MONTHS_SHOWN).toReversed();
+  const [latest] = months;
+  if (!latest) return null;
+  const total = (month: typeof latest) =>
+    (["need", "good", "bad", "open"] as const).reduce((sum, side) => sum + centsOn(month, side), 0);
+  const top = Math.max(...months.map(total));
   return (
-    <Panel
-      title="Charges that repeat"
-      aside={
-        <p className="text-sm">
-          <span className="figure font-bold">{money(data.insights.recurring_monthly_cents)}</span> a
-          month
-        </p>
-      }
-    >
-      <RecurringList charges={data.insights.recurring} />
+    <Panel title="Good and bad, month by month">
+      <SidesLegend sides={latest} className="mb-5" />
+      <ul className="space-y-3">
+        {months.map((month) => {
+          const bad = centsOn(month, "bad");
+          return (
+            <li key={month.month} className="grid grid-cols-[6.5rem_1fr] items-center gap-x-4">
+              <Link
+                href={`/spending?month=${month.month}${bad > 0 ? "&side=bad" : ""}`}
+                className="py-1.5 font-semibold underline-offset-4 hover:underline"
+              >
+                {monthName(month.month)}
+              </Link>
+              <SidesBar sides={month} top={top} className="h-6" />
+              <p className="col-start-2 text-sm">
+                {bad > 0 ? (
+                  <span className="font-semibold text-stop">
+                    {money(bad, { round: true })} you regret
+                  </span>
+                ) : (
+                  <span className="text-ink-soft">
+                    {month.good_cents > 0 ? "No regrets" : "Not rated"}
+                  </span>
+                )}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
     </Panel>
   );
 }
 
+function RegretRow({ regret }: { regret: Schemas["RegretRead"] }) {
+  const { save, busy, error } = useOpinion(regret.merchant);
+  const name = readable(regret.merchant);
+  return (
+    <li className="py-3">
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <h4 className="text-base break-words">{name}</h4>
+          <p className="text-sm text-ink-soft">
+            <span className="figure font-semibold text-stop">
+              {money(regret.cents, { round: true })}
+            </span>{" "}
+            over {plural(regret.times, "purchase")}
+          </p>
+        </div>
+        {regret.is_cutting ? (
+          <p className="shrink-0 rounded-full bg-go-pale px-3.5 py-1 text-sm font-semibold text-go">
+            Cutting back
+          </p>
+        ) : (
+          <Button
+            look="secondary"
+            className="shrink-0 px-4!"
+            busy={busy}
+            aria-label={`Cut back on ${name}`}
+            onClick={() => save("cut")}
+          >
+            Cut back
+          </Button>
+        )}
+      </div>
+      {error && <ErrorNote>{error}</ErrorNote>}
+    </li>
+  );
+}
+
+/** What the regrets have in common, and what could help. */
+function WhereItGoesWrong({ picture }: { picture: Picture }) {
+  const { label } = useCategories();
+  const { patterns, regrets, days_clear } = picture;
+  if (regrets.length === 0) return null;
+  return (
+    <Panel
+      title="Where it goes wrong"
+      aside={
+        days_clear !== null &&
+        days_clear > 6 && (
+          <p className="font-semibold text-go">{plural(days_clear, "day")} without a regret</p>
+        )
+      }
+    >
+      {patterns.length > 0 ? (
+        <ul className="space-y-5">
+          {patterns.map(({ kind, explanation, how }) => (
+            <li key={kind} className="flex gap-4">
+              <span
+                aria-hidden
+                className={`flex size-10 shrink-0 items-center justify-center rounded-sm ${
+                  kind === "less" ? "bg-go-pale text-go" : "bg-stop-pale text-stop"
+                }`}
+              >
+                <Icon name={PATTERN_ICONS[kind]} />
+              </span>
+              <div>
+                <Explanation
+                  explanation={explanation}
+                  categoryName={label}
+                  round
+                  className="max-w-prose text-lg leading-snug font-medium"
+                />
+                <p className="mt-1 max-w-prose text-ink-soft">{how}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-ink-soft">
+          No pattern yet. Rate a few more and we&apos;ll tell you what they have in common.
+        </p>
+      )}
+      <h3 className="mt-6 text-base">Biggest regrets, last three months</h3>
+      <ul className="divide-y divide-line">
+        {regrets.map((regret) => (
+          <RegretRow key={regret.merchant} regret={regret} />
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+const PATTERN_ICONS = {
+  big_one: "card",
+  shop: "shop",
+  category: "scale",
+  after_pay: "accounts",
+  weekend: "calendar",
+  small: "repeat",
+  less: "good",
+  more: "alert",
+} as const satisfies Record<Schemas["PatternKind"], string>;
+
+function title(picture: Picture, wasted: number): string {
+  if (picture.monthly_bad_cents > 0)
+    return `You regret about ${money(picture.monthly_bad_cents, { round: true })} a month`;
+  if (wasted > 0) return `About ${money(wasted, { round: true })} a month looks wasted`;
+  return "Nothing here looks like a waste";
+}
+
 export function WorthIt() {
   const { data, error, mutate } = useApi<Schemas["ReviewResponse"]>("/worth-it");
-  if (error) return <LoadFailed error={error} retry={() => mutate()} />;
-  if (!data) return <Loading what="your spending check" />;
+  const picture = usePicture();
+  const failed = error ?? picture.error;
+  if (failed) return <LoadFailed error={failed} retry={() => (mutate(), picture.mutate())} />;
+  if (!data || !picture.data) return <Loading what="your spending check" />;
   const { review } = data;
   if (!review) {
     return (
@@ -312,37 +445,47 @@ export function WorthIt() {
       </>
     );
   }
-  const { waste_cents: wasted, boost } = review;
+  const { waste_cents: wasted } = review;
+  const regretted = picture.data.monthly_bad_cents;
+  const boost = regretted > 0 ? picture.data.boost : review.boost;
+  const yearly = (regretted || wasted) * 12;
   return (
     <>
-      <PageHeader
-        title={
-          wasted > 0
-            ? `About ${money(wasted, { round: true })} a month looks wasted`
-            : "Nothing here looks like a waste"
-        }
-      >
+      <PageHeader title={title(picture.data, wasted)}>
         <p>
-          {wasted > 0 && `That is ${money(wasted * 12, { round: true })} a year. `}
+          {yearly > 0 && `That is ${money(yearly, { round: true })} a year. `}
           {boost && (
             <>
               Put toward {boost.name}, it would get you there {plural(boost.months_sooner, "month")}{" "}
               sooner.{" "}
             </>
           )}
-          You decide what is worth it. We remember, and stop bringing it up.
+          Spending on what you love is fine. You tell us which is which, and we find where it goes
+          wrong.
         </p>
       </PageHeader>
       <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="min-w-0 space-y-6">
+          <RateShops shops={picture.data.to_rate} count={picture.data.to_rate_count} />
+          <WhereItGoesWrong picture={picture.data} />
           <Cutting items={review.cutting} />
           <Leaks title="Probably a waste" leaks={review.waste} cents={wasted} />
           <Leaks title="Worth a second look" leaks={review.maybe} cents={review.maybe_cents} />
         </div>
         <div className="min-w-0 space-y-6">
+          <GoodAndBad picture={picture.data} />
           <Split review={review} />
           <WellSpent review={review} />
-          <Repeating />
+          <Link
+            href="/subscriptions"
+            className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
+          >
+            <Icon name="repeat" className="size-6 shrink-0 text-accent" />
+            <span className="min-w-0 grow">
+              <strong>Subscriptions.</strong> Everything you pay on repeat, by the year.
+            </span>
+            <Icon name="arrow" />
+          </Link>
         </div>
       </div>
       <Disclaimer />

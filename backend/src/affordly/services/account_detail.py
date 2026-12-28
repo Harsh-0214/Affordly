@@ -8,7 +8,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from affordly.domain.accounts import INVESTABLE, AccountKind
+from affordly.domain.accounts import INVESTABLE, OWED, AccountKind
 from affordly.domain.balance_history import (
     History,
     MonthFlow,
@@ -19,6 +19,7 @@ from affordly.domain.balance_history import (
 )
 from affordly.domain.gaps import Gap, find_gaps
 from affordly.domain.ledger import rejoin
+from affordly.domain.net_worth import AccountHistory, NetWorth, net_worth
 from affordly.domain.spending import spent_by_category
 from affordly.errors import not_found
 from affordly.models import Account, BalanceRecord, Holding, Transaction
@@ -33,6 +34,7 @@ class AccountSummary:
     transaction_count: int
     gaps: list[Gap]
     progress: Progress | None
+    history: History
 
 
 @dataclass(frozen=True)
@@ -77,8 +79,20 @@ async def summaries(session: AsyncSession, user_id: uuid.UUID, today: date) -> l
         history = balance_history(
             AccountKind(account.kind), known[account.id], moved[account.id], gaps
         )
-        found.append(AccountSummary(account, counts[account.id], gaps, recent_progress(history)))
+        found.append(
+            AccountSummary(account, counts[account.id], gaps, recent_progress(history), history)
+        )
     return found
+
+
+async def load_net_worth(session: AsyncSession, user_id: uuid.UUID, today: date) -> NetWorth | None:
+    return net_worth(
+        [
+            AccountHistory(found.account.name, found.account.kind in OWED, found.history)
+            for found in await summaries(session, user_id, today)
+        ],
+        today,
+    )
 
 
 async def account_detail(
@@ -117,7 +131,7 @@ async def account_detail(
             )
         )
     return AccountDetail(
-        summary=AccountSummary(account, len(rows), gaps, recent_progress(history)),
+        summary=AccountSummary(account, len(rows), gaps, recent_progress(history), history),
         history=history,
         months=month_flows(entries, gaps),
         categories=[(name, cents) for name, cents in biggest if cents > 0][:TOP_CATEGORIES],

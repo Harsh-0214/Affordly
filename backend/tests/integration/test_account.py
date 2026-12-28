@@ -41,6 +41,7 @@ async def fill(client: AsyncClient) -> None:
     parts = [{"amount_cents": 250, "category": "dining"}, {"amount_cents": 200, "owed_by": "Sam"}]
     coffee = (await client.get("/api/transactions?search=tim")).json()["items"][0]
     await client.put(f"/api/transactions/{coffee['id']}/split", json={"parts": parts})
+    await client.put(f"/api/refunds/{coffee['id']}", json={"amount_cents": 100})
     async with async_sessionmaker(get_engine())() as session:
         owner = await session.scalar(select(Transaction.user_id).limit(1))
         session.add(TextRuleRow(user_id=owner, text="paydirect", category="entertainment"))

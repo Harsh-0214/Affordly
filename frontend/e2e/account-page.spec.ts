@@ -157,7 +157,7 @@ test("a balance that was wrong can be taken out", async ({ page }) => {
   await page.getByRole("link", { name: "TFSA" }).click();
   const chart = page.getByRole("slider");
   await expect(chart).toHaveAttribute("max", "6");
-  await page.getByText("Balances you gave us").last().click();
+  await page.getByText("The balances behind this").last().click();
   await expect(page.getByText("Your balance now")).toBeVisible();
   const wrong = page.getByRole("button", { name: /^That one's not right/ });
   await expect(wrong).toHaveCount(6);

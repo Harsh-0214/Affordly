@@ -13,6 +13,7 @@ import { DropZone } from "../ui/drop-zone";
 import { ErrorNote, LoadFailed, Loading, SuccessNote } from "../ui/feedback";
 import { LearnLink } from "../learn/learn-link";
 import { Disclaimer, PageHeader, Panel } from "../ui/page";
+import { Icon } from "../ui/icon";
 import { shade, ShareBar } from "../ui/shares";
 import { Change, HoldingList, isKnown } from "./holding-list";
 import { HoldingsEditor } from "./holdings-editor";
@@ -20,6 +21,50 @@ import { PictureReview } from "./picture-review";
 
 type Account = Schemas["InvestmentAccount"];
 type Holding = Schemas["HoldingRead"];
+
+/** Which prices keep themselves up to date, and which ones only the person can. */
+function PriceNote({ holdings }: { holdings: Holding[] }) {
+  const { data: me } = useApi<Schemas["Me"]>("/me");
+  const followed = holdings.filter(({ listing }) => listing);
+  // Without a number of shares, or a price that fits, there is nothing to work it out from.
+  const stuck = holdings.filter(
+    ({ symbol, listing, quantity }) => symbol !== "CASH" && (listing === "" || quantity === null),
+  );
+  const names = stuck.map(({ symbol }) => symbol).join(", ");
+  if (me?.is_demo) {
+    return (
+      <p className="mt-3 text-sm text-ink-soft">Demo prices stay put. Yours follow the market.</p>
+    );
+  }
+  return (
+    <div className="mt-3 space-y-1.5 text-sm empty:hidden">
+      {followed.length > 0 && (
+        <p className="flex gap-2 text-ink-soft">
+          <Icon name="check" className="mt-0.5 size-4 shrink-0 text-go" />
+          <span>
+            We keep{" "}
+            {followed.length === holdings.length ? (
+              "these"
+            ) : (
+              <>{followed.map(({ listing }) => listing).join(", ")}</>
+            )}{" "}
+            up to date for you. Bought or sold some? Just change the number of shares.
+          </span>
+        </p>
+      )}
+      {stuck.length > 0 && (
+        <p className="flex gap-2 text-ink-soft">
+          <Icon name="alert" className="mt-0.5 size-4 shrink-0 text-wait" />
+          <span>
+            We can&apos;t follow {names} yet. Check the symbol, the number of shares and what{" "}
+            {stuck.length === 1 ? "it is" : "they are"} worth today, and we&apos;ll take it from
+            there.
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
 
 function AccountPanel({ account, onEdit }: { account: Account; onEdit: () => void }) {
   return (
@@ -38,7 +83,10 @@ function AccountPanel({ account, onEdit }: { account: Account; onEdit: () => voi
       {account.holdings.length === 0 ? (
         <p className="text-ink-soft">We know the balance, but not what is in it.</p>
       ) : (
-        <HoldingList holdings={account.holdings} />
+        <>
+          <HoldingList holdings={account.holdings} />
+          <PriceNote holdings={account.holdings} />
+        </>
       )}
       <Button
         look="secondary"

@@ -31,6 +31,7 @@ export default defineConfig({
         COOKIE_SECURE: "false",
         RATE_LIMITS_ENABLED: "false",
         AI_MODE: "fake",
+        PRICE_MODE: "fake",
       },
     },
     {

@@ -112,3 +112,18 @@ async def test_months_and_layout(alice: AsyncClient) -> None:
     saved = await alice.patch("/api/me", json={"overview_layout": ["chart", "safe", "chart"]})
     assert saved.json()["overview_layout"] == ["chart", "safe"]
     assert (await alice.patch("/api/me", json={"overview_layout": ["x"]})).status_code == 422
+
+
+async def test_the_app_colour_belongs_to_the_account(alice: AsyncClient, bob: AsyncClient) -> None:
+    async def colour(client: AsyncClient) -> str | None:
+        found: str | None = (await client.get("/api/me")).json()["app_colour"]
+        return found
+
+    assert await colour(alice) is None
+    for wrong in ("red", "#FF0000", "#ff00001", "url(x)"):
+        assert (await alice.patch("/api/me", json={"app_colour": wrong})).status_code == 422
+    assert (await alice.patch("/api/me", json={"app_colour": "#ff0000"})).status_code == 200
+    await alice.patch("/api/me", json={"ai_enabled": True})
+    assert (await colour(alice), await colour(bob)) == ("#ff0000", None)
+    await alice.patch("/api/me", json={"app_colour": None})
+    assert await colour(alice) is None

@@ -1,9 +1,12 @@
 "use client";
 
-import { type PointerEvent, useEffect, useId, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { GREEN, hexAt, type Spot, spotOf } from "@/lib/palette";
-import { clearColour, saveColour, savedColour, showColour } from "@/lib/theme";
+import { api, messageFrom, type Schemas } from "@/lib/api";
+import { useApi } from "@/lib/hooks";
+import { clearColour, saveColour, showColour } from "@/lib/theme";
 import { Button } from "../ui/button";
+import { ErrorNote } from "../ui/feedback";
 import { Panel } from "../ui/page";
 
 /** Each name covers the hues up to its number. */
@@ -57,9 +60,11 @@ function ColourSlider({
 }
 
 /** The colour of the app, picked on a wheel. The whole app is the preview. */
-export function AppColour() {
-  // Settings only shows once the person's details have loaded, so there is always a document here.
-  const [spot, setSpot] = useState<Spot>(() => spotOf(savedColour() ?? GREEN));
+export function AppColour({ saved }: { saved: string | null }) {
+  const { mutate } = useApi<Schemas["Me"]>("/me");
+  const [problem, setProblem] = useState<string>();
+  const saves = useRef(0);
+  const [spot, setSpot] = useState<Spot>(() => spotOf(saved ?? GREEN));
   const [wentBack, setWentBack] = useState(false);
   const latest = useRef(spot);
   const frame = useRef(0);
@@ -78,10 +83,25 @@ export function AppColour() {
     });
   }
 
+  /** It belongs to the account, so it is there on every device and gone after logging out. */
+  async function keep(app_colour: string | null) {
+    const turn = ++saves.current;
+    setProblem(undefined);
+    try {
+      const me = await api<Schemas["Me"]>("/me", "PATCH", { app_colour });
+      // Only the newest answer counts, or the app would flicker back to an older pick.
+      if (turn === saves.current) await mutate(me, { revalidate: false });
+    } catch (caught) {
+      setProblem(messageFrom(caught));
+    }
+  }
+
   function save() {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
-    saveColour(hexAt(latest.current));
+    const hex = hexAt(latest.current);
+    saveColour(hex);
+    void keep(hex);
   }
 
   function goBack() {
@@ -91,14 +111,17 @@ export function AppColour() {
     setSpot(latest.current);
     setWentBack(true);
     clearColour();
+    void keep(null);
   }
 
   // The browser's own change event comes on release. React's onChange comes on every step.
+  const onRelease = useEffectEvent(save);
   useEffect(() => {
     const box = sliders.current;
-    box?.addEventListener("change", save);
+    const release = () => onRelease();
+    box?.addEventListener("change", release);
     return () => {
-      box?.removeEventListener("change", save);
+      box?.removeEventListener("change", release);
       cancelAnimationFrame(frame.current);
       frame.current = 0;
     };
@@ -177,11 +200,14 @@ export function AppColour() {
         <Button look="secondary" onClick={goBack}>
           Back to green
         </Button>
-        <p className="text-sm text-ink-soft">Saved on this device.</p>
+        <p className="text-sm text-ink-soft">
+          Saved to your account, so only you see it. Log out and the app goes back to green.
+        </p>
         <p role="status" className="sr-only">
           {wentBack && "The app is back to its original green."}
         </p>
       </div>
+      {problem && <ErrorNote>{problem}</ErrorNote>}
     </Panel>
   );
 }
