@@ -53,7 +53,7 @@ Affordly is the money spreadsheet that fills itself in. Drop in your card, chequ
 13. **House planner**: down payment, closing costs, what your income supports, the gap, and what would close it.
 14. **Learn** has short lessons on Canadian accounts, mortgages, taxes, credit and debt, quick tips that follow the time of year, and a chat for any money question.
 
-**Make it yours:** pick any colour on a wheel in Settings and watch the whole app change as you drag. It adjusts how light or dark the colour is, so everything stays easy to read. Money in stays green, and warnings and alerts keep their colours. There are light and dark themes too, and the app follows your device until you pick one. The colour belongs to your account: it follows you to every device, and logging out brings back green. The theme stays with the device. Pages scroll one section at a time, with dots to jump between them.
+**Make it yours:** pick any colour on a wheel in Settings and watch the whole app change as you drag. It adjusts how light or dark the colour is, so everything stays easy to read. Money in stays green, and warnings and alerts keep their colours. There are light and dark themes too, and the app follows your device until you pick one. The colour belongs to your account: it follows you to every device, and logging out brings back green. The theme stays with the device.
 
 An optional AI helper can answer questions in **Ask Affordly** and in the **Learn** chat, reword an explanation, or suggest categories for unknown shops. Everything works without it.
 

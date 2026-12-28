@@ -265,7 +265,7 @@ export function Overview() {
           <RecapLink insights={insights} />
         </div>
       )}
-      <div data-block="The month" className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}
           <MonthStrip grid={grid} value={everything ? ALL : comparison.month} onPick={pick} />

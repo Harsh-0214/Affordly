@@ -136,14 +136,6 @@
     color-scheme: light dark;
   }
 
-  /* Screens sets this. A wheel is followed by the script there instead, one push at a time. */
-  @media (pointer: coarse) {
-    :root.magnetic {
-      scroll-snap-type: y mandatory;
-      scroll-padding: 0 0 5.5rem;
-    }
-  }
-
   :root[data-theme="light"] {
     color-scheme: light;
   }

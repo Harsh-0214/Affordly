@@ -11,7 +11,6 @@ import { useKeepPeriod } from "@/lib/period";
 import { clearColour, matchColour, takeOldColour } from "@/lib/theme";
 import { Logo } from "./logo";
 import { QuickAdd } from "./quick-add";
-import { Screens } from "./screens";
 import { ThemeToggle } from "./theme-toggle";
 import { Button, buttonClass } from "./ui/button";
 import { LoadFailed, Loading } from "./ui/feedback";
@@ -254,7 +253,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <main id="main" className="px-4 py-5 sm:px-8 lg:pl-4">
           {me ? (
-            <Screens key={pathname}>{children}</Screens>
+            <div key={pathname}>{children}</div>
           ) : error && !signedOut ? (
             <LoadFailed error={error} retry={() => mutate()} />
           ) : (
