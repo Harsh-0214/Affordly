@@ -98,7 +98,7 @@ All paths start with `/api`. Errors always look like `{"error": {"code", "messag
 | Refunds | `GET /refunds`, `PUT/DELETE /refunds/{id}`, `POST /refunds/{id}/back` |
 | Subscriptions | `GET /subscriptions` |
 | Quick add | `GET /quick-add` |
-| Investments | `GET/PUT /investments`, `POST /investments/prices`, `GET /investments/prices/{symbol}` |
+| Investments | `GET/PUT /investments`, `POST /investments/prices`, `GET /investments/prices/{symbol}`, `GET /investments/usd-rate` |
 | Sleep on it | `GET/POST /wishes`, `DELETE /wishes/{id}`, `POST /wishes/{id}/decision` |
 | Budget | `GET /budget`, `PUT/DELETE /budget/targets/{category}` |
 | Affordability | `POST /affordability`, `POST /affordability/explain` |

@@ -150,13 +150,10 @@ test("a table with US and Canadian holdings is read in full and saved in Canadia
     await expect(review.getByLabel("Shares").nth(place)).toHaveValue(quantity!);
   }
   const rate = review.getByLabel("One US dollar in Canadian dollars");
-  await expect(rate).toHaveValue(/^1\.4\d*$/);
+  await expect(review.getByText("at today's rate of 1.4.")).toBeVisible();
+  await expect(rate).toHaveCount(0);
   await expectAccessible(page);
   await expectNoSidewaysScroll(page);
-  await rate.fill("");
-  await review.getByRole("button", { name: "Save holdings" }).click();
-  await expect(review.getByText("Enter what one US dollar costs")).toBeVisible();
-  await rate.fill("1.4");
   await review.getByRole("button", { name: "Save holdings" }).click();
   await expect(page.getByText("7 holdings saved to TFSA.")).toBeVisible();
   // $10,581.12 in US dollars at 1.4, and $2,946.97 in Canadian.

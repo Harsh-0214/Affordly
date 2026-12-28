@@ -3,6 +3,7 @@
 import asyncio
 import uuid
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +44,16 @@ async def _charts(
 
 def _candidates(holding: Holding) -> list[str]:
     return [holding.listing] if holding.listing else listings_for(holding.symbol)
+
+
+async def usd_rate(quotes: Quotes, today: date) -> Decimal | None:
+    """Canadian dollars for one US dollar, or None when nobody answers."""
+    try:
+        chart = await quotes.chart(USD_RATE, today - timedelta(days=QUIET_DAYS))
+    except QuotesDown:
+        return None
+    rate = chart.on(today) if chart else None
+    return rate and rate.quantize(Decimal("0.0001"))
 
 
 async def look_up(quotes: Quotes, symbol: str, today: date) -> list[tuple[str, int]]:

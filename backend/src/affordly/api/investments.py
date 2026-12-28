@@ -14,7 +14,7 @@ from affordly.domain.accounts import INVESTABLE, AccountKind
 from affordly.quotes import FakeQuotes, Quotes, YahooQuotes
 from affordly.rate_limit import check_limit
 from affordly.services.investments import HoldingDetails, list_holdings, save_holdings
-from affordly.services.prices import look_up, update_prices
+from affordly.services.prices import look_up, update_prices, usd_rate
 from affordly.services.snapshot import today_for
 
 
@@ -78,6 +78,11 @@ class PriceChoice(BaseModel):
 
 class PriceChoices(BaseModel):
     choices: list[PriceChoice]
+
+
+class UsdRate(BaseModel):
+    rate: float | None
+    """Canadian dollars for one US dollar. None when we cannot tell."""
 
 
 class InvestmentAccount(BaseModel):
@@ -157,6 +162,17 @@ async def refresh_prices(
     today = today_for(user)
     updated = await update_prices(session, user.id, quotes, today=today, at=datetime.now(UTC))
     return PricesRead(updated=updated)
+
+
+@router.get("/usd-rate")
+async def read_usd_rate(
+    user: CurrentUser, quotes: Annotated[Quotes | None, Depends(get_quotes)]
+) -> UsdRate:
+    if quotes is None:
+        return UsdRate(rate=None)
+    await check_limit(LOOK_UPS, "price", str(user.id))
+    rate = await usd_rate(quotes, today_for(user))
+    return UsdRate(rate=float(rate) if rate else None)
 
 
 @router.get("/prices/{symbol}")

@@ -121,3 +121,14 @@ async def test_a_price_can_be_looked_up_before_saving(alice: AsyncClient) -> Non
     assert await prices("T") == [("T.TO", 1_900), ("T", 3_920)]
     assert await prices("NOPE") == []
     assert (await alice.get("/api/investments/prices/a%20b")).status_code == 422
+
+
+async def test_the_us_dollar_rate_is_looked_up(
+    alice: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def silent(self: FakeQuotes, listing: str, since: date) -> Chart | None:
+        raise QuotesDown
+
+    assert (await alice.get("/api/investments/usd-rate")).json() == {"rate": 1.4}
+    monkeypatch.setattr(FakeQuotes, "chart", silent)
+    assert (await alice.get("/api/investments/usd-rate")).json() == {"rate": None}

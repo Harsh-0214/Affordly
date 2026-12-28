@@ -42,3 +42,29 @@ test("type a symbol and a number of shares, and the price is found for you", asy
   await expect(page.getByRole("button", { name: /a share in the US/ })).toBeVisible();
   await expectAccessible(page);
 });
+
+test("the US dollar rate is only asked for when we cannot find it", async ({ page }) => {
+  await signUp(page);
+  await page.route("**/api/investments/usd-rate", (route) =>
+    route.fulfill({ json: { rate: null } }),
+  );
+  await page.goto("/investments");
+  await page.getByRole("button", { name: "Or type them in" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Symbol").fill("VOO");
+  await dialog.getByLabel("Worth now ($)").fill("100");
+  await dialog.getByLabel("Currency").selectOption("USD");
+  await dialog.getByRole("button", { name: "Save holdings" }).click();
+  await expect(dialog.getByText("Enter what one US dollar costs")).toBeVisible();
+  await expectAccessible(page);
+
+  await page.unroute("**/api/investments/usd-rate");
+  await page.reload();
+  await page.getByRole("button", { name: "Or type them in" }).click();
+  await dialog.getByLabel("Symbol").fill("VOO");
+  await dialog.getByLabel("Worth now ($)").fill("100");
+  await dialog.getByLabel("Currency").selectOption("USD");
+  await expect(dialog.getByText("$140.00")).toBeVisible();
+  await dialog.getByRole("button", { name: "Save holdings" }).click();
+  await expect(page.getByText("TFSA is up to date.")).toBeVisible();
+});

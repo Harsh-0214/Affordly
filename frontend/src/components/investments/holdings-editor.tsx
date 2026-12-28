@@ -153,7 +153,7 @@ export function HoldingsEditor({
 }) {
   const { run, busy, error } = useAction();
   const [drafts, setDrafts] = useState(startWith.length > 0 ? startWith : [emptyDraft()]);
-  const [rate, setRate] = useState(usdRate ? String(usdRate) : "");
+  const [typedRate, setTypedRate] = useState(usdRate ? String(usdRate) : "");
   const [target, setTarget] = useState(account?.id ?? accounts[0]?.id ?? NEW);
   const [name, setName] = useState("TFSA");
   const [kind, setKind] = useState<AccountKind>("tfsa");
@@ -166,6 +166,10 @@ export function HoldingsEditor({
     ? (chosen?.holdings.filter(({ symbol }) => !symbols.includes(symbol)) ?? [])
     : [];
   const hasUsd = drafts.some(({ currency }) => currency === "USD");
+  // The person only has to fill in the rate when we cannot find it ourselves.
+  const today = useApi<Schemas["UsdRate"]>(hasUsd ? "/investments/usd-rate" : null);
+  const asks = Boolean(today.error) || today.data?.rate === null;
+  const rate = today.data?.rate ? String(today.data.rate) : typedRate;
   const soFar = readDrafts(drafts, rate);
   const total =
     "holdings" in soFar
@@ -269,31 +273,32 @@ export function HoldingsEditor({
           onChange={(event) => setKeepOthers(event.target.checked)}
         />
       )}
-      {hasUsd && (
+      {hasUsd && asks && (
         <div className="max-w-md">
           <TextField
             label="One US dollar in Canadian dollars"
             hint={
               usdRate
-                ? "Worked out from the percentages in your picture. Change it if it looks off."
-                : "Such as 1.37. Your broker or a quick search will show today's rate."
+                ? "We couldn't look up today's rate, so this one comes from your picture. Change it if it looks off."
+                : "Such as 1.37. We couldn't look up today's rate just now, so we need your help."
             }
-            value={rate}
+            value={typedRate}
             inputMode="decimal"
             autoComplete="off"
-            onChange={(event) => setRate(event.target.value)}
+            onChange={(event) => setTypedRate(event.target.value)}
           />
         </div>
       )}
       {hasUsd && total > 0 && (
         <p>
-          That adds up to <strong className="figure">{money(total)}</strong> in Canadian dollars. We
-          save the US ones in Canadian dollars, so your totals make sense.
+          That adds up to <strong className="figure">{money(total)}</strong> in Canadian dollars
+          {!asks && rate && `, at today's rate of ${rate}`}. We save the US ones in Canadian
+          dollars, so your totals make sense.
         </p>
       )}
       {(problem ?? error) && <ErrorNote>{problem ?? error}</ErrorNote>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" busy={busy}>
+        <Button type="submit" busy={busy || (hasUsd && today.isLoading)}>
           Save holdings
         </Button>
         <Button look="quiet" onClick={close}>

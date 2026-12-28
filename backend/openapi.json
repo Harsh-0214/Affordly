@@ -967,6 +967,32 @@
         ]
       }
     },
+    "/api/investments/usd-rate": {
+      "get": {
+        "tags": [
+          "investments"
+        ],
+        "summary": "Read Usd Rate",
+        "operationId": "read_usd_rate_api_investments_usd_rate_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsdRate"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/investments/prices/{symbol}": {
       "get": {
         "tags": [
@@ -11212,6 +11238,26 @@
           "source"
         ],
         "title": "UpcomingRead"
+      },
+      "UsdRate": {
+        "properties": {
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rate"
+        ],
+        "title": "UsdRate"
       },
       "UserCreate": {
         "properties": {
