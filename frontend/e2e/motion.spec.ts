@@ -5,6 +5,9 @@ test("the spending line can be read day by day with the keyboard or a pointer", 
   page,
 }) => {
   await startDemo(page);
+  await page.getByRole("button", { name: /^Customize/ }).click();
+  await page.getByRole("checkbox", { name: "Spending chart" }).check();
+  await page.getByRole("button", { name: "Save" }).click();
   const slider = page.getByRole("slider", { name: /Spending by day/ });
   await slider.focus();
   await page.keyboard.press("Home");
