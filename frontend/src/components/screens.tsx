@@ -180,10 +180,10 @@ export function Screens({ children }: { children: ReactNode }) {
                     />
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute right-full mr-1 hidden max-w-64 truncate rounded-sm bg-night px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white group-hover:block group-focus-visible:block"
-                    >
-                      {name || "Top"}
-                    </span>
+                      // Written by the style sheet, so a heading's words are on the page only once.
+                      data-name={name || "Top"}
+                      className="pointer-events-none absolute right-full mr-1 hidden max-w-64 truncate rounded-sm bg-night px-3 py-1.5 text-sm font-semibold whitespace-nowrap text-white group-hover:block group-focus-visible:block after:content-[attr(data-name)]"
+                    />
                   </button>
                 </li>
               ))}
