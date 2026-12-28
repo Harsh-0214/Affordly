@@ -4,9 +4,10 @@ from datetime import date
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from affordly.api.fields import Cents, PositiveCents, RecentDate, ShortName
+from affordly.api.fields import AnyCategory, Cents, PositiveCents, RecentDate, ShortName
 from affordly.auth import CurrentUser, Session
 from affordly.domain.goals import GoalStatus, project_goal
+from affordly.domain.spending import room_to_trim
 from affordly.services.goals import add_deposit, add_goal, change_goal, remove_goal
 from affordly.services.profile import has_no_pay_for_now
 from affordly.services.snapshot import load_snapshot, today_for
@@ -36,6 +37,11 @@ class GoalRead(BaseModel):
     projected_date: date | None
 
 
+class TrimRead(BaseModel):
+    category: AnyCategory
+    usual_cents: int
+
+
 class GoalList(BaseModel):
     goals: list[GoalRead]
     monthly_total_cents: int
@@ -45,6 +51,8 @@ class GoalList(BaseModel):
     """What a month costs, to size a rainy day fund by. None without statements."""
     has_no_pay_for_now: bool
     """Between jobs, so saving can wait."""
+    could_trim: list[TrimRead]
+    """What a usual month has room in, biggest first, to try out what less of it would do."""
 
 
 class Deposit(BaseModel):
@@ -85,6 +93,10 @@ async def read_goals(user: CurrentUser, session: Session) -> GoalList:
         monthly_available_cents=available,
         usual_month_cents=money.typical.total_cents if money.data_through else None,
         has_no_pay_for_now=has_no_pay_for_now(money.profile),
+        could_trim=[
+            TrimRead(category=category, usual_cents=cents)
+            for category, cents in room_to_trim(money.typical.by_category, money.needs)
+        ],
     )
 
 

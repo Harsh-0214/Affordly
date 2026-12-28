@@ -8,7 +8,7 @@ from enum import StrEnum
 
 from affordly.domain.categories import Category
 from affordly.domain.facts import Fact, FactKind, Segment, to_segments
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.periods import Month
 from affordly.domain.recap import A_VISIT, NOT_A_WIN
 from affordly.domain.spending import MonthTotals, spent_by_category
@@ -164,7 +164,7 @@ def _change(kind: YearKind, average: dict[str, int], before: dict[str, int]) -> 
 
 def _regular(entries: Sequence[Entry]) -> YearLine | None:
     visits: dict[str, list[int]] = defaultdict(list)
-    for entry in entries:
+    for entry in rejoin(entries):
         if entry.category in A_VISIT and entry.spent_cents > 0:
             visits[entry.merchant].append(entry.spent_cents)
     if not visits:

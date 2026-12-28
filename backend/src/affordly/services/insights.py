@@ -70,7 +70,9 @@ async def build_overview(
     chosen = month or months[0]
     accounts = await list_accounts(session, user_id)
     unsorted_count = sum(entry.category == Category.UNCATEGORIZED for entry in money.entries)
-    unsorted_shops = {e.merchant for e in money.entries if e.category == Category.UNCATEGORIZED}
+    unsorted_shops = {
+        e.merchant for e in money.entries if e.category == Category.UNCATEGORIZED and not e.split_id
+    }
     comparison = compare_with_previous(money.entries, chosen)
     limits = []
     if chosen == months[0]:

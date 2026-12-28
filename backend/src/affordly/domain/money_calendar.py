@@ -7,7 +7,7 @@ from enum import StrEnum
 from itertools import pairwise
 
 from affordly.domain.categories import Category
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.payments import PaymentPlan
 from affordly.domain.periods import Month, PayFrequency, next_pay_on_or_after
 from affordly.domain.recurring import RecurringCharge
@@ -107,7 +107,7 @@ def _seen(
     entries: Iterable[Entry], recurring: Iterable[RecurringCharge], start: date, end: date
 ) -> Iterator[Event]:
     bills = {charge.merchant for charge in recurring if charge.is_active}
-    for entry in entries:
+    for entry in rejoin(entries, with_owed=True):
         if not start <= entry.posted_on <= end:
             continue
         if entry.category == Category.PAY and entry.amount_cents > 0:

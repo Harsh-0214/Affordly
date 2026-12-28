@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.domain.export import plain_amount, safe_cell, to_csv
@@ -26,6 +26,7 @@ from affordly.models import (
     ScheduledPayment,
     TextRuleRow,
     Transaction,
+    TransactionPart,
     User,
 )
 from affordly.services.categories import list_own
@@ -34,6 +35,7 @@ EXPORTED: dict[str, type[Base]] = {
     "profile": Profile,
     "accounts": Account,
     "transactions": Transaction,
+    "split_purchases": TransactionPart,
     "investments": Holding,
     "balance_history": BalanceRecord,
     "merchant_choices": MerchantRule,
@@ -82,18 +84,21 @@ async def export_everything(session: AsyncSession, user: User) -> dict[str, Any]
 
 
 async def export_transactions(session: AsyncSession, user_id: uuid.UUID) -> str:
+    """A split purchase has a line for each part, so a spreadsheet adds up like the app does."""
     own_names = {own.key: safe_cell(own.name) for own in await list_own(session, user_id)}
     rows = await session.execute(
         select(
             Transaction.posted_on,
             Account.name,
             Transaction.description,
-            Transaction.amount_cents,
-            Transaction.category,
+            func.coalesce(TransactionPart.amount_cents, Transaction.amount_cents),
+            func.coalesce(TransactionPart.category, Transaction.category),
+            TransactionPart.owed_by,
         )
+        .outerjoin(TransactionPart, TransactionPart.transaction_id == Transaction.id)
         .join(Account, Account.id == Transaction.account_id)
         .where(Transaction.user_id == user_id, Account.user_id == user_id)
-        .order_by(Transaction.posted_on, Transaction.id)
+        .order_by(Transaction.posted_on, Transaction.id, TransactionPart.place)
     )
     return to_csv(
         ["Date", "Account", "Description", "Amount", "Category"],
@@ -101,11 +106,11 @@ async def export_transactions(session: AsyncSession, user_id: uuid.UUID) -> str:
             [
                 day.isoformat(),
                 safe_cell(account),
-                safe_cell(description),
+                safe_cell(f"{description} (owed by {owed_by})" if owed_by else description),
                 plain_amount(cents),
                 own_names.get(category, category),
             ]
-            for day, account, description, cents, category in rows
+            for day, account, description, cents, category, owed_by in rows
         ],
     )
 

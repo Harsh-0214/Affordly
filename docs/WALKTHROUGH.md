@@ -71,6 +71,9 @@ For sorting shops, the model may only choose from a fixed list of categories. A 
 | Change what counts as a waste | `domain/worth.py`, and the advice in `components/worth-it.tsx` |
 | Add a tip | `domain/tips.py`, its words in `domain/tip_words.py` and `tests/unit/test_tips.py` |
 | Change a savings challenge | `domain/challenges.py`, and its words in `components/goals/challenges.tsx` |
+| Change what can be split, or how a friend's payment is matched | `domain/splits.py` |
+| Change the one thing the weekly check-in suggests | `domain/week.py` |
+| Change the "What if?" sliders | `room_to_trim` in `domain/spending.py`, and `components/goals/what-if.tsx` |
 | Change what the bill calendar shows | `domain/money_calendar.py` |
 | Change the API | `api/`, then run `uv run python -m affordly.openapi` and `npm run types` |
 | Change a table | `models.py`, then `uv run alembic revision --autogenerate -m "what changed"` |

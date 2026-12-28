@@ -16,6 +16,7 @@ from affordly.models import (
     MerchantRule,
     TextRuleRow,
     Transaction,
+    TransactionPart,
 )
 from affordly.services.sorting import lock_sorting, resort
 
@@ -70,6 +71,23 @@ async def save_category(
     return saved
 
 
+async def _take_from_parts(session: AsyncSession, user_id: uuid.UUID, key: str) -> None:
+    """A category is going. Its parts wait for a new one, and the other parts stay as they are."""
+    touched = await session.scalars(
+        update(TransactionPart)
+        .where(TransactionPart.user_id == user_id, TransactionPart.category == key)
+        .values(category=Category.UNCATEGORIZED)
+        .returning(TransactionPart.transaction_id)
+        .execution_options(synchronize_session=False)
+    )
+    await session.execute(
+        update(Transaction)
+        .where(Transaction.id.in_(touched.all()), Transaction.category == key)
+        .values(category=Category.UNCATEGORIZED, category_source=CategorySource.HAND)
+        .execution_options(synchronize_session=False)
+    )
+
+
 async def remove_category(session: AsyncSession, user_id: uuid.UUID, key: str) -> None:
     """Its purchases go back to the category we would have guessed."""
     await lock_sorting(session, user_id)
@@ -87,6 +105,7 @@ async def remove_category(session: AsyncSession, user_id: uuid.UUID, key: str) -
         .where(Transaction.user_id == user_id, Transaction.before_category == key)
         .values(change_id=None, before_category=None, before_source=None)
     )
+    await _take_from_parts(session, user_id, key)
     await session.execute(
         update(Transaction)
         .where(Transaction.user_id == user_id, Transaction.category == key)

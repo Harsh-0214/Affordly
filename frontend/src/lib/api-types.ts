@@ -514,6 +514,64 @@ export interface paths {
         patch: operations["set_category_api_transactions__transaction_id__category_patch"];
         trace?: never;
     };
+    "/api/transactions/{transaction_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Split Purchase
+         * @description Divide a purchase over categories, and mark what a friend will pay back.
+         */
+        put: operations["split_purchase_api_transactions__transaction_id__split_put"];
+        post?: never;
+        /** Put Together */
+        delete: operations["put_together_api_transactions__transaction_id__split_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/owed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Owed
+         * @description What friends have yet to pay back.
+         */
+        get: operations["read_owed_api_owed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/owed/{part_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Owed */
+        put: operations["update_owed_api_owed__part_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/transactions/bulk": {
         parameters: {
             query?: never;
@@ -747,6 +805,26 @@ export interface paths {
          * @description How a year went so far, the newest one unless another is asked for.
          */
         get: operations["read_year_api_insights_year_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/insights/week": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Week
+         * @description The newest seven days that the statements cover, and one thing to do about them.
+         */
+        get: operations["read_week_api_insights_week_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1210,6 +1288,11 @@ export interface components {
             gaps: components["schemas"]["GapRead"][];
             progress: components["schemas"]["ProgressRead"] | null;
         };
+        /**
+         * ActionKind
+         * @enum {string}
+         */
+        ActionKind: "import" | "paid_back" | "sort" | "limit" | "trim" | "save" | "carry_on";
         AffordabilityResponse: components["schemas"]["NeedsPrice"] | components["schemas"]["NeedsDetails"] | components["schemas"]["AnswerRead"];
         /** AiExplanationRead */
         AiExplanationRead: {
@@ -1282,6 +1365,19 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["StepRead"][];
             why_built_in: components["schemas"]["WhyBuiltIn"] | null;
+        };
+        /** BiggestRead */
+        BiggestRead: {
+            /** Merchant */
+            merchant: string;
+            category: components["schemas"]["AnyCategory"];
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Spent Cents */
+            spent_cents: number;
         };
         /** BillRead */
         BillRead: {
@@ -1411,6 +1507,8 @@ export interface components {
              * Format: uuid
              */
             change_id: string;
+            /** Still Split */
+            still_split: number;
         };
         /** CalendarRead */
         CalendarRead: {
@@ -1476,6 +1574,14 @@ export interface components {
         CategoryUpdated: {
             /** Updated */
             updated: number;
+        };
+        /** CategoryWeekRead */
+        CategoryWeekRead: {
+            category: components["schemas"]["AnyCategory"];
+            /** Cents */
+            cents: number;
+            /** Usual Cents */
+            usual_cents: number;
         };
         Cents: number;
         /** ChallengeInput */
@@ -1649,6 +1755,21 @@ export interface components {
         Deposit: {
             amount_cents: components["schemas"]["PositiveCents"];
         };
+        /** DepositRead */
+        DepositRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            /** Description */
+            description: string;
+        };
         /** ErrorModel */
         ErrorModel: {
             /** Detail */
@@ -1768,6 +1889,8 @@ export interface components {
             usual_month_cents: number | null;
             /** Has No Pay For Now */
             has_no_pay_for_now: boolean;
+            /** Could Trim */
+            could_trim: components["schemas"]["TrimRead"][];
         };
         /** GoalRead */
         GoalRead: {
@@ -2295,6 +2418,33 @@ export interface components {
         OverviewResponse: {
             insights: components["schemas"]["Insights"] | null;
         };
+        /** OwedList */
+        OwedList: {
+            /** Items */
+            items: components["schemas"]["OwedRead"][];
+            /** Total Cents */
+            total_cents: number;
+        };
+        /** OwedRead */
+        OwedRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Owed By */
+            owed_by: string;
+            /** Amount Cents */
+            amount_cents: number;
+            /** Description */
+            description: string;
+            /**
+             * Posted On
+             * Format: date
+             */
+            posted_on: string;
+            deposit: components["schemas"]["DepositRead"] | null;
+        };
         /** OwnCategoryInput */
         OwnCategoryInput: {
             name: components["schemas"]["ShortName"];
@@ -2317,6 +2467,37 @@ export interface components {
             name: string;
             /** Is Need */
             is_need: boolean;
+        };
+        /** PaidBack */
+        PaidBack: {
+            /** Is Paid Back */
+            is_paid_back: boolean;
+            /** Deposit Id */
+            deposit_id?: string | null;
+        };
+        /**
+         * PartInput
+         * @description What it was for, or the friend who pays it back.
+         */
+        PartInput: {
+            amount_cents: components["schemas"]["PositiveCents"];
+            category?: components["schemas"]["AnyCategory"] | null;
+            owed_by?: components["schemas"]["ShortName"] | null;
+        };
+        /** PartRead */
+        PartRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Amount Cents */
+            amount_cents: number;
+            category: components["schemas"]["AnyCategory"];
+            /** Owed By */
+            owed_by: string | null;
+            /** Paid Back On */
+            paid_back_on: string | null;
         };
         Password: string;
         /** PasswordChange */
@@ -2893,6 +3074,11 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** SplitInput */
+        SplitInput: {
+            /** Parts */
+            parts: components["schemas"]["PartInput"][];
+        };
         /**
          * StatementBalance
          * @description The balance a statement ends on. For a card, this is what is owed.
@@ -3020,6 +3206,11 @@ export interface components {
             category_source: components["schemas"]["CategorySource"];
             /** Is Manual */
             is_manual: boolean;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["PartRead"][];
         };
         /**
          * TransferReview
@@ -3032,6 +3223,12 @@ export interface components {
             total_cents: number;
             /** Items */
             items: components["schemas"]["ReviewItem"][];
+        };
+        /** TrimRead */
+        TrimRead: {
+            category: components["schemas"]["AnyCategory"];
+            /** Usual Cents */
+            usual_cents: number;
         };
         /** UnsortedList */
         UnsortedList: {
@@ -3161,6 +3358,43 @@ export interface components {
          * @enum {string}
          */
         Verdict: "yes" | "not_yet" | "no";
+        /** WeekActionRead */
+        WeekActionRead: {
+            kind: components["schemas"]["ActionKind"];
+            explanation: components["schemas"]["ExplanationRead"];
+            /** How */
+            how: string;
+            category: components["schemas"]["AnyCategory"] | null;
+        };
+        /** WeekRead */
+        WeekRead: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Spent Cents */
+            spent_cents: number;
+            /** Usual Cents */
+            usual_cents: number | null;
+            /** Bills Cents */
+            bills_cents: number;
+            /** Days */
+            days: number[];
+            /** Categories */
+            categories: components["schemas"]["CategoryWeekRead"][];
+            biggest: components["schemas"]["BiggestRead"] | null;
+            action: components["schemas"]["WeekActionRead"];
+        };
+        /** WeekResponse */
+        WeekResponse: {
+            week: components["schemas"]["WeekRead"] | null;
+        };
         /**
          * WhyBuiltIn
          * @enum {string}
@@ -4389,6 +4623,125 @@ export interface operations {
             };
         };
     };
+    split_purchase_api_transactions__transaction_id__split_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_together_api_transactions__transaction_id__split_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                transaction_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_owed_api_owed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwedList"];
+                };
+            };
+        };
+    };
+    update_owed_api_owed__part_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                part_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaidBack"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_many_api_transactions_bulk_post: {
         parameters: {
             query?: never;
@@ -4915,6 +5268,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_week_api_insights_week_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekResponse"];
                 };
             };
         };

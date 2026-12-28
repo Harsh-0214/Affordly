@@ -3,16 +3,18 @@ import uuid
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from affordly.auth import UserManager
 from affordly.domain.accounts import AccountKind
+from affordly.domain.categories import Category
 from affordly.domain.demo import PAY_CENTS, build_demo
 from affordly.domain.house import Province
 from affordly.domain.payments import PaymentFrequency
 from affordly.domain.periods import PayFrequency, add_months, today_in
 from affordly.domain.sorting import SORTER_VERSION
+from affordly.domain.splits import owed_part, own_part
 from affordly.domain.statements import StatementRow
 from affordly.domain.work import WorkStatus
 from affordly.models import (
@@ -22,11 +24,13 @@ from affordly.models import (
     SavedHousePlan,
     SavingsGoal,
     ScheduledPayment,
+    Transaction,
     User,
 )
 from affordly.services.accounts import AccountDetails, record_balance, save_account
 from affordly.services.investments import HoldingDetails, save_holdings
 from affordly.services.ledger import add_rows, find_or_create_account
+from affordly.services.splits import split
 
 TO_SAVINGS_CENTS = 18_000
 TO_TFSA_CENTS = 45_000
@@ -47,6 +51,24 @@ def money_moved(chequing: list[StatementRow]) -> tuple[list[StatementRow], list[
     ]
     into = [StatementRow(day, "TRANSFER FROM CHEQUING", TO_SAVINGS_CENTS) for day in paydays]
     return out, into
+
+
+async def share_a_meal(session: AsyncSession, user_id: uuid.UUID) -> None:
+    """The newest dinner out was for two, so there is a split purchase to look at."""
+    dinner = await session.scalar(
+        select(Transaction)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.category == Category.DINING,
+            Transaction.amount_cents <= -2_000,
+        )
+        .order_by(Transaction.posted_on.desc(), Transaction.id)
+        .limit(1)
+    )
+    if dinner:
+        half = -dinner.amount_cents // 2
+        parts = [own_part(-dinner.amount_cents - half, Category.DINING), owed_part(half, "Sam")]
+        await split(session, user_id, dinner.id, parts)
 
 
 async def create_demo_user(
@@ -75,6 +97,7 @@ async def create_demo_user(
         account.balance_cents, account.balance_updated_on = balance, today
         await record_balance(session, account, balance, today)
         await add_rows(session, user.id, account, rows)
+    await share_a_meal(session, user.id)
     session.add(
         Profile(
             user_id=user.id,

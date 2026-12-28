@@ -38,6 +38,9 @@ async def fill(client: AsyncClient) -> None:
     await client.put("/api/investments", json=tfsa)
     opinion = {"merchant": "TIM HORTONS", "opinion": "keep"}
     await client.put("/api/worth-it/opinions", json=opinion)
+    parts = [{"amount_cents": 250, "category": "dining"}, {"amount_cents": 200, "owed_by": "Sam"}]
+    coffee = (await client.get("/api/transactions?search=tim")).json()["items"][0]
+    await client.put(f"/api/transactions/{coffee['id']}/split", json={"parts": parts})
     async with async_sessionmaker(get_engine())() as session:
         owner = await session.scalar(select(Transaction.user_id).limit(1))
         session.add(TextRuleRow(user_id=owner, text="paydirect", category="entertainment"))
@@ -84,6 +87,10 @@ async def test_exported_transactions_cannot_run_formulas(alice: AsyncClient) -> 
     assert rows[0] == ["Date", "Account", "Description", "Amount", "Category"]
     assert rows[1][2].startswith("'=")
     assert rows[1][3] == "-20.00"
+    assert [row[2:] for row in rows[2:]] == [
+        ["TIM HORTONS", "-2.50", "dining"],
+        ["TIM HORTONS (owed by Sam)", "-2.00", "transfers"],
+    ]
 
 
 async def test_deleting_an_account_removes_every_row(alice: AsyncClient, db: AsyncSession) -> None:

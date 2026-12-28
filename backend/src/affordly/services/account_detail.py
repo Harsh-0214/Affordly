@@ -18,11 +18,11 @@ from affordly.domain.balance_history import (
     recent_progress,
 )
 from affordly.domain.gaps import Gap, find_gaps
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import rejoin
 from affordly.domain.spending import spent_by_category
 from affordly.errors import not_found
 from affordly.models import Account, BalanceRecord, Holding, Transaction
-from affordly.services.ledger import list_accounts
+from affordly.services.ledger import list_accounts, load_entries
 
 TOP_CATEGORIES = 6
 
@@ -89,21 +89,14 @@ async def account_detail(
     )
     if account is None:
         raise not_found("account")
-    rows = await session.execute(
-        select(
-            Transaction.posted_on,
-            Transaction.merchant_key,
-            Transaction.amount_cents,
-            Transaction.category,
-        ).where(Transaction.account_id == account_id, Transaction.user_id == user_id)
-    )
-    entries = [Entry(str(account_id), *row) for row in rows]
+    entries = await load_entries(session, user_id, account_id)
+    rows = rejoin(entries, with_owed=True)
     records = await session.scalars(
         select(BalanceRecord).where(
             BalanceRecord.account_id == account_id, BalanceRecord.user_id == user_id
         )
     )
-    past = [entry for entry in entries if entry.posted_on <= today]
+    past = [entry for entry in rows if entry.posted_on <= today]
     days = [entry.posted_on for entry in past]
     moved: dict[date, int] = defaultdict(int)
     for entry in past:
@@ -124,7 +117,7 @@ async def account_detail(
             )
         )
     return AccountDetail(
-        summary=AccountSummary(account, len(entries), gaps, recent_progress(history)),
+        summary=AccountSummary(account, len(rows), gaps, recent_progress(history)),
         history=history,
         months=month_flows(entries, gaps),
         categories=[(name, cents) for name, cents in biggest if cents > 0][:TOP_CATEGORIES],

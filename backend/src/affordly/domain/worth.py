@@ -14,7 +14,7 @@ from enum import StrEnum
 
 from affordly.domain.categories import Category
 from affordly.domain.goals import Goal, months_to_cover
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.money import round_cents
 from affordly.domain.periods import DAYS_PER_MONTH
 from affordly.domain.recurring import RecurringCharge, Rhythm, charges_a_month
@@ -149,6 +149,7 @@ def shops(
     steady = {charge.merchant: charge for charge in recurring if charge.is_active}
     refunded: set[str] = set()
     by_account: dict[str, list[Entry]] = defaultdict(list)
+    entries = rejoin(entries)
     for entry in entries:
         by_account[entry.account_id].append(entry)
     newest = max((entry.posted_on for entry in entries), default=date.min)

@@ -6,7 +6,7 @@ from datetime import timedelta
 from statistics import median
 
 from affordly.domain.categories import Category
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.periods import Month
 
 # Two equal bus fares or coffees in a day are normal. Two equal larger charges often are not.
@@ -18,6 +18,7 @@ MIN_HISTORY = 20
 
 def double_charge(entries: Sequence[Entry], month: Month) -> Entry | None:
     """The largest pair of equal charges from one shop, on one account, a day apart at most."""
+    entries = rejoin(entries, with_owed=True)
     found: list[Entry] = []
     seen: dict[tuple[str, str, int], list[Entry]] = defaultdict(list)
     for entry in sorted(entries, key=lambda e: e.posted_on):
@@ -47,7 +48,7 @@ def double_charge(entries: Sequence[Entry], month: Month) -> Entry | None:
 
 def big_purchase(entries: Sequence[Entry], month: Month) -> Entry | None:
     """The largest purchase this month that is far above usual, from a shop not used before."""
-    spending = [e for e in entries if e.is_spending and e.spent_cents > 0]
+    spending = [e for e in rejoin(entries) if e.is_spending and e.spent_cents > 0]
     if len(spending) < MIN_HISTORY:
         return None
     floor = max(MIN_BIG_CENTS, int(median(e.spent_cents for e in spending)) * TIMES_USUAL)

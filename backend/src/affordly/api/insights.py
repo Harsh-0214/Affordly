@@ -12,10 +12,12 @@ from affordly.domain.recap import RecapKind, month_recap
 from affordly.domain.recurring import Rhythm
 from affordly.domain.spending import MonthTotals, every_month, month_grid
 from affordly.domain.tips import TipKind
+from affordly.domain.week import ActionKind
 from affordly.domain.year_recap import YearKind, year_recap
 from affordly.services.insights import Overview, build_overview
 from affordly.services.ledger import load_entries
 from affordly.services.snapshot import today_for
+from affordly.services.week import load_week
 
 router = APIRouter(prefix="/insights", tags=["insights"])
 
@@ -27,6 +29,47 @@ class CategoryChangeRead(BaseModel):
     current_cents: int
     previous_cents: int
     change_cents: int
+
+
+class CategoryWeekRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category: AnyCategory
+    cents: int
+    usual_cents: int
+
+
+class WeekActionRead(BaseModel):
+    kind: ActionKind
+    explanation: ExplanationRead
+    how: str
+    category: AnyCategory | None
+
+
+class BiggestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    merchant: str
+    category: AnyCategory
+    posted_on: date
+    spent_cents: int
+
+
+class WeekRead(BaseModel):
+    start: date
+    end: date
+    spent_cents: int
+    """Without the bills."""
+    usual_cents: int | None
+    bills_cents: int
+    days: list[int]
+    categories: list[CategoryWeekRead]
+    biggest: BiggestRead | None
+    action: WeekActionRead
+
+
+class WeekResponse(BaseModel):
+    week: WeekRead | None
 
 
 class ComparisonRead(BaseModel):
@@ -265,5 +308,32 @@ async def read_year(
                 )
                 for line in recap.lines
             ],
+        )
+    )
+
+
+@router.get("/week")
+async def read_week(user: CurrentUser, session: Session) -> WeekResponse:
+    """The newest seven days that the statements cover, and one thing to do about them."""
+    week = await load_week(session, user.id, today_for(user))
+    if week is None:
+        return WeekResponse(week=None)
+    action = week.action
+    return WeekResponse(
+        week=WeekRead(
+            start=week.start,
+            end=week.end,
+            spent_cents=week.spent_cents,
+            usual_cents=week.usual_cents,
+            bills_cents=week.bills_cents,
+            days=week.days,
+            categories=[CategoryWeekRead.model_validate(found) for found in week.categories],
+            biggest=BiggestRead.model_validate(week.biggest) if week.biggest else None,
+            action=WeekActionRead(
+                kind=action.kind,
+                explanation=explanation_read(action.segments, action.facts),
+                how=action.how,
+                category=action.category,
+            ),
         )
     )

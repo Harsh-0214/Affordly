@@ -1,13 +1,13 @@
 """What was spent, where, and how it compares with last month."""
 
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 from itertools import accumulate
 
-from affordly.domain.categories import MONEY_IN
+from affordly.domain.categories import MONEY_IN, Category
 from affordly.domain.ledger import Entry
 from affordly.domain.money import round_cents
 from affordly.domain.periods import DAYS_PER_MONTH, Month
@@ -17,6 +17,8 @@ EDGE_DAYS = 4
 MONTHS_TO_AVERAGE = 3
 MONTHS_TO_SHOW = 6
 STALE_ACCOUNT_DAYS = 62
+WORTH_TRIMMING_CENTS = 2_000
+MOST_TO_TRIM = 5
 
 
 @dataclass(frozen=True)
@@ -219,6 +221,18 @@ def typical_month(entries: Sequence[Entry]) -> TypicalMonth:
             totals[category] += cents
     positive = {category: cents for category, cents in totals.items() if cents > 0}
     return TypicalMonth(positive, min(months_used, default=0))
+
+
+def room_to_trim(typical: Mapping[str, int], needs: Collection[str]) -> list[tuple[str, int]]:
+    """The few things a person could spend less on, biggest first. Food has room, rent does not."""
+    found = [
+        (category, cents)
+        for category, cents in typical.items()
+        if cents >= WORTH_TRIMMING_CENTS
+        and category != Category.FEES
+        and (category == Category.GROCERIES or category not in needs)
+    ]
+    return sorted(found, key=lambda pair: (-pair[1], pair[0]))[:MOST_TO_TRIM]
 
 
 def _typical_for_account(entries: Sequence[Entry]) -> tuple[dict[str, int], int]:

@@ -136,6 +136,26 @@ class Transaction(Base):
     before_source: Mapped[CategorySource | None] = mapped_column(String(8))
 
 
+class TransactionPart(Base):
+    """A share of one purchase. A purchase has either none of these, or ones that add up to it."""
+
+    __tablename__ = "transaction_part"
+    __table_args__ = (Index(None, "user_id"), Index(None, "transaction_id"))
+
+    id: Mapped[uuid.UUID] = new_id()
+    user_id: Mapped[uuid.UUID] = owner()
+    transaction_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("transaction.id", ondelete="CASCADE")
+    )
+    place: Mapped[int]
+    amount_cents: Mapped[int] = cents()
+    """Below zero, like the purchase it is a part of."""
+    category: Mapped[str] = mapped_column(String(24))
+    """Always transfers when a friend owes it, since that money is not the person's spending."""
+    owed_by: Mapped[str | None] = mapped_column(String(60))
+    paid_back_on: Mapped[date | None]
+
+
 class BalanceRecord(Base):
     """What an account held, or what was owed, at the end of a day somebody told us about."""
 

@@ -10,7 +10,7 @@ from itertools import pairwise
 from statistics import median_low
 
 from affordly.domain.categories import Category
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.money import round_cents
 from affordly.domain.periods import add_months
 
@@ -64,7 +64,8 @@ class RecurringCharge:
 
 def find_recurring(entries: Iterable[Entry], as_of: date) -> list[RecurringCharge]:
     by_merchant: dict[str, list[Entry]] = defaultdict(list)
-    for entry in entries:
+    # The bank takes the whole bill, whoever pays part of it back.
+    for entry in rejoin(entries, with_owed=True):
         if entry.is_spending and entry.amount_cents < 0:
             by_merchant[entry.merchant].append(entry)
     found = [

@@ -1659,6 +1659,189 @@
         }
       }
     },
+    "/api/transactions/{transaction_id}/split": {
+      "put": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Split Purchase",
+        "description": "Divide a purchase over categories, and mark what a friend will pay back.",
+        "operationId": "split_purchase_api_transactions__transaction_id__split_put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Put Together",
+        "operationId": "put_together_api_transactions__transaction_id__split_delete",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owed": {
+      "get": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Read Owed",
+        "description": "What friends have yet to pay back.",
+        "operationId": "read_owed_api_owed_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwedList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/owed/{part_id}": {
+      "put": {
+        "tags": [
+          "transactions"
+        ],
+        "summary": "Update Owed",
+        "operationId": "update_owed_api_owed__part_id__put",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "part_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Part Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaidBack"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/transactions/bulk": {
       "post": {
         "tags": [
@@ -2442,6 +2625,33 @@
             }
           }
         }
+      }
+    },
+    "/api/insights/week": {
+      "get": {
+        "tags": [
+          "insights"
+        ],
+        "summary": "Read Week",
+        "description": "The newest seven days that the statements cover, and one thing to do about them.",
+        "operationId": "read_week_api_insights_week_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
       }
     },
     "/api/upcoming": {
@@ -3744,6 +3954,19 @@
         ],
         "title": "AccountRead"
       },
+      "ActionKind": {
+        "type": "string",
+        "enum": [
+          "import",
+          "paid_back",
+          "sort",
+          "limit",
+          "trim",
+          "save",
+          "carry_on"
+        ],
+        "title": "ActionKind"
+      },
       "AffordabilityResponse": {
         "oneOf": [
           {
@@ -3988,6 +4211,34 @@
           "why_built_in"
         ],
         "title": "AskReply"
+      },
+      "BiggestRead": {
+        "properties": {
+          "merchant": {
+            "type": "string",
+            "title": "Merchant"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "spent_cents": {
+            "type": "integer",
+            "title": "Spent Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "merchant",
+          "category",
+          "posted_on",
+          "spent_cents"
+        ],
+        "title": "BiggestRead"
       },
       "BillRead": {
         "properties": {
@@ -4334,13 +4585,18 @@
             "type": "string",
             "format": "uuid",
             "title": "Change Id"
+          },
+          "still_split": {
+            "type": "integer",
+            "title": "Still Split"
           }
         },
         "type": "object",
         "required": [
           "updated",
           "by_hand",
-          "change_id"
+          "change_id",
+          "still_split"
         ],
         "title": "BulkUpdated"
       },
@@ -4537,6 +4793,28 @@
           "updated"
         ],
         "title": "CategoryUpdated"
+      },
+      "CategoryWeekRead": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "cents": {
+            "type": "integer",
+            "title": "Cents"
+          },
+          "usual_cents": {
+            "type": "integer",
+            "title": "Usual Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "cents",
+          "usual_cents"
+        ],
+        "title": "CategoryWeekRead"
       },
       "Cents": {
         "type": "integer",
@@ -5012,6 +5290,31 @@
         ],
         "title": "Deposit"
       },
+      "DepositRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "posted_on",
+          "description"
+        ],
+        "title": "DepositRead"
+      },
       "ErrorModel": {
         "properties": {
           "detail": {
@@ -5312,6 +5615,13 @@
           "has_no_pay_for_now": {
             "type": "boolean",
             "title": "Has No Pay For Now"
+          },
+          "could_trim": {
+            "items": {
+              "$ref": "#/components/schemas/TrimRead"
+            },
+            "type": "array",
+            "title": "Could Trim"
           }
         },
         "type": "object",
@@ -5321,7 +5631,8 @@
           "house_monthly_cents",
           "monthly_available_cents",
           "usual_month_cents",
-          "has_no_pay_for_now"
+          "has_no_pay_for_now",
+          "could_trim"
         ],
         "title": "GoalList"
       },
@@ -6938,6 +7249,73 @@
         ],
         "title": "OverviewResponse"
       },
+      "OwedList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OwedRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total_cents": {
+            "type": "integer",
+            "title": "Total Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total_cents"
+        ],
+        "title": "OwedList"
+      },
+      "OwedRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "owed_by": {
+            "type": "string",
+            "title": "Owed By"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "posted_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Posted On"
+          },
+          "deposit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DepositRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "owed_by",
+          "amount_cents",
+          "description",
+          "posted_on",
+          "deposit"
+        ],
+        "title": "OwedRead"
+      },
       "OwnCategoryInput": {
         "properties": {
           "name": {
@@ -6994,6 +7372,112 @@
           "is_need"
         ],
         "title": "OwnCategoryRead"
+      },
+      "PaidBack": {
+        "properties": {
+          "is_paid_back": {
+            "type": "boolean",
+            "title": "Is Paid Back"
+          },
+          "deposit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deposit Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "is_paid_back"
+        ],
+        "title": "PaidBack"
+      },
+      "PartInput": {
+        "properties": {
+          "amount_cents": {
+            "$ref": "#/components/schemas/PositiveCents"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShortName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount_cents"
+        ],
+        "title": "PartInput",
+        "description": "What it was for, or the friend who pays it back."
+      },
+      "PartRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "amount_cents": {
+            "type": "integer",
+            "title": "Amount Cents"
+          },
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "owed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owed By"
+          },
+          "paid_back_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Back On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount_cents",
+          "category",
+          "owed_by",
+          "paid_back_on"
+        ],
+        "title": "PartRead"
       },
       "Password": {
         "type": "string",
@@ -8739,6 +9223,24 @@
         ],
         "title": "SourceRead"
       },
+      "SplitInput": {
+        "properties": {
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartInput"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 1,
+            "title": "Parts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "parts"
+        ],
+        "title": "SplitInput"
+      },
       "StatementBalance": {
         "properties": {
           "cents": {
@@ -9037,6 +9539,14 @@
           "is_manual": {
             "type": "boolean",
             "title": "Is Manual"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartRead"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
           }
         },
         "type": "object",
@@ -9078,6 +9588,23 @@
         ],
         "title": "TransferReview",
         "description": "What looks like a move between own accounts, but counts as something else right now."
+      },
+      "TrimRead": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AnyCategory"
+          },
+          "usual_cents": {
+            "type": "integer",
+            "title": "Usual Cents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "usual_cents"
+        ],
+        "title": "TrimRead"
       },
       "UnsortedList": {
         "properties": {
@@ -9358,6 +9885,130 @@
           "no"
         ],
         "title": "Verdict"
+      },
+      "WeekActionRead": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ActionKind"
+          },
+          "explanation": {
+            "$ref": "#/components/schemas/ExplanationRead"
+          },
+          "how": {
+            "type": "string",
+            "title": "How"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnyCategory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "explanation",
+          "how",
+          "category"
+        ],
+        "title": "WeekActionRead"
+      },
+      "WeekRead": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "spent_cents": {
+            "type": "integer",
+            "title": "Spent Cents"
+          },
+          "usual_cents": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Cents"
+          },
+          "bills_cents": {
+            "type": "integer",
+            "title": "Bills Cents"
+          },
+          "days": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryWeekRead"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "biggest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BiggestRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "action": {
+            "$ref": "#/components/schemas/WeekActionRead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "spent_cents",
+          "usual_cents",
+          "bills_cents",
+          "days",
+          "categories",
+          "biggest",
+          "action"
+        ],
+        "title": "WeekRead"
+      },
+      "WeekResponse": {
+        "properties": {
+          "week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "week"
+        ],
+        "title": "WeekResponse"
       },
       "WhyBuiltIn": {
         "type": "string",

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
-from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,8 +19,9 @@ from affordly.domain.ledger import Entry
 from affordly.domain.periods import Month
 from affordly.domain.statements import StatementRow, fingerprints
 from affordly.errors import AppError, not_found
-from affordly.models import Account, MerchantRule, TextRuleRow, Transaction
+from affordly.models import Account, MerchantRule, TextRuleRow, Transaction, TransactionPart
 from affordly.services.sorting import lock_sorting, resort
+from affordly.services.splits import is_split
 
 MAX_TRANSACTIONS_PER_USER = 100_000
 MAX_ACCOUNTS_PER_USER = 20
@@ -46,19 +47,28 @@ class TransactionPage:
     in_cents: int
 
 
-async def load_entries(session: AsyncSession, user_id: uuid.UUID) -> list[Entry]:
+async def load_entries(
+    session: AsyncSession, user_id: uuid.UUID, account_id: uuid.UUID | None = None
+) -> list[Entry]:
+    """A purchase that was split has an entry for each part, so every total agrees."""
+    wanted = [Transaction.user_id == user_id]
+    if account_id:
+        wanted.append(Transaction.account_id == account_id)
     rows = await session.execute(
         select(
             Transaction.account_id,
             Transaction.posted_on,
             Transaction.merchant_key,
-            Transaction.amount_cents,
-            Transaction.category,
-        ).where(Transaction.user_id == user_id)
+            func.coalesce(TransactionPart.amount_cents, Transaction.amount_cents),
+            func.coalesce(TransactionPart.category, Transaction.category),
+            TransactionPart.transaction_id,
+        )
+        .outerjoin(TransactionPart, TransactionPart.transaction_id == Transaction.id)
+        .where(*wanted)
     )
     return [
-        Entry(str(account), day, merchant, amount, category)
-        for account, day, merchant, amount, category in rows
+        Entry(str(account), day, merchant, amount, category, str(split) if split else None)
+        for account, day, merchant, amount, category, split in rows
     ]
 
 
@@ -201,6 +211,11 @@ async def _replace_manual(
         taken.add(row.id)
         if entry.category_source in (CategorySource.USER, CategorySource.HAND):
             row.category, row.category_source = entry.category, CategorySource.HAND
+        await session.execute(
+            update(TransactionPart)
+            .where(TransactionPart.transaction_id == entry.id)
+            .values(transaction_id=row.id)
+        )
         await session.delete(entry)
         replaced += 1
     await session.flush()
@@ -222,7 +237,11 @@ async def unsorted_shops(session: AsyncSession, user_id: uuid.UUID) -> list[Unso
     """One row for each shop, so one answer sorts all of its purchases. Biggest first."""
     found = await session.scalars(
         select(Transaction)
-        .where(Transaction.user_id == user_id, Transaction.category == Category.UNCATEGORIZED)
+        .where(
+            Transaction.user_id == user_id,
+            Transaction.category == Category.UNCATEGORIZED,
+            ~is_split(),
+        )
         .order_by(Transaction.posted_on.desc(), Transaction.id)
     )
     shops: dict[str, list[Transaction]] = defaultdict(list)
@@ -297,6 +316,11 @@ async def save_manual(
         if found is None:
             raise not_found("transaction")
         item = found
+        if (item.amount_cents, item.category) != (entry.amount_cents, entry.category):
+            # The parts were for the entry as it was.
+            await session.execute(
+                delete(TransactionPart).where(TransactionPart.transaction_id == item.id)
+            )
     item.account_id = account.id
     item.posted_on = entry.posted_on
     item.description = entry.description
@@ -341,7 +365,13 @@ def matching(user_id: uuid.UUID, wanted: TransactionFilter) -> list[ColumnElemen
     if wanted.month:
         conditions.append(Transaction.posted_on.between(wanted.month.first, wanted.month.last))
     if wanted.category:
-        conditions.append(Transaction.category == wanted.category)
+        in_a_part = exists().where(
+            TransactionPart.transaction_id == Transaction.id,
+            TransactionPart.category == wanted.category,
+        )
+        conditions.append(
+            or_(in_a_part, and_(Transaction.category == wanted.category, ~is_split()))
+        )
     if wanted.account_id:
         conditions.append(Transaction.account_id == wanted.account_id)
     if wanted.search:
@@ -358,7 +388,18 @@ async def list_transactions(
     offset: int = 0,
 ) -> TransactionPage:
     conditions = matching(user_id, wanted)
-    amount = Transaction.amount_cents
+    amount: ColumnElement[int] = Transaction.amount_cents.expression
+    if wanted.category:
+        # Of a split purchase, only the part in this category counts here.
+        part = (
+            select(func.sum(TransactionPart.amount_cents))
+            .where(
+                TransactionPart.transaction_id == Transaction.id,
+                TransactionPart.category == wanted.category,
+            )
+            .scalar_subquery()
+        )
+        amount = func.coalesce(part, Transaction.amount_cents)
     summed = await session.execute(
         select(
             func.count(),
@@ -408,6 +449,10 @@ async def set_category(
     )
     if item is None:
         raise not_found("transaction")
+    if await session.scalar(
+        select(TransactionPart.id).where(TransactionPart.transaction_id == item.id).limit(1)
+    ):
+        raise AppError(409, "is_split", "This purchase is split. Change its parts instead.")
     if scope is None:
         decided = {
             CategorySource.TEXT,

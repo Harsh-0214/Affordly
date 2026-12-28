@@ -14,6 +14,7 @@ from affordly.models import MerchantRule, TextRuleRow, Transaction
 from affordly.services.categories import check_category
 from affordly.services.ledger import TransactionFilter, matching
 from affordly.services.sorting import BATCH, lock_sorting, resort
+from affordly.services.splits import is_split
 
 MAX_IDS = 1_000
 UNSORTED = Category.UNCATEGORIZED
@@ -35,6 +36,8 @@ class BulkChange:
     by_hand: int
     """How many of them the person had already put somewhere else themselves."""
     change_id: uuid.UUID
+    still_split: int = 0
+    """How many were left alone, since each of their parts has a category of its own."""
 
 
 async def check_own_rows(
@@ -77,11 +80,16 @@ async def assign(
         await check_own_rows(session, user_id, picked)
         conditions = [Transaction.user_id == user_id, Transaction.id.in_(picked)]
 
+    still_split = await session.scalar(
+        select(func.count()).select_from(Transaction).where(*conditions, is_split())
+    )
     updated, by_hand = await _answer(
         session, user_id, category, change_id, conditions, remember_shops=remember_shops
     )
     changed = await resort(session, user_id)
-    return BulkChange(updated + (changed if remember_shops else 0), by_hand, change_id)
+    return BulkChange(
+        updated + (changed if remember_shops else 0), by_hand, change_id, still_split or 0
+    )
 
 
 async def answer_shops(
@@ -145,7 +153,7 @@ async def _set_by_hand(
 ) -> list[_Changed]:
     changed = await session.execute(
         update(Transaction)
-        .where(*conditions)
+        .where(*conditions, ~is_split())
         .values(
             before_category=Transaction.category,
             before_source=Transaction.category_source,

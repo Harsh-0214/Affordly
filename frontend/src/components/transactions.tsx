@@ -13,9 +13,11 @@ import { ALL, useMonths } from "@/lib/period";
 import { AssignBar, Floating, type Notice, PickBox, undoAction } from "./assign-bar";
 import { ADD_CATEGORY, CategoryDialog, CategoryOptions } from "./category-select";
 import { EntryDialog } from "./entry-form";
+import { OwedPanel } from "./owed";
 import { PeriodBar } from "./period-bar";
 import { type Rule, RuleDialog, type RuleDraft } from "./rule-dialog";
 import { SortWithAi } from "./sort-with-ai";
+import { PartsLine, SplitDialog } from "./split-dialog";
 import { Button, buttonClass } from "./ui/button";
 import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { SelectField, TextField } from "./ui/field";
@@ -38,6 +40,7 @@ function TransactionRow({
   onAdd,
   onEdit,
   onRemove,
+  onSplit,
 }: {
   item: Schemas["TransactionRead"];
   /** Named only when there is more than one account to tell apart. */
@@ -49,8 +52,10 @@ function TransactionRow({
   onAdd: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  onSplit: () => void;
 }) {
   const name = readable(item.description);
+  const isSplit = item.parts.length > 0;
   return (
     <li
       className={`-mx-4 flex items-start gap-2 px-4 py-3 transition-colors sm:-mx-7 sm:items-center sm:gap-4 sm:px-7 ${picked ? "bg-tint" : ""}`}
@@ -72,6 +77,7 @@ function TransactionRow({
                 {[account, item.is_manual && "typed by you"].filter(Boolean).join(", ")}
               </span>
             )}
+            {isSplit && <PartsLine parts={item.parts} />}
           </span>
           <span
             className={`figure shrink-0 text-right font-bold sm:order-4 ${item.amount_cents > 0 ? "text-go" : ""}`}
@@ -84,21 +90,32 @@ function TransactionRow({
           <span className="shrink-0 text-sm text-ink-soft sm:order-2">
             {shortDate(item.posted_on)}
           </span>
-          <select
-            aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
-            value={item.category}
-            onChange={({ target }) =>
-              target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
-            }
-            className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
-              item.category === "uncategorized"
-                ? "border-accent bg-tint font-semibold"
-                : "border-transparent bg-canvas hover:border-line-strong"
-            }`}
-          >
-            <option value={ADD_CATEGORY}>+ Add your own category</option>
-            <CategoryOptions own={own} />
-          </select>
+          {isSplit ? (
+            <button
+              type="button"
+              aria-label={`${item.parts.length === 1 ? "Owed to you" : `Split in ${item.parts.length}`}: change ${name}, ${shortDate(item.posted_on)}`}
+              onClick={onSplit}
+              className="min-h-11 w-full max-w-60 rounded-sm bg-tint px-4 text-left text-sm font-semibold hover:bg-tint-deep sm:order-3 sm:max-w-none"
+            >
+              {item.parts.length === 1 ? "Owed to you" : `Split in ${item.parts.length}`}
+            </button>
+          ) : (
+            <select
+              aria-label={`Category for ${name}, ${shortDate(item.posted_on)}`}
+              value={item.category}
+              onChange={({ target }) =>
+                target.value === ADD_CATEGORY ? onAdd() : onChange(target.value)
+              }
+              className={`chevron min-h-11 w-full max-w-60 rounded-sm border px-4 text-sm sm:order-3 sm:max-w-none ${
+                item.category === "uncategorized"
+                  ? "border-accent bg-tint font-semibold"
+                  : "border-transparent bg-canvas hover:border-line-strong"
+              }`}
+            >
+              <option value={ADD_CATEGORY}>+ Add your own category</option>
+              <CategoryOptions own={own} />
+            </select>
+          )}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger
               aria-label={`More for ${name}, ${shortDate(item.posted_on)}`}
@@ -111,6 +128,11 @@ function TransactionRow({
                 align="end"
                 className="z-30 min-w-40 animate-pop rounded-sm border border-line-strong bg-surface p-1 shadow-lg"
               >
+                {item.amount_cents < 0 && (
+                  <DropdownMenu.Item onSelect={onSplit} className={MENU_ITEM}>
+                    {isSplit ? "Change the split" : "Split it"}
+                  </DropdownMenu.Item>
+                )}
                 {item.is_manual && (
                   <DropdownMenu.Item onSelect={onEdit} className={MENU_ITEM}>
                     Edit
@@ -141,6 +163,7 @@ export function Transactions() {
   const { own, label } = useCategories();
   const [adding, setAdding] = useState<Schemas["TransactionRead"]>();
   const [entry, setEntry] = useState<Schemas["TransactionRead"] | "new">();
+  const [splitting, setSplitting] = useState<Schemas["TransactionRead"]>();
   const [removing, setRemoving] = useState<Schemas["TransactionRead"]>();
   const months = useMonths().data?.months ?? [];
   const category = params.get("category") ?? "";
@@ -234,7 +257,7 @@ export function Transactions() {
       return;
     }
     await bulk.run(async () => {
-      const { updated, by_hand, change_id } = await api<Schemas["BulkUpdated"]>(
+      const { updated, by_hand, change_id, still_split } = await api<Schemas["BulkUpdated"]>(
         "/transactions/bulk",
         "POST",
         {
@@ -258,7 +281,7 @@ export function Transactions() {
       });
       clearPick();
       setNotice({
-        text: `${plural(updated, "transaction")} now ${updated === 1 ? "counts" : "count"} as ${name}${by_hand > 0 && updated > 1 ? `, including ${by_hand} you set yourself` : ""}.`,
+        text: `${plural(updated, "transaction")} now ${updated === 1 ? "counts" : "count"} as ${name}${by_hand > 0 && updated > 1 ? `, including ${by_hand} you set yourself` : ""}.${still_split > 0 ? ` ${plural(still_split, "split purchase")} stayed as you split ${still_split === 1 ? "it" : "them"}.` : ""}`,
         action: undoAction(change_id),
       });
     });
@@ -336,6 +359,7 @@ export function Transactions() {
           Add
         </Button>
       </div>
+      {!category && !search && <OwedPanel onPaid={(text) => setNotice({ text })} />}
       <PeriodBar
         months={months}
         value={month || ALL}
@@ -393,6 +417,13 @@ export function Transactions() {
         <EntryDialog
           entry={entry === "new" ? undefined : entry}
           close={() => setEntry(undefined)}
+        />
+      )}
+      {splitting && (
+        <SplitDialog
+          item={splitting}
+          onSaved={(text) => setNotice({ text })}
+          close={() => setSplitting(undefined)}
         />
       )}
       {removing && (
@@ -499,6 +530,7 @@ export function Transactions() {
                   onAdd={() => setAdding(item)}
                   onEdit={() => setEntry(item)}
                   onRemove={() => setRemoving(item)}
+                  onSplit={() => setSplitting(item)}
                 />
               ))}
             </ul>

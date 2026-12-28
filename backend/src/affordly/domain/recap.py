@@ -8,7 +8,7 @@ from enum import StrEnum
 
 from affordly.domain.categories import Category
 from affordly.domain.facts import Fact, FactKind, Segment, to_segments
-from affordly.domain.ledger import Entry
+from affordly.domain.ledger import Entry, rejoin
 from affordly.domain.periods import Month
 from affordly.domain.spending import MonthTotals, spent_by_category
 from affordly.domain.tip_words import suggestion
@@ -176,7 +176,7 @@ def _crept_up(crept: tuple[str, int] | None, spent: dict[str, int]) -> RecapLine
 
 def _regular(entries: Sequence[Entry]) -> RecapLine | None:
     visits: dict[str, list[int]] = defaultdict(list)
-    for entry in entries:
+    for entry in rejoin(entries):
         if entry.category in A_VISIT and entry.spent_cents > 0:
             visits[entry.merchant].append(entry.spent_cents)
     if not visits:

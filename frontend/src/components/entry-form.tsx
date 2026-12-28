@@ -134,6 +134,9 @@ export function EntryDialog({ entry, close }: { entry?: Entry; close: () => void
           <p className="text-sm text-ink-soft">
             When the statement comes in later, the bank’s row takes the place of this one, so
             nothing counts twice.
+            {entry &&
+              entry.parts.length > 0 &&
+              " A new amount or category puts a split purchase back together."}
           </p>
           {added && <SuccessNote>{added}</SuccessNote>}
           {error && <ErrorNote>{error}</ErrorNote>}

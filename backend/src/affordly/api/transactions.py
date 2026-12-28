@@ -1,6 +1,7 @@
 import asyncio
 import uuid
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date
 from typing import Annotated, Literal, Self
 
@@ -14,13 +15,15 @@ from affordly.api.fields import (
     AnyCategory,
     Cents,
     MonthText,
+    PositiveCents,
     RecentDate,
     ShortName,
 )
 from affordly.auth import CurrentUser, Session
 from affordly.domain.accounts import AccountKind
-from affordly.domain.categories import CategorySource
+from affordly.domain.categories import Category, CategorySource
 from affordly.domain.periods import Month
+from affordly.domain.splits import MAX_PARTS, owed_part, own_part
 from affordly.domain.statements import (
     DATE_FORMATS,
     MAX_CHARS,
@@ -33,9 +36,9 @@ from affordly.domain.statements import (
     suggest_mapping,
 )
 from affordly.errors import AppError
-from affordly.models import User
+from affordly.models import Transaction, User
 from affordly.rate_limit import limit_by_person
-from affordly.services import bulk, ledger
+from affordly.services import bulk, ledger, splits
 from affordly.services.accounts import use_statement_balance
 from affordly.services.assistant import sort_merchants, unsorted_merchants
 from affordly.services.bulk import MAX_IDS
@@ -137,6 +140,16 @@ class ImportSummary(BaseModel):
     balance_updated: bool
 
 
+class PartRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    amount_cents: int
+    category: AnyCategory
+    owed_by: str | None
+    paid_back_on: date | None
+
+
 class TransactionRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -148,6 +161,8 @@ class TransactionRead(BaseModel):
     category: AnyCategory
     category_source: CategorySource
     is_manual: bool
+    parts: list[PartRead] = []
+    """Empty unless the purchase was split. The parts then say what it was for."""
 
 
 class TransactionList(BaseModel):
@@ -260,6 +275,8 @@ class BulkUpdated(CategoryUpdated):
     by_hand: int
     """How many of them the person had already put somewhere else themselves."""
     change_id: uuid.UUID
+    still_split: int
+    """How many split purchases were left as they are."""
 
 
 class ShopAnswer(BaseModel):
@@ -270,6 +287,53 @@ class ShopAnswer(BaseModel):
 
 class ShopAnswers(BaseModel):
     answers: Annotated[list[ShopAnswer], Field(min_length=1, max_length=MAX_IDS)]
+
+
+class PartInput(BaseModel):
+    """What it was for, or the friend who pays it back."""
+
+    amount_cents: PositiveCents
+    category: AnyCategory | None = None
+    owed_by: ShortName | None = None
+
+    @model_validator(mode="after")
+    def one_or_the_other(self) -> Self:
+        if (self.category is None) == (self.owed_by is None):
+            raise ValueError("Pick a category, or say who owes you.")
+        return self
+
+
+class SplitInput(BaseModel):
+    parts: Annotated[list[PartInput], Field(min_length=1, max_length=MAX_PARTS)]
+
+
+class DepositRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    posted_on: date
+    description: str
+
+
+class OwedRead(BaseModel):
+    id: uuid.UUID
+    owed_by: str
+    amount_cents: int
+    description: str
+    posted_on: date
+    deposit: DepositRead | None
+    """Money that came in and looks like them paying back."""
+
+
+class OwedList(BaseModel):
+    items: list[OwedRead]
+    total_cents: int
+
+
+class PaidBack(BaseModel):
+    is_paid_back: bool
+    deposit_id: uuid.UUID | None = None
+    """The money that settled it, so it stops counting as money you made."""
 
 
 def _preview(content: str) -> Suggestion:
@@ -367,6 +431,16 @@ async def import_statement(
     )
 
 
+async def _read_items(session: Session, items: Sequence[Transaction]) -> list[TransactionRead]:
+    parts = await splits.parts_of(session, [item.id for item in items])
+    read = []
+    for item in items:
+        row = TransactionRead.model_validate(item)
+        row.parts = [PartRead.model_validate(part) for part in parts[item.id]]
+        read.append(row)
+    return read
+
+
 @router.get("/transactions", tags=["transactions"])
 async def list_transactions(
     user: CurrentUser,
@@ -388,7 +462,7 @@ async def list_transactions(
         offset=offset,
     )
     return TransactionList(
-        items=[TransactionRead.model_validate(item) for item in page.items],
+        items=await _read_items(session, page.items),
         total=page.total,
         out_cents=page.out_cents,
         in_cents=page.in_cents,
@@ -408,8 +482,9 @@ async def _save_typed(
         body.account_id, body.posted_on, body.description, body.amount_cents, body.category
     )
     saved = await ledger.save_manual(session, user.id, entry, transaction_id)
+    [read] = await _read_items(session, [saved])
     await session.commit()
-    return TransactionRead.model_validate(saved)
+    return read
 
 
 @router.post("/transactions", tags=["transactions"], status_code=201)
@@ -474,6 +549,67 @@ async def set_category(
     changed = await ledger.set_category(session, user.id, transaction_id, body.category, body.scope)
     await session.commit()
     return CategoryChanged.model_validate(changed)
+
+
+@router.put("/transactions/{transaction_id}/split", tags=["transactions"])
+async def split_purchase(
+    transaction_id: uuid.UUID, body: SplitInput, user: CurrentUser, session: Session
+) -> TransactionRead:
+    """Divide a purchase over categories, and mark what a friend will pay back."""
+    parts = [
+        owed_part(part.amount_cents, part.owed_by)
+        if part.owed_by
+        else own_part(part.amount_cents, part.category or Category.UNCATEGORIZED)
+        for part in body.parts
+    ]
+    item = await splits.split(session, user.id, transaction_id, parts)
+    [read] = await _read_items(session, [item])
+    await session.commit()
+    return read
+
+
+@router.delete("/transactions/{transaction_id}/split", tags=["transactions"])
+async def put_together(
+    transaction_id: uuid.UUID, user: CurrentUser, session: Session
+) -> TransactionRead:
+    item = await splits.put_together(session, user.id, transaction_id)
+    [read] = await _read_items(session, [item])
+    await session.commit()
+    return read
+
+
+@router.get("/owed", tags=["transactions"])
+async def read_owed(user: CurrentUser, session: Session) -> OwedList:
+    """What friends have yet to pay back."""
+    owed = await splits.still_owed(session, user.id)
+    return OwedList(
+        total_cents=-sum(found.part.amount_cents for found in owed),
+        items=[
+            OwedRead(
+                id=found.part.id,
+                owed_by=found.part.owed_by or "",
+                amount_cents=-found.part.amount_cents,
+                description=found.bought.description,
+                posted_on=found.bought.posted_on,
+                deposit=DepositRead.model_validate(found.deposit) if found.deposit else None,
+            )
+            for found in owed
+        ],
+    )
+
+
+@router.put("/owed/{part_id}", tags=["transactions"], status_code=204)
+async def update_owed(
+    part_id: uuid.UUID, body: PaidBack, user: CurrentUser, session: Session
+) -> None:
+    await splits.set_paid_back(
+        session,
+        user.id,
+        part_id,
+        today_for(user) if body.is_paid_back else None,
+        body.deposit_id if body.is_paid_back else None,
+    )
+    await session.commit()
 
 
 @router.post("/transactions/bulk", tags=["transactions"])

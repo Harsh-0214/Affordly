@@ -104,8 +104,9 @@ function AddButtons({ onEntry, onLeave }: { onEntry: () => void; onLeave?: () =>
 export function AppShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  // A lesson belongs to Learn and a recap to the months, so their links stay lit.
-  const section = pathname.startsWith("/recap") ? "/months" : `/${pathname.split("/")[1]}`;
+  // A lesson belongs to Learn and a recap to the months, and so on, so their links stay lit.
+  const [, first] = pathname.split("/");
+  const section = { recap: "/months", week: "/overview" }[first ?? ""] ?? `/${first}`;
   const forget = useForget();
   const [menuOpen, setMenuOpen] = useState(false);
   const [adding, setAdding] = useState(false);

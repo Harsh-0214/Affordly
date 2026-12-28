@@ -25,6 +25,7 @@ import { EmptyState, LoadFailed, Loading } from "./ui/feedback";
 import { Icon } from "./ui/icon";
 import { Disclaimer, PageHeader, Panel } from "./ui/page";
 import { Rolling } from "./ui/rolling";
+import { WeekLink, useWeek } from "./week";
 import { WhereItWent } from "./where-it-went";
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
@@ -138,7 +139,8 @@ export function Overview() {
   );
   const months = useMonths();
   const me = useApi<Schemas["Me"]>("/me").data;
-  const extras = [useUpcoming(), useAccounts(), usePay(), useApi("/profile")];
+  const week = useWeek();
+  const extras = [useUpcoming(), useAccounts(), usePay(), useApi("/profile"), week];
   const failed = error ?? months.error;
   if (failed) return <LoadFailed error={failed} retry={() => (mutate(), months.mutate())} />;
   // Shown all at once, so nothing jumps down the page while someone is reading.
@@ -235,7 +237,14 @@ export function Overview() {
       </div>
       <CardPaymentsNote />
       <PayNote />
-      {!everything && <RecapLink insights={insights} />}
+      {!everything && (
+        <div className="mb-4 grid gap-4 empty:hidden xl:grid-flow-col xl:auto-cols-fr">
+          {week.data?.week && place === grid.months.length - 1 && (
+            <WeekLink week={week.data.week} />
+          )}
+          <RecapLink insights={insights} />
+        </div>
+      )}
       <div className="mb-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
         <div className="on-slab flex animate-rise flex-col justify-between gap-8 rounded-md bg-slab p-5 text-on-slab sm:p-8">
           {everything ? <AllTitle grid={grid} /> : <MonthTitle comparison={comparison} />}

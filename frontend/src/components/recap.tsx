@@ -228,7 +228,7 @@ export function RecapLink({ insights }: { insights: Schemas["Insights"] }) {
   return (
     <Link
       href={isYear ? `/recap/year?year=${year}` : `/recap?month=${about}`}
-      className="group mb-4 flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
+      className="group flex animate-rise items-center gap-4 rounded-md bg-tint px-5 py-4 transition-colors hover:bg-tint-deep sm:px-7"
     >
       <Icon name={isYear ? "star" : "months"} className="size-6 shrink-0 text-accent" />
       <span className="min-w-0 grow">
